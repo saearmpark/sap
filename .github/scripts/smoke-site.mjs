@@ -494,6 +494,27 @@ try {
     check(pageErrors.length === 0, `${page} 탭 전환에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
   }
 
+  await navigate("vietnamese.html", 600);
+  await evaluate(`document.getElementById("tab-course").click()`);
+  await sleep(300);
+  const course = await evaluate(`({
+    visible: !document.getElementById("course").hidden,
+    steps: document.querySelectorAll("#course-steps [data-course-step]").length,
+    title: document.querySelector("#course-lesson h3")?.textContent?.trim() || "",
+    vocab: document.querySelectorAll("#course-lesson .course-vocab-item").length
+  })`);
+  check(course.visible && course.steps === 7 && course.vocab >= 4,
+    "베트남어 기초 과정 7단계가 표시됩니다", JSON.stringify(course));
+  await evaluate(`document.querySelector('#course-lesson [data-course-question="0"][data-course-option="2"]')?.click()`);
+  await sleep(300);
+  const courseQuiz = await evaluate(`({
+    feedback: document.querySelector("#course-lesson .course-feedback")?.textContent?.trim() || "",
+    correct: Boolean(document.querySelector("#course-lesson .course-option.is-correct"))
+  })`);
+  check(courseQuiz.correct && courseQuiz.feedback.includes("정답"),
+    "기초 과정 확인 문제가 채점됩니다", JSON.stringify(courseQuiz));
+  check(pageErrors.length === 0, "기초 과정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   const notFoundResponse = await fetch(`${base}/no-such-page`, { redirect: "manual" });
   const notFoundHtml = await notFoundResponse.text();
   check(notFoundResponse.status === 404, "없는 주소가 404 상태를 반환합니다", String(notFoundResponse.status));

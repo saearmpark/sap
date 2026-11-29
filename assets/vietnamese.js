@@ -1623,7 +1623,7 @@
   }
 
   function activateTab(name, updateHash = true) {
-    const target = name === "scripts" || name === "sentences" ? name : "exam";
+    const target = ["scripts", "sentences", "course"].includes(name) ? name : "exam";
     document.querySelectorAll("[data-tab]").forEach((tab) => {
       const selected = tab.dataset.tab === target;
       tab.setAttribute("aria-selected", String(selected));
@@ -1647,6 +1647,7 @@
     const hash = decodeURIComponent(location.hash.slice(1));
     if (hash === "scripts" || hash === "survey") activateTab("scripts", false);
     else if (hash === "sentences" || hash === "memorize") activateTab("sentences", false);
+    else if (hash === "course" || hash === "beginner") activateTab("course", false);
     else if (hash.startsWith("topic-")) openScript(hash.slice(6), false);
     else activateTab("exam", false);
   }

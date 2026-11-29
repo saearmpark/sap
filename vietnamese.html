@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="베트남어 OPIc 실전 모의고사. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안과 주제별 스크립트를 제공합니다.">
+<meta name="description" content="베트남어 OPIc 실전 모의고사와 초보 기초 과정. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안, 주제별 스크립트를 제공합니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/vietnamese.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 베트남어 (OPIc 실전 모의고사)">
-<meta property="og:description" content="베트남어 OPIc 실전 모의고사. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안과 주제별 스크립트를 제공합니다.">
+<meta property="og:description" content="베트남어 OPIc 실전 모의고사와 초보 기초 과정. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안, 주제별 스크립트를 제공합니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/vietnamese.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 베트남어 (OPIc 실전 모의고사)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-51">
+<link rel="stylesheet" href="assets/style.css?v=labels-52">
 <style>
   .vietnamese-page .main { max-width: 1120px; padding: 44px 48px; }
   .vietnamese-lead { max-width: 800px; margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
@@ -194,12 +194,61 @@
   .script-questions summary { color: var(--ink-soft); cursor: pointer; font-size: 12.5px; }
   .script-questions ul { margin: 7px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
   .script-questions span { display: block; color: var(--ink-soft); font-size: 11.5px; }
+  .course-progress { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; color: var(--ink-soft); font-size: 12.5px; }
+  .course-progress .progress-track { flex: 1; }
+  .course-layout { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .course-nav { display: grid; gap: 6px; position: sticky; top: 16px; }
+  .course-step { display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 13px; text-align: left; }
+  .course-step:hover { border-color: var(--accent); }
+  .course-step.is-active { border-color: var(--accent); background: var(--accent-soft); font-weight: 650; }
+  .course-step-no { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-soft); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .course-step.is-done .course-step-no { background: var(--accent); color: var(--surface); }
+  .course-card { padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  .course-head { margin-bottom: 14px; }
+  .course-head h3 { margin: 6px 0 4px; font-size: 20px; }
+  .course-head p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+  .course-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); font-family: var(--mono); font-size: 11px; font-weight: 700; }
+  .course-note { margin: 12px 0; padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--bg); color: var(--ink-soft); font-size: 13px; line-height: 1.65; }
+  .course-list { margin: 12px 0; padding-left: 20px; color: var(--ink-soft); font-size: 13px; line-height: 1.75; }
+  .course-table-wrap { margin: 12px 0; overflow-x: auto; }
+  .course-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .course-table th, .course-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+  .course-table th { color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+  .course-vocab { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; margin: 14px 0; }
+  .course-vocab-item { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  .course-vocab-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .course-vocab-head strong { font-size: 14.5px; overflow-wrap: anywhere; }
+  .course-speak { flex: none; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 11px; }
+  .course-speak:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); }
+  .course-pron { color: var(--ink-soft); font-size: 12px; }
+  .course-ko { color: var(--ink-soft); font-size: 12.5px; }
+  .course-quiz { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); }
+  .course-quiz h4 { margin: 0 0 10px; font-size: 15px; }
+  .course-question-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .course-question-text { margin: 0 0 8px; font-size: 13.5px; font-weight: 600; }
+  .course-options { display: flex; flex-wrap: wrap; gap: 6px; }
+  .course-option { padding: 8px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 12.5px; text-align: left; }
+  .course-option:hover:not(:disabled) { border-color: var(--accent); }
+  .course-option.is-correct { border-color: #2f9e63; background: #e6f6ee; color: #14532d; }
+  .course-option.is-wrong { border-color: #d14343; background: #fdecec; color: #7f1d1d; }
+  .course-feedback { margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; }
+  .course-feedback.is-correct { color: #2f7d55; }
+  .course-feedback.is-wrong { color: #b23b3b; }
+  .course-done { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: #e6f6ee; color: #14532d; font-size: 13px; font-weight: 600; }
+  .course-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  :root[data-theme="dark"] .course-option.is-correct { border-color: #3f9c6d; background: #17352a; color: #d6f5e5; }
+  :root[data-theme="dark"] .course-option.is-wrong { border-color: #c05555; background: #3a1d1d; color: #ffd9d9; }
+  :root[data-theme="dark"] .course-done { background: #17352a; color: #d6f5e5; }
+  :root[data-theme="dark"] .course-step.is-done .course-step-no { color: #17181a; }
+  :root[data-theme="dark"] .course-feedback.is-correct { color: #8fd8b0; }
+  :root[data-theme="dark"] .course-feedback.is-wrong { color: #ff9b91; }
   :root[data-theme="dark"] .exam-badge[data-origin="돌발"] { background: #5b430f; color: #ffdf9e; }
   :root[data-theme="dark"] .tailored-badge { background: #d8f3e3; color: #10251b; }
   :root[data-theme="dark"] .speak-status[data-state="recording"] { color: #ff9b91; }
   :root[data-theme="dark"] .vietnamese-page #tab-exam,
   :root[data-theme="dark"] .vietnamese-page #tab-scripts,
   :root[data-theme="dark"] .vietnamese-page #tab-sentences,
+  :root[data-theme="dark"] .vietnamese-page #tab-course,
   :root[data-theme="dark"] .vietnamese-page #exam .choice-chip,
   :root[data-theme="dark"] .vietnamese-page #exam .segmented button:not([aria-pressed="true"]),
   :root[data-theme="dark"] .vietnamese-page #sentences .segmented button:not([aria-pressed="true"]),
@@ -211,6 +260,9 @@
   @media (max-width: 900px) {
     .vietnamese-page .main { padding: 32px 24px; }
     .vietnamese-overview { grid-template-columns: 1fr; }
+    .course-layout { grid-template-columns: 1fr; }
+    .course-nav { position: static; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .course-step { width: auto; flex: none; white-space: nowrap; }
   }
   @media (max-width: 760px) {
     .vietnamese-page .main { padding: 28px 12px; }
@@ -243,7 +295,7 @@
   <main class="main">
     <div class="eyebrow">VIETNAMESE · OPIc MOCK TEST</div>
     <h1>베트남어 OPIc 실전 모의고사</h1>
-    <p class="vietnamese-lead">좋아하는 서베이 항목을 고르면 선택한 유형에 따라 관련 주제와 돌발 주제로 구성된 6문항이 생성됩니다. 실제 OPIc처럼 베트남어 자기소개로 시작하고, Speak로 말하거나 Write로 직접 입력해 답해 보세요. 제출하면 예상 등급과 모범답안을 바로 확인할 수 있습니다.</p>
+    <p class="vietnamese-lead">처음 시작한다면 <strong>기초 과정</strong> 탭에서 글자·성조·인사부터 익혀 보세요. 좋아하는 서베이 항목을 고르면 선택한 유형에 따라 관련 주제와 돌발 주제로 구성된 6문항이 생성됩니다. 실제 OPIc처럼 베트남어 자기소개로 시작하고, Speak로 말하거나 Write로 직접 입력해 답해 보세요. 제출하면 예상 등급과 모범답안을 바로 확인할 수 있습니다.</p>
 
     <div class="vietnamese-overview">
       <section class="card vietnamese-card" aria-labelledby="recent-title">
@@ -270,6 +322,7 @@
 
     <div class="vietnamese-tabs" role="tablist" aria-label="베트남어 학습 구역">
       <button id="tab-exam" class="vietnamese-tab" type="button" role="tab" aria-selected="true" aria-controls="exam" tabindex="0" data-tab="exam">모의고사</button>
+      <button id="tab-course" class="vietnamese-tab" type="button" role="tab" aria-selected="false" aria-controls="course" tabindex="-1" data-tab="course">기초 과정</button>
       <button id="tab-scripts" class="vietnamese-tab" type="button" role="tab" aria-selected="false" aria-controls="scripts" tabindex="-1" data-tab="scripts">주제별 스크립트</button>
       <button id="tab-sentences" class="vietnamese-tab" type="button" role="tab" aria-selected="false" aria-controls="sentences" tabindex="-1" data-tab="sentences">암기 문장</button>
     </div>
@@ -369,6 +422,24 @@
       <div id="exam-summary" hidden></div>
     </section>
 
+    <section id="course" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-course" hidden>
+      <div class="vietnamese-section-head">
+        <div>
+          <h2>기초 과정</h2>
+          <p>베트남어를 처음 시작하는 분을 위한 7단계입니다. 글자와 성조부터 인사·숫자·자기소개까지 순서대로 익혀 보세요.</p>
+          <p class="vietnamese-note">각 단계의 확인 문제를 모두 맞히면 완료로 표시되고, 진행 상황은 이 브라우저에 저장됩니다.</p>
+        </div>
+      </div>
+      <div id="course-progress" class="course-progress" role="progressbar" aria-label="기초 과정 진행" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0">
+        <span id="course-progress-text">0 / 7 단계 완료</span>
+        <span class="progress-track"><span id="course-progress-fill" class="progress-fill"></span></span>
+      </div>
+      <div class="course-layout">
+        <nav id="course-steps" class="course-nav" aria-label="기초 과정 단계"></nav>
+        <div id="course-lesson" class="course-lesson"></div>
+      </div>
+    </section>
+
     <section id="scripts" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-scripts" hidden>
       <div class="vietnamese-section-head">
         <div>
@@ -416,9 +487,10 @@
     <noscript><p class="vietnamese-status">모의고사와 스크립트를 보려면 JavaScript를 켜 주세요.</p></noscript>
   </main>
 </div>
-<script src="assets/common.js?v=labels-51"></script>
-<script src="assets/auth.js?v=labels-51"></script>
-<script src="assets/vietnamese.js?v=labels-51"></script>
-<script src="assets/theme.js?v=labels-51"></script>
+<script src="assets/common.js?v=labels-52"></script>
+<script src="assets/auth.js?v=labels-52"></script>
+<script src="assets/vietnamese.js?v=labels-52"></script>
+<script src="assets/vietnamese-course.js?v=labels-52"></script>
+<script src="assets/theme.js?v=labels-52"></script>
 </body>
 </html>

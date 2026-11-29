@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-51">
+<link rel="stylesheet" href="assets/style.css?v=labels-52">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-51"></script>
-<script src="assets/auth.js?v=labels-51"></script>
+<script src="assets/common.js?v=labels-52"></script>
+<script src="assets/auth.js?v=labels-52"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -142,6 +142,12 @@
           title: "베트남어 OPIc 이동 중 암기 문장",
           text: "베트남어 오픽 암기 문장 버스 차 안 이동 중 큰 글씨 문장 보기 자동 넘김 순서 섞기 문장 듣기",
           href: "vietnamese.html#sentences"
+        });
+        staticIndex.push({
+          key: "vietnamese",
+          title: "베트남어 기초 과정",
+          text: "베트남어 초보 기초 과정 알파벳 발음 성조 인사 숫자 자기소개 문법 확인 문제",
+          href: "vietnamese.html#course"
         });
         staticIndex.push({
           key: "apps",
@@ -390,6 +396,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-51"></script>
+<script src="assets/theme.js?v=labels-52"></script>
 </body>
 </html>
