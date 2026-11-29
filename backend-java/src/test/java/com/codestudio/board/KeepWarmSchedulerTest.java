@@ -47,12 +47,12 @@ class KeepWarmSchedulerTest {
 
     @Test
     void treatsNightHoursAsQuiet() {
-        // 기본값: 새벽 2시부터 7시 전까지는 접속을 멈춰 서버가 잠들게 합니다.
-        assertFalse(KeepWarmScheduler.isQuietHour(1, 2, 7));
-        assertTrue(KeepWarmScheduler.isQuietHour(2, 2, 7));
-        assertTrue(KeepWarmScheduler.isQuietHour(6, 2, 7));
-        assertFalse(KeepWarmScheduler.isQuietHour(7, 2, 7));
-        assertFalse(KeepWarmScheduler.isQuietHour(12, 2, 7));
+        // 기본값: 새벽 3시부터 6시 전까지는 접속을 멈춰 서버가 잠들게 합니다.
+        assertFalse(KeepWarmScheduler.isQuietHour(2, 3, 6));
+        assertTrue(KeepWarmScheduler.isQuietHour(3, 3, 6));
+        assertTrue(KeepWarmScheduler.isQuietHour(5, 3, 6));
+        assertFalse(KeepWarmScheduler.isQuietHour(6, 3, 6));
+        assertFalse(KeepWarmScheduler.isQuietHour(12, 3, 6));
     }
 
     @Test

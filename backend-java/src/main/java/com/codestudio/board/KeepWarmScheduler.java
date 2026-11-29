@@ -20,7 +20,7 @@ import java.time.ZonedDateTime;
  * 로컬·CI처럼 RENDER_EXTERNAL_URL이 없으면 아무 것도 하지 않습니다.
  *
  * 무료 플랜은 월 750시간이라 24시간 깨어 있으면 한도에 거의 닿습니다.
- * 그래서 새벽 2시~7시(한국시간)에는 접속을 멈춰 서버가 잠들게 두고, 월 사용 시간을 약 150시간 아낍니다.
+ * 그래서 새벽 3시~6시(한국시간)에는 접속을 멈춰 서버가 잠들게 두고, 월 사용 시간을 약 90시간 아낍니다.
  */
 @Component
 public class KeepWarmScheduler {
@@ -40,8 +40,8 @@ public class KeepWarmScheduler {
             @Value("${RENDER_EXTERNAL_HOSTNAME:}") String publicHost,
             @Value("${RENDER:}") String onRender,
             @Value("${sap.keep-warm.enabled:true}") boolean enabled,
-            @Value("${sap.keep-warm.quiet-start-hour:2}") int quietStartHour,
-            @Value("${sap.keep-warm.quiet-end-hour:7}") int quietEndHour) {
+            @Value("${sap.keep-warm.quiet-start-hour:3}") int quietStartHour,
+            @Value("${sap.keep-warm.quiet-end-hour:6}") int quietEndHour) {
         this.http = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(10))
                 .build();
