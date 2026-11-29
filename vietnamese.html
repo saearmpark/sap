@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="베트남어 OPIc 실전 모의고사. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안과 주제별 스크립트를 제공합니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/vietnamese.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 베트남어 (OPIc 실전 모의고사)">
+<meta property="og:description" content="베트남어 OPIc 실전 모의고사. 서베이 선택, 6문항 답변, 예상 등급, 맞춤 모범답안과 주제별 스크립트를 제공합니다.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/vietnamese.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>사피엔스 — 베트남어 (OPIc 실전 모의고사)</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-51">
+<style>
+  .vietnamese-page .main { max-width: 1120px; padding: 44px 48px; }
+  .vietnamese-lead { max-width: 800px; margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
+  .vietnamese-overview { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; gap: 14px; margin-bottom: 18px; }
+  .vietnamese-overview .card { margin: 0; }
+  .vietnamese-card h2 { margin: 0 0 6px; font-size: 18px; }
+  .vietnamese-card > p { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+  .vietnamese-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 16px 0 10px; }
+  .vietnamese-stat { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); min-width: 0; }
+  .vietnamese-stat strong { display: block; font-size: 19px; line-height: 1.3; overflow-wrap: anywhere; }
+  .vietnamese-stat span { display: block; color: var(--ink-soft); font-size: 11.5px; }
+  .latest-date { min-height: 19px; margin: 0; color: var(--ink-soft); font-size: 12px; }
+  .history-list { display: grid; gap: 8px; margin-top: 12px; }
+  .history-empty { margin: 0; color: var(--ink-soft); font-size: 12px; }
+  .history-row { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+  .history-row summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 10px; cursor: pointer; list-style: none; }
+  .history-row summary::-webkit-details-marker { display: none; }
+  .history-date, .history-mode { color: var(--ink-soft); font-size: 11.5px; }
+  .history-result { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-family: var(--mono); font-size: 13px; font-weight: 700; }
+  .history-weak { grid-column: 1 / -1; color: var(--ink-soft); font-size: 11.5px; }
+  .history-detail { display: grid; gap: 5px; padding: 8px 10px 10px; border-top: 1px solid var(--border); }
+  .history-detail p { margin: 0; color: var(--ink-soft); font-size: 12px; }
+  .history-detail-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 12px; }
+  .history-detail-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .history-detail-row em { flex: none; color: var(--accent); font-family: var(--mono); font-size: 11.5px; font-style: normal; }
+  .history-more { margin: 0; color: var(--ink-soft); font-size: 11.5px; }
+  .vietnamese-tip-list { margin: 10px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.8; }
+  .vietnamese-tip-list strong { color: var(--ink); }
+  .vietnamese-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 20px 0 16px; border-bottom: 1px solid var(--border); }
+  .vietnamese-tab { padding: 9px 14px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
+  .vietnamese-tab:hover { background: var(--accent-soft); opacity: 1; }
+  .vietnamese-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+  .vietnamese-panel[hidden] { display: none; }
+  .vietnamese-section-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .vietnamese-section-head h2 { margin: 0; font-size: 21px; }
+  .vietnamese-section-head p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13.5px; }
+  .vietnamese-note { color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
+  .setup-block { margin-top: 22px; }
+  .setup-block:first-of-type { margin-top: 0; }
+  .setup-block h3 { margin: 0 0 8px; font-size: 15.5px; }
+  .setup-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .setup-heading h3 { margin: 0; }
+  .selection-count { color: var(--ink-soft); font-family: var(--mono); font-size: 12px; }
+  .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 8px; margin-top: 9px; }
+  .choice-chip { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); color: var(--ink); text-align: left; }
+  .choice-chip:hover { border-color: var(--accent); background: var(--accent-soft); opacity: 1; }
+  .choice-chip.is-active { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  .choice-code { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--surface); color: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
+  .choice-chip.is-active .choice-code { background: var(--accent); color: #fff; }
+  .choice-chip strong { display: block; font-size: 13.5px; line-height: 1.35; }
+  .choice-chip small { display: block; margin-top: 1px; color: var(--ink-soft); font-size: 11.5px; overflow-wrap: anywhere; }
+  .segmented { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; padding: 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+  .segmented button { flex: 1 1 150px; min-height: 40px; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-soft); font-weight: 600; }
+  .segmented button:hover { background: var(--accent-soft); opacity: 1; }
+  .segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .segmented button:disabled { cursor: not-allowed; opacity: 0.45; }
+  .setup-plan { margin: 9px 0 0; color: var(--ink-soft); font-size: 12.5px; }
+  .start-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; padding: 15px 17px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+  .start-bar strong { display: block; font-size: 16px; }
+  .start-bar span { display: block; margin-top: 2px; color: var(--ink-soft); font-size: 12.5px; }
+  .vietnamese-button { font-size: 13px; padding: 8px 12px; }
+  .vietnamese-ghost { background: transparent; border: 1px solid var(--border); color: var(--ink); }
+  .vietnamese-ghost:hover { background: var(--accent-soft); opacity: 1; }
+  .vietnamese-ghost[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .vietnamese-status { min-height: 22px; margin: 8px 0 0; color: var(--ink-soft); font-size: 12.5px; }
+  .exam-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .exam-progress-wrap { flex: 1; min-width: 0; }
+  .exam-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; color: var(--ink-soft); font-size: 12px; }
+  .exam-progress-head strong { color: var(--ink); font-family: var(--mono); font-size: 12px; }
+  .progress-track { height: 8px; overflow: hidden; border-radius: 999px; background: var(--accent-soft); }
+  .progress-fill { width: 0; height: 100%; border-radius: inherit; background: var(--accent); transition: width 0.2s ease; }
+  .exam-question { margin: 0 0 10px; }
+  .question-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; color: var(--ink-soft); font-size: 12px; }
+  .exam-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 11.5px; font-weight: 700; }
+  .exam-badge[data-origin="돌발"] { background: #fef0c7; color: #7a4d00; }
+  .exam-badge[data-origin="기본"] { background: var(--surface); color: var(--ink-soft); }
+  .question-type { margin-left: auto; font-family: var(--mono); font-size: 11px; }
+  .question-text { margin: 14px 0 4px; font-size: clamp(20px, 2.4vw, 27px); line-height: 1.35; overflow-wrap: anywhere; }
+  .question-ko { margin: 0; color: var(--ink-soft); font-size: 13.5px; }
+  .question-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 13px; }
+  .answer-card { margin: 0; }
+  .answer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .answer-head h3 { margin: 0; font-size: 16px; }
+  .answer-mode-label { padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
+  .answer-guide { margin: 5px 0 10px; }
+  .speak-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-bottom: 9px; padding: 10px; border: 1px dashed var(--border); border-radius: 8px; background: var(--bg); }
+  .speak-controls[hidden] { display: none; }
+  .speak-status { color: var(--ink-soft); font-size: 12.5px; overflow-wrap: anywhere; }
+  .speak-status[data-state="recording"] { color: #b42318; font-weight: 700; }
+  .answer-input { width: 100%; min-height: 170px; resize: vertical; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; line-height: 1.65; }
+  .answer-input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .answer-input:disabled { color: var(--ink-soft); }
+  .answer-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 7px; color: var(--ink-soft); font-size: 12px; }
+  .answer-foot strong { color: var(--ink); font-family: var(--mono); }
+  .answer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .evaluation { margin-top: 14px; }
+  .evaluation[hidden] { display: none; }
+  .grade-hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding: 18px 20px; border: 1px solid var(--accent); border-radius: 11px; background: var(--accent-soft); }
+  .grade-hero span { display: block; color: var(--ink-soft); font-size: 11.5px; font-weight: 700; letter-spacing: 0.04em; }
+  .grade-hero h3 { margin: 2px 0 2px; font-size: 30px; line-height: 1.1; }
+  .grade-hero p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+  .grade-score { flex: none; text-align: right; }
+  .grade-score strong { display: inline; font-family: var(--mono); font-size: 28px; }
+  .grade-score small { color: var(--ink-soft); font-family: var(--mono); font-size: 12px; }
+  .grade-disclaimer { margin: 8px 0 0; color: var(--ink-soft); font-size: 11.5px; }
+  .tailored-answer { margin-top: 14px; padding: 16px 17px; border: 1px solid var(--accent); border-radius: 10px; background: var(--accent-soft); }
+  .tailored-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tailored-head h3 { margin: 0; font-size: 16px; }
+  .tailored-badge { padding: 3px 7px; border-radius: 999px; background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.05em; }
+  .tailored-intro { margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.65; }
+  .tailored-en { margin: 10px 0 0; color: var(--ink); font-size: 14.5px; line-height: 1.75; overflow-wrap: anywhere; }
+  .tailored-notes { margin: 9px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 12.5px; line-height: 1.7; }
+  .tailored-notes li + li { margin-top: 2px; }
+  .score-bars { display: grid; gap: 8px; margin-top: 14px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+  .score-bar { display: grid; grid-template-columns: 86px minmax(0, 1fr) 48px; align-items: center; gap: 9px; color: var(--ink-soft); font-size: 12px; }
+  .score-bar-track { height: 6px; overflow: hidden; border-radius: 999px; background: var(--border); }
+  .score-bar-fill { height: 100%; border-radius: inherit; background: var(--accent); }
+  .score-bar em { color: var(--ink); font-family: var(--mono); font-size: 11.5px; font-style: normal; text-align: right; }
+  .feedback-list { margin: 12px 0 0; padding-left: 19px; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+  .model-answer { margin-top: 14px; padding: 16px 17px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .model-answer summary { color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 700; }
+  .model-answer[open] summary { margin-bottom: 8px; }
+  .model-answer h3 { margin: 0 0 8px; font-size: 16px; }
+  .model-en { margin: 0; color: var(--ink); font-size: 14.5px; line-height: 1.75; overflow-wrap: anywhere; }
+  .model-ko { margin: 7px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; }
+  .model-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+  .expression-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 11px 0 0; padding: 0; list-style: none; }
+  .expression-list li { padding: 4px 8px; border-radius: 6px; background: var(--accent-soft); font-size: 12px; overflow-wrap: anywhere; }
+  .expression-list span { display: block; color: var(--ink-soft); font-size: 11px; }
+  .template-box { margin-top: 10px; padding: 9px 11px; border: 1px dashed var(--border); border-radius: 7px; color: var(--ink); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+  .template-box strong { display: block; margin-bottom: 2px; color: var(--ink-soft); font-size: 11.5px; }
+  .followup { margin-top: 10px; }
+  .followup summary { color: var(--ink-soft); cursor: pointer; font-size: 12.5px; }
+  .followup p { margin: 6px 0 0; font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+  .followup .answer-ko { color: var(--ink-soft); font-size: 12px; }
+  .summary-hero { padding: 20px; border: 1px solid var(--accent); border-radius: 11px; background: var(--accent-soft); }
+  .summary-hero h2 { margin: 4px 0; font-size: 26px; }
+  .summary-hero p { margin: 0; color: var(--ink-soft); font-size: 13px; }
+  .summary-rows { display: grid; gap: 8px; margin: 14px 0 0; }
+  .summary-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); }
+  .summary-row span { color: var(--ink-soft); font-size: 12px; }
+  .summary-row strong { font-size: 13px; }
+  .summary-row em { color: var(--ink-soft); font-family: var(--mono); font-size: 11.5px; font-style: normal; }
+  .summary-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .sentence-scope { max-width: 340px; margin: 0 0 12px; }
+  .sentence-card { display: flex; flex-direction: column; justify-content: center; min-height: clamp(240px, 42vh, 380px); padding: clamp(22px, 4vw, 42px); border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+  .sentence-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; color: var(--ink-soft); font-family: var(--mono); font-size: 12px; }
+  .sentence-en { margin: 20px 0 0; color: var(--ink); font-size: clamp(22px, 3.3vw, 36px); font-weight: 650; line-height: 1.45; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  .sentence-ko { margin: 14px 0 0; color: var(--ink-soft); font-size: clamp(13px, 1.4vw, 16px); line-height: 1.7; overflow-wrap: anywhere; }
+  .sentence-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .sentence-nav .vietnamese-button { min-height: 48px; font-size: 14px; }
+  .sentence-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+  .sentence-tools .vietnamese-button { min-height: 42px; }
+  .script-list { display: grid; gap: 10px; }
+  .script-card { margin: 0; padding: 0; overflow: hidden; }
+  .script-card > summary { display: flex; align-items: center; gap: 12px; padding: 15px 18px; cursor: pointer; list-style: none; }
+  .script-card > summary::-webkit-details-marker { display: none; }
+  .script-card > summary:hover { background: var(--accent-soft); }
+  .script-card[open] > summary { border-bottom: 1px solid var(--border); }
+  .topic-index { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); font-family: var(--mono); font-size: 12px; }
+  .topic-summary-text { flex: 1; min-width: 0; }
+  .topic-title { display: block; margin: 0; font-size: 17px; }
+  .topic-desc { display: block; margin: 2px 0 0; color: var(--ink-soft); font-size: 12.5px; overflow-wrap: anywhere; }
+  .script-badge { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: var(--border); color: var(--ink-soft); font-size: 10.5px; font-weight: 700; vertical-align: 1px; }
+  .script-badge.is-selected { background: var(--accent); color: #fff; }
+  .script-badge.is-required { border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  .script-body { padding: 0 17px 17px; }
+  .script-en { margin: 14px 0 0; color: var(--ink); font-size: 14.5px; line-height: 1.8; overflow-wrap: anywhere; }
+  .script-ko { margin: 7px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.65; }
+  .script-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px; }
+  .script-questions { margin-top: 12px; }
+  .script-questions summary { color: var(--ink-soft); cursor: pointer; font-size: 12.5px; }
+  .script-questions ul { margin: 7px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+  .script-questions span { display: block; color: var(--ink-soft); font-size: 11.5px; }
+  :root[data-theme="dark"] .exam-badge[data-origin="돌발"] { background: #5b430f; color: #ffdf9e; }
+  :root[data-theme="dark"] .tailored-badge { background: #d8f3e3; color: #10251b; }
+  :root[data-theme="dark"] .speak-status[data-state="recording"] { color: #ff9b91; }
+  :root[data-theme="dark"] .vietnamese-page #tab-exam,
+  :root[data-theme="dark"] .vietnamese-page #tab-scripts,
+  :root[data-theme="dark"] .vietnamese-page #tab-sentences,
+  :root[data-theme="dark"] .vietnamese-page #exam .choice-chip,
+  :root[data-theme="dark"] .vietnamese-page #exam .segmented button:not([aria-pressed="true"]),
+  :root[data-theme="dark"] .vietnamese-page #sentences .segmented button:not([aria-pressed="true"]),
+  :root[data-theme="dark"] .vietnamese-page #exam .vietnamese-ghost:not([aria-pressed="true"]),
+  :root[data-theme="dark"] .vietnamese-page #sentences .vietnamese-ghost:not([aria-pressed="true"]),
+  :root[data-theme="dark"] .vietnamese-page #scripts .vietnamese-ghost:not([aria-pressed="true"]) { color: var(--ink) !important; }
+  :root[data-theme="dark"] .vietnamese-page #exam .choice-chip.is-active .choice-code,
+  :root[data-theme="dark"] .vietnamese-page .script-badge.is-selected { color: #17181a; }
+  @media (max-width: 900px) {
+    .vietnamese-page .main { padding: 32px 24px; }
+    .vietnamese-overview { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .vietnamese-page .main { padding: 28px 12px; }
+    .vietnamese-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .answer-card, .exam-question { padding: 14px 13px; }
+    .grade-hero { padding: 15px 14px; }
+    .score-bar { grid-template-columns: 70px minmax(0, 1fr) 42px; }
+    .sentence-card { min-height: 230px; padding: 22px 18px; }
+    .sentence-en { font-size: clamp(22px, 6vw, 30px); }
+    .sentence-tools .vietnamese-button { flex: 1 1 auto; }
+    .script-card > summary { padding: 13px 14px; }
+    .script-body { padding: 0 13px 14px; }
+  }
+  @media (max-width: 420px) {
+    .vietnamese-stats { grid-template-columns: 1fr; }
+    .vietnamese-tab { flex: 1; padding: 9px 8px; }
+    .choice-grid { grid-template-columns: 1fr; }
+    .segmented button { flex-basis: 100%; }
+    .start-bar { align-items: stretch; }
+    .start-bar .vietnamese-button { width: 100%; }
+    .grade-score { text-align: left; }
+  }
+</style>
+</head>
+<body class="learning-page vietnamese-page">
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="nav-group" data-nav></nav>
+  </aside>
+  <main class="main">
+    <div class="eyebrow">VIETNAMESE · OPIc MOCK TEST</div>
+    <h1>베트남어 OPIc 실전 모의고사</h1>
+    <p class="vietnamese-lead">좋아하는 서베이 항목을 고르면 선택한 유형에 따라 관련 주제와 돌발 주제로 구성된 6문항이 생성됩니다. 실제 OPIc처럼 베트남어 자기소개로 시작하고, Speak로 말하거나 Write로 직접 입력해 답해 보세요. 제출하면 예상 등급과 모범답안을 바로 확인할 수 있습니다.</p>
+
+    <div class="vietnamese-overview">
+      <section class="card vietnamese-card" aria-labelledby="recent-title">
+        <h2 id="recent-title">내 최근 기록</h2>
+        <p>응시 결과는 이 브라우저에 저장됩니다.</p>
+        <div class="vietnamese-stats">
+          <div class="vietnamese-stat"><strong id="latest-grade">—</strong><span>최근 예상 등급</span></div>
+          <div class="vietnamese-stat"><strong id="latest-score">—</strong><span>최근 점수</span></div>
+          <div class="vietnamese-stat"><strong id="history-count">0회</strong><span>누적 응시</span></div>
+        </div>
+        <p id="latest-date" class="latest-date">아직 응시 기록이 없습니다.</p>
+        <div id="history-list" class="history-list" aria-live="polite"></div>
+      </section>
+      <section class="card vietnamese-card" aria-labelledby="exam-flow-title">
+        <h2 id="exam-flow-title">실전 진행</h2>
+        <ul class="vietnamese-tip-list">
+          <li><strong>1. 항목 선택</strong> 좋아하는 주제 3~5개를 고릅니다.</li>
+          <li><strong>2. 출제 유형</strong> 관련 주제, 돌발 주제, 혼합 중 하나를 선택합니다.</li>
+          <li><strong>3. 답변</strong> Speak로 말하거나 Write로 직접 입력합니다.</li>
+          <li><strong>4. 즉시 피드백</strong> 예상 등급, 문장력, 모범답안을 확인합니다.</li>
+        </ul>
+      </section>
+    </div>
+
+    <div class="vietnamese-tabs" role="tablist" aria-label="베트남어 학습 구역">
+      <button id="tab-exam" class="vietnamese-tab" type="button" role="tab" aria-selected="true" aria-controls="exam" tabindex="0" data-tab="exam">모의고사</button>
+      <button id="tab-scripts" class="vietnamese-tab" type="button" role="tab" aria-selected="false" aria-controls="scripts" tabindex="-1" data-tab="scripts">주제별 스크립트</button>
+      <button id="tab-sentences" class="vietnamese-tab" type="button" role="tab" aria-selected="false" aria-controls="sentences" tabindex="-1" data-tab="sentences">암기 문장</button>
+    </div>
+
+    <section id="exam" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-exam">
+      <div id="exam-setup">
+        <div class="vietnamese-section-head">
+          <div>
+            <h2>시험 설정</h2>
+            <p>좋아하는 항목을 고르면 그 주제의 질문과 스크립트가 함께 준비됩니다.</p>
+          </div>
+        </div>
+
+        <section class="setup-block" aria-labelledby="topic-choice-title">
+          <div class="setup-heading">
+            <h3 id="topic-choice-title">1. 좋아하는 서베이 항목</h3>
+            <span id="selection-count" class="selection-count">0/5 선택</span>
+          </div>
+          <p class="vietnamese-note">좋아하는 항목 3~5개를 선택하세요. 자기소개는 고정으로 출제되며, 선택하지 않은 항목은 돌발 주제로 출제될 수 있습니다.</p>
+          <div id="topic-choices" class="choice-grid"></div>
+        </section>
+
+        <section class="setup-block" aria-labelledby="exam-mode-title">
+          <h3 id="exam-mode-title">2. 출제 유형</h3>
+          <div id="exam-mode" class="segmented" role="group" aria-labelledby="exam-mode-title">
+            <button type="button" data-exam-mode="mixed" aria-pressed="true">혼합 · 관련 3 + 돌발 2</button>
+            <button type="button" data-exam-mode="related" aria-pressed="false">관련 주제</button>
+            <button type="button" data-exam-mode="unexpected" aria-pressed="false">돌발 주제</button>
+          </div>
+          <p id="exam-plan" class="setup-plan"></p>
+        </section>
+
+        <section class="setup-block" aria-labelledby="answer-mode-title">
+          <h3 id="answer-mode-title">3. 답변 방식</h3>
+          <div id="answer-mode" class="segmented" role="group" aria-labelledby="answer-mode-title">
+            <button type="button" data-answer-mode="speak" aria-pressed="false">Speak · 말해서 답하기</button>
+            <button type="button" data-answer-mode="write" aria-pressed="true">Write · 직접 입력</button>
+          </div>
+          <p id="speech-note" class="vietnamese-note">Speak 모드는 Chrome 또는 Edge에서 사용할 수 있습니다. 인식된 문장은 제출 전에 직접 수정할 수 있습니다.</p>
+        </section>
+
+        <div class="start-bar">
+          <div>
+            <strong>6문항 · 약 8분</strong>
+            <span>자기소개 1문항 + 선택한 유형 5문항</span>
+          </div>
+          <button id="start-exam" class="vietnamese-button" type="button">모의고사 시작</button>
+        </div>
+        <p id="setup-status" class="vietnamese-status" role="status" aria-live="polite"></p>
+      </div>
+
+      <div id="exam-run" hidden>
+        <div class="exam-top">
+          <div class="exam-progress-wrap">
+            <div class="exam-progress-head"><strong id="exam-progress-label">Q1 / 6</strong><span>실전 모의고사</span></div>
+            <div class="progress-track" role="progressbar" aria-label="모의고사 진행" aria-valuemin="0" aria-valuemax="6" aria-valuenow="1">
+              <div id="exam-progress-fill" class="progress-fill"></div>
+            </div>
+          </div>
+          <button id="exit-exam" class="vietnamese-button vietnamese-ghost" type="button">시험 중단</button>
+        </div>
+
+        <article class="card exam-question">
+          <div class="question-meta">
+            <span id="question-origin" class="exam-badge" data-origin="기본">기본</span>
+            <span id="question-topic"></span>
+            <span id="question-type" class="question-type"></span>
+          </div>
+          <h2 id="question-text" class="question-text" lang="vi"></h2>
+          <p id="question-ko" class="question-ko"></p>
+          <div class="question-tools">
+            <button id="speak-question" class="vietnamese-button vietnamese-ghost" type="button" data-speak-label="질문 듣기">질문 듣기</button>
+          </div>
+        </article>
+
+        <section class="card answer-card" aria-labelledby="answer-title">
+          <div class="answer-head">
+            <h3 id="answer-title">내 답변</h3>
+            <span id="answer-mode-label" class="answer-mode-label">WRITE</span>
+          </div>
+          <p id="answer-guide" class="vietnamese-note"></p>
+          <div id="speak-controls" class="speak-controls" hidden>
+            <button id="speak-toggle" class="vietnamese-button" type="button" aria-pressed="false">말하기 시작</button>
+            <span id="speak-status" class="speak-status" role="status" aria-live="polite"></span>
+          </div>
+          <textarea id="answer-input" class="answer-input" rows="7" maxlength="4000" spellcheck="true" placeholder="베트남어로 답변을 입력하세요."></textarea>
+          <div class="answer-foot"><span>베트남어 단어 <strong id="answer-count">0</strong>개</span><span>권장 40~60초 · 3~5문장</span></div>
+          <div class="answer-actions">
+            <button id="submit-answer" class="vietnamese-button" type="button">답변 제출하고 등급 보기</button>
+          </div>
+          <p id="answer-status" class="vietnamese-status" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="evaluation" class="evaluation" aria-live="polite" hidden></section>
+      </div>
+
+      <div id="exam-summary" hidden></div>
+    </section>
+
+    <section id="scripts" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-scripts" hidden>
+      <div class="vietnamese-section-head">
+        <div>
+          <h2>주제별 맞춤 스크립트</h2>
+          <p>선택한 항목은 <strong>내 선택</strong>, 나머지는 <strong>돌발 대비</strong>로 표시됩니다. 자기소개는 <strong>고정</strong> 문항입니다.</p>
+          <p class="vietnamese-note">스크립트를 듣고 내 이야기로 바꿔 말한 뒤, 모의고사에서 다시 확인해 보세요.</p>
+        </div>
+      </div>
+      <div id="script-list" class="script-list"></div>
+    </section>
+
+    <section id="sentences" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-sentences" hidden>
+      <div class="vietnamese-section-head">
+        <div>
+          <h2>이동 중 암기 문장</h2>
+          <p>버스나 차 안에서 한 문장씩 가볍게 읽어 보세요. 큰 글씨로 베트남어와 뜻을 함께 보여줍니다.</p>
+        </div>
+        <span id="sentence-count" class="selection-count">0문장</span>
+      </div>
+      <div id="sentence-scope" class="segmented sentence-scope" role="group" aria-label="암기 문장 범위">
+        <button type="button" data-sentence-scope="selected" aria-pressed="true">내 선택</button>
+        <button type="button" data-sentence-scope="all" aria-pressed="false">전체 주제</button>
+      </div>
+      <article id="sentence-card" class="sentence-card" aria-live="polite">
+        <div class="sentence-meta">
+          <span id="sentence-topic" class="exam-badge"></span>
+          <span id="sentence-progress">0 / 0</span>
+        </div>
+        <p id="sentence-en" class="sentence-en" lang="vi"></p>
+        <p id="sentence-ko" class="sentence-ko"></p>
+      </article>
+      <div class="sentence-nav">
+        <button type="button" class="vietnamese-button vietnamese-ghost" data-sentence-nav="prev">← 이전 문장</button>
+        <button type="button" class="vietnamese-button vietnamese-ghost" data-sentence-nav="next">다음 문장 →</button>
+      </div>
+      <div class="sentence-tools">
+        <button type="button" class="vietnamese-button vietnamese-ghost" data-sentence-auto aria-pressed="false">자동 넘김 · 8초</button>
+        <button type="button" class="vietnamese-button vietnamese-ghost" data-sentence-speak data-speak-label="문장 듣기">문장 듣기</button>
+        <button type="button" class="vietnamese-button vietnamese-ghost" data-sentence-shuffle>순서 섞기</button>
+      </div>
+      <p class="vietnamese-note">문장 카드를 좌우로 밀거나 방향키로도 넘길 수 있습니다. 자동 넘김은 8초마다 다음 문장으로 이동합니다.</p>
+    </section>
+
+    <p id="vietnamese-status" class="vietnamese-status" role="status" aria-live="polite"></p>
+    <noscript><p class="vietnamese-status">모의고사와 스크립트를 보려면 JavaScript를 켜 주세요.</p></noscript>
+  </main>
+</div>
+<script src="assets/common.js?v=labels-51"></script>
+<script src="assets/auth.js?v=labels-51"></script>
+<script src="assets/vietnamese.js?v=labels-51"></script>
+<script src="assets/theme.js?v=labels-51"></script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* SAP PWA shell: cache core pages and assets, fall back to offline.html. */
-const CACHE = "sap-shell-labels-50";
+const CACHE = "sap-shell-labels-51";
 const CORE = [
   "./",
   "index.html",
@@ -9,17 +9,18 @@ const CORE = [
   "news.html",
   "stocks.html",
   "english.html",
+  "vietnamese.html",
   "learn.html",
   "calendar.html",
   "login.html",
   "manifest.webmanifest",
-  "assets/style.css?v=labels-50",
-  "assets/common.js?v=labels-50",
-  "assets/auth.js?v=labels-50",
-  "assets/theme.js?v=labels-50",
-  "assets/english.js?v=labels-50",
-  "assets/feed.js?v=labels-50",
-  "assets/notifications.js?v=labels-50",
+  "assets/style.css?v=labels-51",
+  "assets/common.js?v=labels-51",
+  "assets/auth.js?v=labels-51",
+  "assets/theme.js?v=labels-51",
+  "assets/english.js?v=labels-51",
+  "assets/feed.js?v=labels-51",
+  "assets/notifications.js?v=labels-51",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
   "assets/icons/icon-maskable-512.png",

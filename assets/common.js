@@ -25,7 +25,8 @@
           "manual-finish.html"
         ]
       },
-      { href: "english.html", label: "영어" }
+      { href: "english.html", label: "영어" },
+      { href: "vietnamese.html", label: "베트남어" }
     ] },
     { label: "제작", items: [
       { href: "learn.html", label: "앱" },

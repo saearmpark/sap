@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-50">
+<link rel="stylesheet" href="assets/style.css?v=labels-51">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-50"></script>
-<script src="assets/auth.js?v=labels-50"></script>
+<script src="assets/common.js?v=labels-51"></script>
+<script src="assets/auth.js?v=labels-51"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -77,6 +77,7 @@
       { key: "game", label: "게임제작" },
       { key: "learn", label: "앱제작" },
       { key: "english", label: "영어" },
+      { key: "vietnamese", label: "베트남어" },
       { key: "manual", label: "웹제작절차" },
       { key: "apps", label: "공용자료" },
       { key: "news", label: "날씨·투자" },
@@ -123,6 +124,24 @@
           title: "OPIc 이동 중 암기 문장",
           text: "영어 오픽 암기 문장 버스 차 안 이동 중 큰 글씨 문장 보기 자동 넘김 순서 섞기 문장 듣기",
           href: "english.html#sentences"
+        });
+        staticIndex.push({
+          key: "vietnamese",
+          title: "베트남어 OPIc 실전 모의고사",
+          text: "베트남어 오픽 OPIc 모의고사 자기소개 관련 주제 돌발 주제 서베이 선택 Speak Write 예상 등급 모범답안",
+          href: "vietnamese.html#exam"
+        });
+        staticIndex.push({
+          key: "vietnamese",
+          title: "베트남어 OPIc 주제별 맞춤 스크립트",
+          text: "베트남어 오픽 주제별 스크립트 모범답안 핵심 표현 답변 템플릿 질문 TTS",
+          href: "vietnamese.html#scripts"
+        });
+        staticIndex.push({
+          key: "vietnamese",
+          title: "베트남어 OPIc 이동 중 암기 문장",
+          text: "베트남어 오픽 암기 문장 버스 차 안 이동 중 큰 글씨 문장 보기 자동 넘김 순서 섞기 문장 듣기",
+          href: "vietnamese.html#sentences"
         });
         staticIndex.push({
           key: "apps",
@@ -371,6 +390,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-50"></script>
+<script src="assets/theme.js?v=labels-51"></script>
 </body>
 </html>

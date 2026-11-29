@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 홈</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-50">
+<link rel="stylesheet" href="assets/style.css?v=labels-51">
 </head>
 <body>
 <div class="layout">
@@ -96,8 +96,8 @@
     </div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-50"></script>
-<script src="assets/auth.js?v=labels-50"></script>
+<script src="assets/common.js?v=labels-51"></script>
+<script src="assets/auth.js?v=labels-51"></script>
 <script>
   (() => {
     const API = window.SAPCommon.API_ROOT;
@@ -107,7 +107,10 @@
     const STOCKS_CACHE_KEY = "sap-stocks-cache";
     const WATCHLIST_KEY = "sap-stock-watchlist";
     const DEFAULT_WATCHLIST = ["005930", "000660", "069500"];
-    const STUDY_HISTORY_KEY = "sap-english-opic-history-v1";
+    const STUDY_HISTORY_KEYS = [
+      { key: "sap-english-opic-history-v1", label: "영어" },
+      { key: "sap-vietnamese-opic-history-v1", label: "베트남어" }
+    ];
     const WEATHER_TEXT = {
       0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림",
       45: "안개", 48: "안개", 51: "이슬비", 53: "이슬비", 55: "이슬비",
@@ -332,15 +335,22 @@
     }
 
     function loadStudy() {
-      const history = parseCache(STUDY_HISTORY_KEY);
-      const records = Array.isArray(history)
-        ? history.filter(record => record && typeof record.averageScore === "number")
-        : [];
+      const records = STUDY_HISTORY_KEYS.flatMap(({ key, label }) => {
+        const history = parseCache(key);
+        return Array.isArray(history)
+          ? history
+            .filter(record => record && typeof record.averageScore === "number")
+            .map(record => ({ ...record, label }))
+          : [];
+      });
       if (!records.length) return true;
-      const latest = records[0];
-      const best = Math.max(...records.map(record => record.averageScore));
+      const latest = records.reduce((best, record) =>
+        (new Date(record.date || 0) > new Date(best.date || 0) ? record : best)
+      );
+      const sameLanguage = records.filter(record => record.label === latest.label);
+      const best = Math.max(...sameLanguage.map(record => record.averageScore));
       setText("brief-study", "[data-brief-main]", `${latest.averageGrade} · ${latest.averageScore}점`);
-      setText("brief-study", "[data-brief-sub]", `최근 ${records.length}회 · 최고 ${best}점`);
+      setText("brief-study", "[data-brief-sub]", `${latest.label} · 최근 ${sameLanguage.length}회 · 최고 ${best}점`);
       return true;
     }
 
@@ -355,6 +365,6 @@
     });
   })();
 </script>
-<script src="assets/theme.js?v=labels-50"></script>
+<script src="assets/theme.js?v=labels-51"></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ news.html
 stocks.html
 learn.html
 english.html
+vietnamese.html
 game.html
 board.html
 notice.html

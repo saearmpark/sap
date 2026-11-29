@@ -432,7 +432,7 @@ try {
   check(search.navLinks >= 10, "검색 페이지 사이드바가 렌더링됩니다");
   check(pageErrors.length === 0, "검색 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
-  for (const page of ["manual.html", "english.html", "calendar.html"]) {
+  for (const page of ["manual.html", "english.html", "vietnamese.html", "calendar.html"]) {
     await navigate(page, 600);
     const info = await evaluate(`({
       nav: document.querySelectorAll(".nav-submenu a").length,
@@ -440,6 +440,58 @@ try {
     })`);
     check(info.nav >= 10 && info.h1.length > 0, `${page} 기본 구조가 렌더링됩니다`);
     check(pageErrors.length === 0, `${page}에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
+  }
+
+  for (const page of ["english.html", "vietnamese.html"]) {
+    await navigate(page, 600);
+    const choices = await evaluate(`document.querySelectorAll("#topic-choices [data-topic-choice]").length`);
+    await evaluate(`document.getElementById("start-exam").click()`);
+    await sleep(400);
+    const exam = await evaluate(`({
+      question: document.getElementById("question-text")?.textContent?.trim() || "",
+      korean: document.getElementById("question-ko")?.textContent?.trim() || "",
+      progress: document.getElementById("exam-progress-label")?.textContent?.trim() || ""
+    })`);
+    check(choices >= 7 && exam.question.length > 5 && exam.korean.length > 3 && exam.progress.length > 0,
+      `${page} 모의고사가 시작됩니다`, JSON.stringify({ choices, ...exam }));
+    const sampleAnswer = page === "english.html"
+      ? "I live in Seoul. I usually watch movies on weekends because it helps me relax. For example, I watch movies with my family at home."
+      : "Mình sống ở Seoul. Mình thường xem phim vào cuối tuần vì nó giúp mình thư giãn. Ví dụ, mình xem phim với gia đình ở nhà.";
+    await evaluate(`(() => {
+      const input = document.getElementById("answer-input");
+      input.value = ${JSON.stringify(sampleAnswer)};
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("submit-answer").click();
+    })()`);
+    await sleep(400);
+    const graded = await evaluate(`({
+      visible: !document.getElementById("evaluation").hidden,
+      grade: document.querySelector("#evaluation .grade-hero h3")?.textContent?.trim() || "",
+      score: document.querySelector("#evaluation .grade-score strong")?.textContent?.trim() || "",
+      tailored: document.querySelector("#evaluation .tailored-en")?.textContent?.trim() || ""
+    })`);
+    check(graded.visible && graded.grade.length > 0 && graded.score.length > 0 && graded.tailored.length > 10,
+      `${page} 답변 제출 시 등급과 맞춤 답안이 나옵니다`, JSON.stringify(graded));
+    check(pageErrors.length === 0, `${page} 모의고사 시작에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
+    await evaluate(`document.getElementById("tab-scripts").click()`);
+    await sleep(300);
+    const scripts = await evaluate(`({
+      visible: !document.getElementById("scripts").hidden,
+      topics: document.querySelectorAll("#script-list .script-card, #scripts .script-card").length,
+      vietnamese: document.querySelector("#scripts .script-en")?.textContent?.trim() || ""
+    })`);
+    await evaluate(`document.getElementById("tab-sentences").click()`);
+    await sleep(300);
+    const sentences = await evaluate(`({
+      visible: !document.getElementById("sentences").hidden,
+      text: document.getElementById("sentence-en")?.textContent?.trim() || "",
+      korean: document.getElementById("sentence-ko")?.textContent?.trim() || ""
+    })`);
+    check(scripts.visible && scripts.topics > 0 && scripts.vietnamese.length > 10,
+      `${page} 주제별 스크립트 탭이 표시됩니다`, JSON.stringify(scripts));
+    check(sentences.visible && sentences.text.length > 5 && sentences.korean.length > 3,
+      `${page} 암기 문장 탭이 표시됩니다`, JSON.stringify(sentences));
+    check(pageErrors.length === 0, `${page} 탭 전환에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
   }
 
   const notFoundResponse = await fetch(`${base}/no-such-page`, { redirect: "manual" });
