@@ -2,9 +2,13 @@ package com.codestudio.board;
 
 import org.junit.jupiter.api.Test;
 
+import javax.xml.parsers.DocumentBuilderFactory;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -52,5 +56,42 @@ class NewsCollectorTest {
     void refreshSummaryIsHealthyWhenAtLeastOneFeedSucceeded() {
         assertTrue(new NewsCollector.RefreshSummary(0, 0, 0, 1, 8).healthy());
         assertFalse(new NewsCollector.RefreshSummary(0, 0, 0, 0, 9).healthy());
+    }
+
+    @Test
+    void leavesWellFormedFeedBytesUntouched() {
+        byte[] valid = "<rss><item><title>A &amp; B</title><guid>&#38;</guid></item></rss>"
+                .getBytes(StandardCharsets.UTF_8);
+
+        assertArrayEquals(valid, NewsCollector.repairInvalidAmpersands(valid));
+    }
+
+    @Test
+    void repairsOnlyBareAmpersandsOutsideCdata() {
+        String xml = "<rss><channel><item><title>A & B</title>"
+                + "<link>https://x.test/?a=1&feature=2</link>"
+                + "<description><![CDATA[AT&T & friends]]></description>"
+                + "<guid>&amp; &#38; &#x26; &lt;</guid></item></channel></rss>";
+        String repaired = new String(
+                NewsCollector.repairInvalidAmpersands(xml.getBytes(StandardCharsets.UTF_8)),
+                StandardCharsets.ISO_8859_1);
+
+        assertTrue(repaired.contains("<title>A &amp; B</title>"));
+        assertTrue(repaired.contains("?a=1&amp;feature=2"));
+        assertTrue(repaired.contains("<![CDATA[AT&T & friends]]>"));
+        assertTrue(repaired.contains("&amp; &#38; &#x26; &lt;"));
+    }
+
+    @Test
+    void parsesFeedThatHasABareAmpersandAfterRepair() throws Exception {
+        String xml = "<rss><channel><item><title>코스피 & 상승</title>"
+                + "<link>https://x.test/a?b=1&feature=2</link></item></channel></rss>";
+        byte[] repaired = NewsCollector.repairInvalidAmpersands(xml.getBytes(StandardCharsets.UTF_8));
+
+        var document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+                .parse(new ByteArrayInputStream(repaired));
+
+        assertEquals("코스피 & 상승", document.getElementsByTagName("title").item(0).getTextContent());
+        assertEquals("https://x.test/a?b=1&feature=2", document.getElementsByTagName("link").item(0).getTextContent());
     }
 }

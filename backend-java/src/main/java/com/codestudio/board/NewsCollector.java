@@ -13,6 +13,10 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 
 import javax.xml.parsers.DocumentBuilderFactory;
+import org.xml.sax.ErrorHandler;
+import org.xml.sax.SAXException;
+import org.xml.sax.SAXParseException;
+
 import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -345,13 +349,108 @@ public class NewsCollector {
         if (response.statusCode() != 200) {
             throw new IllegalStateException("HTTP " + response.statusCode());
         }
+        byte[] body = response.body();
+        try {
+            return parse(body);
+        } catch (SAXException error) {
+            // 일부 언론사 RSS는 주소 속 &를 &amp;로 쓰지 않아 XML 파서가 통째로 거부합니다.
+            // 그럴 때만 잘못된 &를 보정해 다시 읽고, 원문이 정상이면 손대지 않습니다.
+            byte[] repaired = repairInvalidAmpersands(body);
+            if (repaired.length == body.length) {
+                throw error;
+            }
+            return parse(repaired);
+        }
+    }
+
+    private static Document parse(byte[] body) throws Exception {
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
         factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
         factory.setFeature("http://xml.org/sax/features/external-general-entities", false);
         factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false);
         factory.setExpandEntityReferences(false);
         factory.setNamespaceAware(false);
-        return factory.newDocumentBuilder().parse(new ByteArrayInputStream(response.body()));
+        var builder = factory.newDocumentBuilder();
+        // 기본 핸들러는 형식 오류를 표준 오류로 찍습니다. 재시도로 해결될 수 있으니 조용히 던지기만 합니다.
+        builder.setErrorHandler(new ErrorHandler() {
+            @Override
+            public void warning(SAXParseException error) {
+            }
+
+            @Override
+            public void error(SAXParseException error) throws SAXException {
+                throw error;
+            }
+
+            @Override
+            public void fatalError(SAXParseException error) throws SAXException {
+                throw error;
+            }
+        });
+        return builder.parse(new ByteArrayInputStream(body));
+    }
+
+    // XML에서 허용되지 않는 &만 &amp;로 바꿉니다. CDATA 안의 &는 글자 그대로라 건드리지 않습니다.
+    static byte[] repairInvalidAmpersands(byte[] body) {
+        String text = new String(body, StandardCharsets.ISO_8859_1);
+        StringBuilder out = new StringBuilder(text.length() + 32);
+        boolean inCdata = false;
+        for (int i = 0; i < text.length(); i++) {
+            if (!inCdata && text.startsWith("<![CDATA[", i)) {
+                inCdata = true;
+                out.append("<![CDATA[");
+                i += "<![CDATA[".length() - 1;
+                continue;
+            }
+            if (inCdata && text.startsWith("]]>", i)) {
+                inCdata = false;
+                out.append("]]>");
+                i += 2;
+                continue;
+            }
+            char current = text.charAt(i);
+            out.append(current);
+            if (current == '&' && !inCdata && !startsEntity(text, i + 1)) {
+                out.append("amp;");
+            }
+        }
+        return out.toString().getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    private static boolean startsEntity(String text, int from) {
+        if (from >= text.length()) {
+            return false;
+        }
+        char first = text.charAt(from);
+        if (first == '#') {
+            int index = from + 1;
+            boolean hex = index < text.length() && (text.charAt(index) == 'x' || text.charAt(index) == 'X');
+            if (hex) {
+                index++;
+            }
+            int start = index;
+            while (index < text.length() && (hex ? isHexDigit(text.charAt(index)) : Character.isDigit(text.charAt(index)))) {
+                index++;
+            }
+            return index > start && index < text.length() && text.charAt(index) == ';';
+        }
+        if (!isAsciiLetter(first)) {
+            return false;
+        }
+        int index = from + 1;
+        while (index < text.length() && index - from < 32
+                && (isAsciiLetter(text.charAt(index)) || Character.isDigit(text.charAt(index)))) {
+            index++;
+        }
+        return index < text.length() && text.charAt(index) == ';';
+    }
+
+    private static boolean isAsciiLetter(char value) {
+        return (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');
+    }
+
+    private static boolean isHexDigit(char value) {
+        return Character.isDigit(value) || (value >= 'a' && value <= 'f') || (value >= 'A' && value <= 'F');
     }
 
     private static String text(Element item, String tag) {
