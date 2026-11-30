@@ -1593,7 +1593,8 @@
   }
 
   function speak(button, text) {
-    if (!ttsSupported) {
+    const speech = window.SapSpeech;
+    if (!ttsSupported || !speech || !speech.supported) {
       setStatus("이 브라우저는 음성 읽기를 지원하지 않습니다.");
       return;
     }
@@ -1603,22 +1604,26 @@
       return;
     }
     stopSpeech();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "en-US";
-    utterance.rate = 0.9;
-    const voice = window.speechSynthesis.getVoices().find((item) => /^en(-|_)/i.test(item.lang));
-    if (voice) utterance.voice = voice;
     activeSpeakButton = button;
     button.textContent = "읽는 중";
     button.setAttribute("aria-pressed", "true");
-    utterance.onend = () => {
+    speech.speak(text, {
+      lang: "en-US",
+      rate: 0.9,
+      notice: "tts-notice",
+      isCurrent: () => activeSpeakButton === button,
+      onEnd: () => {
+        if (activeSpeakButton === button) stopSpeech();
+      },
+      onError: () => {
+        if (activeSpeakButton === button) stopSpeech();
+        setStatus("음성을 재생하지 못했습니다.");
+      }
+    }).then((result) => {
+      if (result === "spoken") return;
       if (activeSpeakButton === button) stopSpeech();
-    };
-    utterance.onerror = () => {
-      if (activeSpeakButton === button) stopSpeech();
-      setStatus("음성을 재생하지 못했습니다.");
-    };
-    window.speechSynthesis.speak(utterance);
+      if (result === "unsupported") setStatus("이 브라우저는 음성 읽기를 지원하지 않습니다.");
+    });
   }
 
   function speakTextFor(button) {

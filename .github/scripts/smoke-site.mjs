@@ -444,6 +444,19 @@ try {
 
   for (const page of ["english.html", "vietnamese.html"]) {
     await navigate(page, 600);
+    const speechLang = page === "english.html" ? "en-US" : "vi-VN";
+    const speech = await evaluate(`({
+      api: Boolean(window.SapSpeech),
+      koreanOnly: window.SapSpeech?.pickVoice([{ name: "Microsoft Heami", lang: "ko-KR", localService: true }], ${JSON.stringify(speechLang)}) === null,
+      best: window.SapSpeech?.pickVoice([
+        { name: "Microsoft Heami", lang: "ko-KR", localService: true },
+        { name: "Google", lang: ${JSON.stringify(speechLang)}, localService: false }
+      ], ${JSON.stringify(speechLang)})?.lang || "",
+      notice: Boolean(document.getElementById("tts-notice")),
+      noticeHidden: document.getElementById("tts-notice")?.hidden === true
+    })`);
+    check(speech.api && speech.koreanOnly && speech.best === speechLang && speech.notice && speech.noticeHidden,
+      `${page} 음성 읽기가 엉뚱한 언어 음성으로 재생되지 않습니다`, JSON.stringify(speech));
     const choices = await evaluate(`document.querySelectorAll("#topic-choices [data-topic-choice]").length`);
     await evaluate(`document.getElementById("start-exam").click()`);
     await sleep(400);

@@ -1,7 +1,7 @@
 (() => {
   const PROGRESS_KEY = "sap-vietnamese-course-progress-v1";
-  const synth = window.speechSynthesis;
-  const TTS_SUPPORTED = Boolean(synth && window.SpeechSynthesisUtterance);
+  const speech = window.SapSpeech;
+  const TTS_SUPPORTED = Boolean(speech && speech.supported);
 
   const STEPS = [
     {
@@ -436,6 +436,7 @@
 
   let answers = loadAnswers();
   let activeId = pickStartStep();
+  let speakToken = 0;
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (character) => ({
@@ -487,14 +488,14 @@
   }
 
   function speak(text) {
-    if (!TTS_SUPPORTED) return;
-    synth.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "vi-VN";
-    utterance.rate = 0.85;
-    const voice = synth.getVoices().find((item) => /^vi(-|_)/i.test(item.lang));
-    if (voice) utterance.voice = voice;
-    synth.speak(utterance);
+    if (!TTS_SUPPORTED || !text) return;
+    const token = ++speakToken;
+    speech.speak(text, {
+      lang: "vi-VN",
+      rate: 0.85,
+      notice: "tts-notice",
+      isCurrent: () => token === speakToken
+    });
   }
 
   function blockMarkup(block) {
