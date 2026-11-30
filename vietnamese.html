@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 베트남어 (OPIc 실전 모의고사)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-55">
+<link rel="stylesheet" href="assets/style.css?v=labels-56">
 <style>
   .vietnamese-page .main { max-width: 1120px; padding: 44px 48px; }
   .vietnamese-lead { max-width: 800px; margin: 0 0 20px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
@@ -85,14 +85,17 @@
   .vietnamese-ghost:hover { background: var(--accent-soft); opacity: 1; }
   .vietnamese-ghost[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
   .vietnamese-status { min-height: 22px; margin: 8px 0 0; color: var(--ink-soft); font-size: 12.5px; }
-  .tts-notice { position: relative; margin: 0 0 16px; padding: 12px 58px 12px 14px; border: 1px solid var(--border); border-left: 3px solid #d97706; border-radius: 8px; background: var(--bg); font-size: 12.5px; line-height: 1.65; }
+  .tts-notice { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--border); border-left: 3px solid #d97706; border-radius: 8px; background: var(--bg); font-size: 12.5px; line-height: 1.65; }
   .tts-notice p { margin: 0; color: var(--ink-soft); }
   .tts-notice strong { color: var(--ink); }
-  .tts-notice summary { margin-top: 6px; cursor: pointer; color: var(--ink); font-weight: 600; }
-  .tts-notice ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-soft); }
+  .tts-notice summary { margin-top: 8px; cursor: pointer; color: var(--ink); font-weight: 600; }
+  .tts-notice ol { margin: 8px 0 0; padding-left: 18px; color: var(--ink-soft); }
   .tts-notice li { margin: 3px 0; }
-  .tts-notice-close { position: absolute; top: 8px; right: 8px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 11px; }
-  .tts-notice-close:hover { color: var(--ink); border-color: var(--accent); }
+  .tts-notice .tts-notice-status { margin-top: 6px; color: var(--ink); }
+  .tts-notice-status:empty { display: none; }
+  .tts-notice-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .tts-notice-button { padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink-soft); font: inherit; font-size: 11.5px; }
+  .tts-notice-button:hover { color: var(--ink); border-color: var(--accent); }
   :root[data-theme="dark"] .tts-notice { border-left-color: #f0b45c; }
   .exam-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
   .exam-progress-wrap { flex: 1; min-width: 0; }
@@ -337,16 +340,21 @@
     </div>
 
     <aside id="tts-notice" class="tts-notice" data-tts-notice role="status" aria-live="polite" hidden>
-      <p><strong>이 기기에는 베트남어 음성이 없어 재생하지 않았습니다.</strong> 한국어 음성으로 읽으면 발음이 크게 왜곡되기 때문입니다. 아래 방법으로 베트남어 음성을 추가하면 원어민 발음으로 들을 수 있습니다.</p>
+      <p><strong>발음 듣기를 시작하지 못했습니다.</strong> <span id="tts-notice-detail">이 기기에서 베트남어 음성을 찾지 못했습니다.</span></p>
       <details>
-        <summary>베트남어 음성 설치 방법</summary>
-        <ul>
+        <summary>베트남어 음성 설치·복구 방법</summary>
+        <ol>
+          <li><strong>먼저</strong> Chrome을 완전히 종료했다가 다시 열어 주세요. 음성을 새로 설치하면 브라우저를 다시 시작해야 목록에 나타납니다.</li>
           <li><strong>Windows</strong>: 설정 → 시간 및 언어 → 언어 및 지역 → 언어 추가 → 베트남어 → 음성 설치</li>
           <li><strong>Android</strong>: 설정 → 시스템 → 언어 및 입력 → 텍스트 음성 변환 → 음성 데이터 설치 → 베트남어</li>
           <li><strong>iPhone</strong>: 설정 → 손쉬운 사용 → 콘텐츠 말하기 → 음성 → 베트남어</li>
-        </ul>
+        </ol>
       </details>
-      <button type="button" class="tts-notice-close" data-tts-dismiss>닫기</button>
+      <p id="tts-notice-status" class="tts-notice-status" role="status" aria-live="polite"></p>
+      <div class="tts-notice-actions">
+        <button type="button" class="tts-notice-button" data-tts-retry>다시 확인</button>
+        <button type="button" class="tts-notice-button" data-tts-dismiss>닫기</button>
+      </div>
     </aside>
 
     <section id="exam" class="vietnamese-panel" role="tabpanel" aria-labelledby="tab-exam">
@@ -509,11 +517,11 @@
     <noscript><p class="vietnamese-status">모의고사와 스크립트를 보려면 JavaScript를 켜 주세요.</p></noscript>
   </main>
 </div>
-<script src="assets/common.js?v=labels-55"></script>
-<script src="assets/auth.js?v=labels-55"></script>
-<script src="assets/speech.js?v=labels-55"></script>
-<script src="assets/vietnamese.js?v=labels-55"></script>
-<script src="assets/vietnamese-course.js?v=labels-55"></script>
-<script src="assets/theme.js?v=labels-55"></script>
+<script src="assets/common.js?v=labels-56"></script>
+<script src="assets/auth.js?v=labels-56"></script>
+<script src="assets/speech.js?v=labels-56"></script>
+<script src="assets/vietnamese.js?v=labels-56"></script>
+<script src="assets/vietnamese-course.js?v=labels-56"></script>
+<script src="assets/theme.js?v=labels-56"></script>
 </body>
 </html>
