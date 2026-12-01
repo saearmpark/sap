@@ -26,11 +26,14 @@ class AccountDeletionServiceTest {
     private final CalendarEventRepository events = mock(CalendarEventRepository.class);
     private final ChatMessageRepository chatMessages = mock(ChatMessageRepository.class);
     private final GameScoreRepository gameScores = mock(GameScoreRepository.class);
+    private final ReadingBookRepository readingBooks = mock(ReadingBookRepository.class);
+    private final ReadingBookContentRepository readingContents = mock(ReadingBookContentRepository.class);
+    private final ReadingBookmarkRepository readingBookmarks = mock(ReadingBookmarkRepository.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     private AccountDeletionService service() {
         return new AccountDeletionService(users, sessions, encoder, posts, comments, files,
-                drawings, events, chatMessages, gameScores);
+                drawings, events, chatMessages, gameScores, readingBooks, readingContents, readingBookmarks);
     }
 
     @Test
@@ -51,8 +54,26 @@ class AccountDeletionServiceTest {
         verify(events).deleteAllByOwnerId(1L);
         verify(chatMessages).deleteAllBySenderIdOrRecipientId(1L, 1L);
         verify(gameScores).deleteAllByUserId(1L);
+        verify(readingBookmarks).deleteAllByOwnerId(1L);
+        verify(readingBooks).deleteAllByOwnerId(1L);
         verify(sessions).deleteAllByUserId(1L);
         verify(users).delete(user);
+        verifyNoInteractions(readingContents);
+    }
+
+    @Test
+    void deletesReadingBookContentWithAccount() {
+        UserAccount user = new UserAccount("tester", "Tester", encoder.encode("secret"));
+        when(users.findById(2L)).thenReturn(Optional.of(user));
+        ReadingBook book = new ReadingBook(2L, "책", 10, 10L, 0L);
+        ReflectionTestUtils.setField(book, "id", 7L);
+        when(readingBooks.findAllByOwnerId(2L)).thenReturn(List.of(book));
+
+        service().deleteAccount(2L, "secret");
+
+        verify(readingContents).deleteAllByBookIdIn(List.of(7L));
+        verify(readingBookmarks).deleteAllByOwnerId(2L);
+        verify(readingBooks).deleteAllByOwnerId(2L);
     }
 
     @Test
@@ -63,6 +84,7 @@ class AccountDeletionServiceTest {
         assertThrows(ResponseStatusException.class, () -> service().deleteAccount(1L, "wrong"));
 
         verify(users, never()).delete(user);
-        verifyNoInteractions(posts, comments, files, drawings, events, chatMessages, gameScores, sessions);
+        verifyNoInteractions(posts, comments, files, drawings, events, chatMessages, gameScores, sessions,
+                readingBooks, readingContents, readingBookmarks);
     }
 }

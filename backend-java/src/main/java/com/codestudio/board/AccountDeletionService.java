@@ -1,6 +1,7 @@
 package com.codestudio.board;
 
 import java.util.List;
+import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,6 +21,9 @@ public class AccountDeletionService {
     private final CalendarEventRepository events;
     private final ChatMessageRepository chatMessages;
     private final GameScoreRepository gameScores;
+    private final ReadingBookRepository readingBooks;
+    private final ReadingBookContentRepository readingContents;
+    private final ReadingBookmarkRepository readingBookmarks;
 
     public AccountDeletionService(
             UserAccountRepository users,
@@ -31,7 +35,10 @@ public class AccountDeletionService {
             DrawingRepository drawings,
             CalendarEventRepository events,
             ChatMessageRepository chatMessages,
-            GameScoreRepository gameScores) {
+            GameScoreRepository gameScores,
+            ReadingBookRepository readingBooks,
+            ReadingBookContentRepository readingContents,
+            ReadingBookmarkRepository readingBookmarks) {
         this.users = users;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
@@ -42,6 +49,9 @@ public class AccountDeletionService {
         this.events = events;
         this.chatMessages = chatMessages;
         this.gameScores = gameScores;
+        this.readingBooks = readingBooks;
+        this.readingContents = readingContents;
+        this.readingBookmarks = readingBookmarks;
     }
 
     @Transactional
@@ -65,6 +75,13 @@ public class AccountDeletionService {
         events.deleteAllByOwnerId(userId);
         chatMessages.deleteAllBySenderIdOrRecipientId(userId, userId);
         gameScores.deleteAllByUserId(userId);
+        List<Long> bookIds = readingBooks.findAllByOwnerId(userId).stream()
+                .map(ReadingBook::getId).filter(Objects::nonNull).toList();
+        if (!bookIds.isEmpty()) {
+            readingContents.deleteAllByBookIdIn(bookIds);
+        }
+        readingBookmarks.deleteAllByOwnerId(userId);
+        readingBooks.deleteAllByOwnerId(userId);
         sessions.deleteAllByUserId(userId);
         users.delete(user);
     }
