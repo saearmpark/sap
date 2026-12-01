@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 // speech.js는 브라우저 전용 코드라, 음성 선택·실패 처리만 가짜 음성 목록으로 검사합니다.
 const source = readFileSync(new URL("../assets/speech.js", import.meta.url), "utf8");
 
-function load(voices, { onSpeak = () => {}, behavior = "ok" } = {}) {
+function load(voices, { onSpeak = () => {}, behavior = "ok", missions = null } = {}) {
   const notice = { hidden: true, scrollIntoView() {} };
   const detail = { textContent: "" };
   const status = { textContent: "" };
@@ -26,6 +26,7 @@ function load(voices, { onSpeak = () => {}, behavior = "ok" } = {}) {
     SpeechSynthesisUtterance: function SpeechSynthesisUtterance() {}
   };
   sandbox.window = sandbox;
+  if (missions) sandbox.SapMissions = missions;
   sandbox.speechSynthesis = {
     paused: false,
     getVoices: () => voices,
@@ -136,4 +137,24 @@ test("사용자가 직접 멈춘 경우에는 안내를 띄우지 않습니다",
   const { speech, notice } = load([korean, vietnamese], { behavior: "interrupted" });
   assert.equal(await speech.speak("Xin chào", { lang: "vi-VN" }), "cancelled");
   assert.equal(notice.hidden, true);
+});
+
+test("소리가 실제로 시작된 읽기만 오늘의 미션에 기록합니다", async () => {
+  const calls = [];
+  const missions = { record: (...args) => calls.push(args) };
+  const spoken = load([korean, vietnamese], { missions });
+  assert.equal(await spoken.speech.speak("Xin chào", { lang: "vi-VN" }), "spoken");
+  assert.deepEqual(calls, [["listen", "Xin chào"]]);
+
+  calls.length = 0;
+  const silent = load([korean, vietnamese], { missions, behavior: "silent" });
+  assert.equal(await silent.speech.speak("Xin chào", { lang: "vi-VN" }), "silent");
+  assert.deepEqual(calls, []);
+});
+
+test("음성이 없어 읽지 못한 경우에도 미션에 기록하지 않습니다", async () => {
+  const calls = [];
+  const { speech } = load([korean], { missions: { record: (...args) => calls.push(args) } });
+  assert.equal(await speech.speak("Xin chào", { lang: "vi-VN" }), "no-voice");
+  assert.deepEqual(calls, []);
 });

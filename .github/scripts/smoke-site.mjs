@@ -485,6 +485,14 @@ try {
     })`);
     check(graded.visible && graded.grade.length > 0 && graded.score.length > 0 && graded.tailored.length > 10,
       `${page} 답변 제출 시 등급과 맞춤 답안이 나옵니다`, JSON.stringify(graded));
+    const quest = await evaluate(`({
+      card: Boolean(document.querySelector("#missions .missions-list")),
+      missions: document.querySelectorAll("#missions .mission").length,
+      xp: window.SapMissions?.state().xp || 0,
+      label: document.querySelector("#missions .missions-eyebrow")?.textContent?.trim() || ""
+    })`);
+    check(quest.card && quest.missions === 3 && quest.xp > 0 && quest.label === "DAILY QUEST",
+      `${page} 오늘의 미션이 표시되고 학습이 XP로 쌓입니다`, JSON.stringify(quest));
     check(pageErrors.length === 0, `${page} 모의고사 시작에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
     await evaluate(`document.getElementById("tab-scripts").click()`);
     await sleep(300);
@@ -550,10 +558,20 @@ try {
   const mobile = await evaluate(`({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     skipLink: Boolean(document.querySelector(".skip-link")),
-    sidebar: Boolean(document.querySelector(".sidebar"))
+    sidebar: Boolean(document.querySelector(".sidebar")),
+    missionsHome: Boolean(document.getElementById("missions-home")) && !document.getElementById("missions-home").hidden,
+    missionsText: document.getElementById("missions-home")?.textContent?.includes("오늘의 미션") || false
   })`);
   check(mobile.overflow <= 1, "모바일에 가로 스크롤이 없습니다", String(mobile.overflow));
   check(mobile.skipLink && mobile.sidebar, "모바일에서도 사이드바와 바로가기가 유지됩니다");
+  check(mobile.missionsHome && mobile.missionsText, "홈에 오늘의 미션 요약이 표시됩니다", JSON.stringify(mobile));
+  await navigate("vietnamese.html", 600);
+  const mobileLearning = await evaluate(`({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    missions: document.querySelectorAll("#missions .mission").length
+  })`);
+  check(mobileLearning.overflow <= 1 && mobileLearning.missions === 3,
+    "모바일 학습 페이지에 가로 스크롤이 없고 오늘의 미션이 보입니다", JSON.stringify(mobileLearning));
   check(pageErrors.length === 0, "모바일 홈에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {
   console.error(error);

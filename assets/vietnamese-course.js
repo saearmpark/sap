@@ -607,6 +607,8 @@
     activeId = id;
     render();
     section.scrollIntoView({ behavior: "smooth", block: "start" });
+    const missions = window.SapMissions;
+    if (missions) missions.visit("vietnamese.html#course");
   }
 
   function chooseOption(step, questionIndex, optionIndex) {
@@ -615,6 +617,10 @@
     answers[step.id] = chosen;
     saveAnswers();
     render();
+    if (isComplete(step)) {
+      const missions = window.SapMissions;
+      if (missions) missions.record("step", step.id);
+    }
   }
 
   section.addEventListener("click", (event) => {

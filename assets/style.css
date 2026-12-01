@@ -1623,3 +1623,192 @@ textarea:focus-visible {
 .nav-search { display: flex; gap: 6px; margin: 14px 10px 4px; }
 .nav-search input { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--ink); font: inherit; }
 .nav-search button { padding: 8px 10px; }
+
+/* --- Daily missions --- */
+.missions {
+  margin: 0 0 22px;
+  padding: 16px 18px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.missions-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.missions-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--accent);
+}
+.missions-head h2 { margin: 2px 0 4px; font-size: 18px; }
+.missions-note { margin: 0; color: var(--ink-soft); font-size: 12px; }
+.missions-streak {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  flex: none;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.missions-streak strong { font-size: 15px; }
+.missions-streak-label { color: var(--ink-soft); font-size: 11px; }
+.missions-goal { margin-bottom: 14px; }
+.missions-goal-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: var(--ink-soft);
+  font-size: 13px;
+}
+.missions-goal-head strong { color: var(--ink); }
+.missions-track,
+.missions-home-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.missions-track span,
+.missions-home-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width .3s ease;
+}
+.missions-list {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.mission {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mission.is-done { border-color: #2f9e44; }
+.mission-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+}
+.mission.is-done .mission-icon {
+  border-color: #2f9e44;
+  color: #2f9e44;
+  font-weight: 700;
+}
+.mission-body { flex: 1; min-width: 0; }
+.mission-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.mission-top strong { font-size: 14px; font-weight: 600; }
+.mission-count {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+.mission-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.mission-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width .3s ease;
+}
+.mission-xp {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+.missions-goal-done {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.missions-status {
+  margin: 8px 0 0;
+  min-height: 1em;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.missions-status:empty { margin: 0; min-height: 0; }
+
+/* 홈 요약 */
+.missions-home {
+  display: block;
+  margin: 0 0 24px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+.missions-home[hidden] { display: none; }
+.missions-home:hover { border-color: var(--accent); }
+.missions-home-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+.missions-home-label {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .04em;
+  color: var(--accent);
+}
+.missions-home-xp { color: var(--ink-soft); font-size: 12px; }
+.missions-home-side {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.missions-home-link { color: var(--accent); font-weight: 600; }
+
+@media (max-width: 640px) {
+  .missions { padding: 14px 14px 12px; }
+  .missions-head { flex-direction: column; }
+  .missions-streak { align-self: flex-start; }
+  .mission-xp { display: none; }
+}

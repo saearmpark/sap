@@ -233,6 +233,9 @@
         utterance.onstart = () => {
           started = true;
           if (typeof options.onStart === "function") options.onStart();
+          // 실제로 소리가 시작된 것만 학습 기록으로 남깁니다(같은 문장은 하루 1회).
+          const missions = window.SapMissions;
+          if (missions) missions.record("listen", text);
         };
         utterance.onend = () => {
           if (typeof options.onEnd === "function") options.onEnd();

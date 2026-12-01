@@ -1237,6 +1237,8 @@
       topicTitle: question.topicTitle,
       origin: question.origin
     };
+    const missions = window.SapMissions;
+    if (missions) missions.record("answer", question.question);
     if (input) input.disabled = true;
     const submit = document.getElementById("submit-answer");
     if (submit) submit.disabled = true;
@@ -1284,6 +1286,8 @@
     examHistory.unshift(record);
     examHistory = examHistory.slice(0, 30);
     saveHistory();
+    const missions = window.SapMissions;
+    if (missions) missions.record("exam", "exam");
     updateOverview();
     const container = document.getElementById("exam-summary");
     const run = document.getElementById("exam-run");
@@ -1427,6 +1431,9 @@
     stopSpeech();
     sentenceIndex = ((sentenceIndex + delta) % sentenceCards.length + sentenceCards.length) % sentenceCards.length;
     renderSentenceCard();
+    const missions = window.SapMissions;
+    const card = sentenceCards[sentenceIndex];
+    if (missions && card) missions.record("read", card.english);
   }
 
   function stopSentenceAuto() {
@@ -1646,6 +1653,8 @@
       document.getElementById("sentences")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
     if (updateHash) window.history.replaceState(null, "", `#${target}`);
+    const missions = window.SapMissions;
+    if (missions) missions.visit(`vietnamese.html#${target}`);
   }
 
   function applyHash() {

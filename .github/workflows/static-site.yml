@@ -55,7 +55,7 @@ jobs:
       - name: Check content counts
         run: node .github/scripts/check-counts.mjs
       - name: Run helper tests
-        run: node --test tests/schedule.test.mjs
+        run: node --test tests/*.test.mjs
       - name: Check PWA files
         run: |
           node --check sw.js
