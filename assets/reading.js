@@ -2,7 +2,8 @@
    페이지 나눔·진행률 계산은 화면 없이도 검사할 수 있도록 window.SAPReading으로 노출합니다. */
 (() => {
   const FONT_KEY = "sap-reading-font";
-  const FONT_STEPS = [16, 18, 20, 22, 25, 28, 32];
+  const FONT_STEPS = [12, 14, 16, 18, 20, 22, 25, 28, 32];
+  const DEFAULT_FONT_STEP = FONT_STEPS.indexOf(22);
   const MAX_BYTES = 8 * 1024 * 1024;
 
   // ---------- 계산만 하는 함수 ----------
@@ -120,6 +121,7 @@
   const bookmarkPanel = document.getElementById("bookmark-panel");
   const bookmarkCount = document.getElementById("bookmark-count");
   const bookmarkToggle = document.getElementById("bookmark-toggle");
+  const fullscreenButton = document.getElementById("reading-fullscreen");
   const measureEl = document.getElementById("reading-measure");
 
   const escapeHtml = (window.SAPCommon && window.SAPCommon.escapeHtml) || ((value) => String(value));
@@ -137,15 +139,15 @@
   function loadFontStep() {
     try {
       const stored = Number(localStorage.getItem(FONT_KEY));
-      if (!stored) return 3;
+      if (!stored) return DEFAULT_FONT_STEP;
       const exact = FONT_STEPS.indexOf(stored);
       if (exact >= 0) return exact;
       return FONT_STEPS.reduce(
         (best, size, index) => (Math.abs(size - stored) < Math.abs(FONT_STEPS[best] - stored) ? index : best),
-        0
+        DEFAULT_FONT_STEP
       );
     } catch {
-      return 3;
+      return DEFAULT_FONT_STEP;
     }
   }
 
@@ -378,6 +380,12 @@
     if (!current) return;
     clearTimeout(saveTimer);
     await saveProgress();
+    if (fullscreenActive()) {
+      setFullscreenMode(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
     current = null;
     readerView.hidden = true;
     shelfView.hidden = false;
@@ -494,6 +502,47 @@
     }
   }
 
+  // 화면 크기가 바뀌면 읽던 자리를 지키며 장을 다시 나눕니다.
+  function relayout() {
+    if (!current || !current.pages.length) return;
+    const anchor = current.pages[current.index].start;
+    layoutPages(anchor);
+    renderPage(false);
+  }
+
+  function fullscreenActive() {
+    return document.body.classList.contains("reading-fullscreen");
+  }
+
+  function syncFullscreenButton() {
+    const active = fullscreenActive();
+    fullscreenButton.textContent = active ? "전체화면 끄기" : "전체화면";
+    fullscreenButton.setAttribute("aria-pressed", String(active));
+  }
+
+  // 화면만 넓히는 방식이라 브라우저 전체화면을 지원하지 않는 기기에서도 동작합니다.
+  function setFullscreenMode(active) {
+    if (active === fullscreenActive()) return;
+    document.body.classList.toggle("reading-fullscreen", active);
+    syncFullscreenButton();
+    requestAnimationFrame(() => relayout());
+  }
+
+  function toggleFullscreen() {
+    if (!current) return;
+    if (fullscreenActive()) {
+      setFullscreenMode(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      return;
+    }
+    setFullscreenMode(true);
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+    }
+  }
+
   // ---------- 책 올리기 ----------
 
   function setPendingFile(file) {
@@ -604,6 +653,10 @@
   document.getElementById("next-page").addEventListener("click", () => turn(1));
   document.getElementById("font-smaller").addEventListener("click", () => changeFont(-1));
   document.getElementById("font-larger").addEventListener("click", () => changeFont(1));
+  fullscreenButton.addEventListener("click", toggleFullscreen);
+  document.addEventListener("fullscreenchange", () => {
+    if (!document.fullscreenElement) setFullscreenMode(false);
+  });
   document.getElementById("bookmark-add").addEventListener("click", addBookmark);
   bookmarkToggle.addEventListener("click", () => {
     const open = bookmarkPanel.hidden;
@@ -641,6 +694,12 @@
       event.preventDefault();
       current.index = current.pages.length - 1;
       renderPage(true);
+    } else if (event.key === "f" || event.key === "F") {
+      event.preventDefault();
+      toggleFullscreen();
+    } else if (event.key === "Escape" && fullscreenActive()) {
+      event.preventDefault();
+      toggleFullscreen();
     }
   });
 
@@ -663,11 +722,7 @@
   window.addEventListener("resize", () => {
     if (!current || readerView.hidden) return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => {
-      const anchor = current.pages[current.index].start;
-      layoutPages(anchor);
-      renderPage(false);
-    }, 180);
+    resizeTimer = setTimeout(relayout, 180);
   });
 
   window.addEventListener("pagehide", flushProgress);
