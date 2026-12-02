@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 독서</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-60">
+<link rel="stylesheet" href="assets/style.css?v=labels-61">
 <style>
   .reading-lead { max-width: 760px; margin: 0 0 18px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
   .reading-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
@@ -104,7 +104,12 @@
   .reading-bookmark-percent { flex: none; color: var(--accent); font-family: var(--mono); font-size: 11.5px; }
   .reading-bookmark-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .reading-bookmark-empty { margin: 0; color: var(--ink-soft); font-size: 12.5px; }
-  /* 전체화면: 사이드바와 페이지 제목을 숨기고 읽기 화면만 창에 가득 채웁니다. */
+  /* 책을 읽는 동안에는 페이지 제목을 접고 읽기 화면을 넓게 씁니다. */
+  body.reading-open .main { max-width: 1240px; padding: 18px 32px 28px; }
+  body.reading-open .main > .eyebrow,
+  body.reading-open .main > h1 { display: none; }
+  body.reading-open .reading-stage { height: clamp(420px, calc(100vh - 240px), 1000px); }
+  /* 전체화면: 읽기 화면이 창을 가득 채우고, 위·아래 가장자리에 마우스를 대면 단추가 나타납니다. */
   body.reading-fullscreen { overflow: hidden; }
   body.reading-fullscreen .sidebar,
   body.reading-fullscreen .main > .eyebrow,
@@ -116,33 +121,89 @@
     position: fixed;
     inset: 0;
     z-index: 60;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 12px 18px 10px;
+    padding: 0;
     background: var(--bg);
-    overflow-y: auto;
   }
   body.reading-fullscreen #reader-view[hidden] { display: none; }
-  body.reading-fullscreen #page-stage { flex: 1 1 auto; height: calc(100dvh - 200px); min-height: 260px; }
+  body.reading-fullscreen #page-stage { position: absolute; inset: 0; height: auto; }
+  body.reading-fullscreen .reading-page {
+    padding: 66px 34px 72px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  body.reading-fullscreen .reading-text { width: 100%; max-width: 1400px; margin: 0 auto; }
+  body.reading-fullscreen .reading-page-foot { width: 100%; max-width: 1400px; margin: 8px auto 0; box-sizing: border-box; }
+  body.reading-fullscreen .reading-toolbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 12px 20px 28px;
+    background: linear-gradient(to bottom, var(--bg) 48%, transparent);
+  }
+  body.reading-fullscreen .reading-progress-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 4;
+    height: 4px;
+    margin: 0;
+    border-radius: 0;
+    background: var(--accent-soft);
+  }
+  body.reading-fullscreen .reading-pager {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 28px 20px 12px;
+    background: linear-gradient(to top, var(--bg) 48%, transparent);
+  }
+  body.reading-fullscreen #reader-status {
+    position: absolute;
+    bottom: 56px;
+    left: 50%;
+    z-index: 3;
+    width: min(560px, calc(100% - 40px));
+    margin: 0;
+    transform: translateX(-50%);
+    text-align: center;
+  }
+  body.reading-fullscreen .reading-hint { display: none; }
+  body.reading-fullscreen .reading-bookmarks {
+    position: absolute;
+    top: 70px;
+    right: 20px;
+    z-index: 4;
+    width: min(360px, calc(100% - 40px));
+    max-height: min(60vh, 520px);
+    overflow-y: auto;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
+  }
   body.reading-fullscreen .reading-toolbar,
-  body.reading-fullscreen .reading-progress-track,
   body.reading-fullscreen .reading-pager,
-  body.reading-fullscreen .reading-text,
-  body.reading-fullscreen .reading-page-foot,
-  body.reading-fullscreen #reader-status,
-  body.reading-fullscreen .reading-hint,
-  body.reading-fullscreen .reading-bookmarks { width: 100%; max-width: 1120px; margin-left: auto; margin-right: auto; }
-  body.reading-fullscreen .reading-text { max-width: 1080px; }
-  body.reading-fullscreen .reading-page-foot { max-width: 1080px; box-sizing: border-box; }
-  body.reading-fullscreen .reading-progress-track { margin-bottom: 0; }
-  body.reading-fullscreen #page { box-shadow: none; }
+  body.reading-fullscreen #reader-status { transition: opacity 0.22s ease, transform 0.22s ease; }
+  body.reading-fullscreen.reading-chrome-hidden .reading-toolbar,
+  body.reading-fullscreen.reading-chrome-hidden .reading-pager,
+  body.reading-fullscreen.reading-chrome-hidden #reader-status {
+    opacity: 0;
+    pointer-events: none;
+  }
+  body.reading-fullscreen.reading-chrome-hidden .reading-toolbar { transform: translateY(-14px); }
+  body.reading-fullscreen.reading-chrome-hidden .reading-pager { transform: translateY(14px); }
   @media (max-width: 760px) {
-    body.reading-fullscreen #reader-view { padding: 8px 10px; gap: 8px; }
-    body.reading-fullscreen .reading-page {
-      padding: 14px 12px 8px;
-      border-radius: 8px;
-    }
+    body.reading-open .main { padding: 12px 10px 20px; }
+    body.reading-open .reading-stage { height: clamp(340px, calc(100dvh - 220px), 760px); }
+    body.reading-fullscreen .reading-page { padding: 122px 14px 66px; }
+    body.reading-fullscreen .reading-toolbar { padding: 8px 10px 24px; }
+    body.reading-fullscreen .reading-pager { padding: 24px 10px 8px; }
+    body.reading-fullscreen .reading-bookmarks { top: 122px; right: 10px; width: calc(100% - 20px); }
   }
   @keyframes reading-turn {
     from { opacity: 0.35; transform: translateX(10px); }
@@ -241,14 +302,14 @@
         <ul id="bookmark-list" class="reading-bookmark-list"></ul>
       </aside>
 
-      <p class="reading-hint">← → 방향키, PageUp/PageDown, Space로도 장을 넘길 수 있습니다. 휴대폰에서는 좌우로 밀어 넘기고, [전체화면]이나 F 키로 화면을 넓게 볼 수 있습니다.</p>
+      <p class="reading-hint">← → 방향키, PageUp/PageDown, Space로도 장을 넘길 수 있습니다. 휴대폰에서는 좌우로 밀어 넘기고, [전체화면]이나 F 키로 화면을 넓게 볼 수 있습니다. 전체화면에서는 마우스를 위·아래 끝에 대면 단추가 나타납니다.</p>
     </section>
   </main>
 </div>
 
-<script src="assets/common.js?v=labels-60"></script>
-<script src="assets/auth.js?v=labels-60"></script>
-<script src="assets/reading.js?v=labels-60"></script>
-<script src="assets/theme.js?v=labels-60"></script>
+<script src="assets/common.js?v=labels-61"></script>
+<script src="assets/auth.js?v=labels-61"></script>
+<script src="assets/reading.js?v=labels-61"></script>
+<script src="assets/theme.js?v=labels-61"></script>
 </body>
 </html>

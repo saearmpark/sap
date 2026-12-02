@@ -2,7 +2,7 @@
    페이지 나눔·진행률 계산은 화면 없이도 검사할 수 있도록 window.SAPReading으로 노출합니다. */
 (() => {
   const FONT_KEY = "sap-reading-font";
-  const FONT_STEPS = [12, 14, 16, 18, 20, 22, 25, 28, 32];
+  const FONT_STEPS = [10, 11, 12, 14, 16, 18, 20, 22, 25, 28, 32];
   const DEFAULT_FONT_STEP = FONT_STEPS.indexOf(22);
   const MAX_BYTES = 8 * 1024 * 1024;
 
@@ -134,6 +134,8 @@
   let fontStep = loadFontStep();
   let saveTimer = 0;
   let resizeTimer = 0;
+  let chromeTimer = 0;
+  let pointerY = -1;
   let touchStart = null;
 
   function loadFontStep() {
@@ -362,6 +364,7 @@
       };
       shelfView.hidden = true;
       readerView.hidden = false;
+      document.body.classList.add("reading-open");
       readerTitle.textContent = current.book.title;
       document.title = `${current.book.title} — 사피엔스 독서`;
       setReaderStatus("");
@@ -389,6 +392,7 @@
     current = null;
     readerView.hidden = true;
     shelfView.hidden = false;
+    document.body.classList.remove("reading-open");
     bookmarkPanel.hidden = true;
     bookmarkToggle.setAttribute("aria-expanded", "false");
     document.title = "사피엔스 — 독서";
@@ -520,11 +524,37 @@
     fullscreenButton.setAttribute("aria-pressed", String(active));
   }
 
+  // 전체화면에서는 단추를 잠시 숨기고, 마우스를 위·아래 가장자리에 대면 다시 보여 줍니다.
+  function scheduleChromeHide() {
+    clearTimeout(chromeTimer);
+    chromeTimer = setTimeout(() => {
+      if (!fullscreenActive()) return;
+      if (!bookmarkPanel.hidden) {
+        scheduleChromeHide();
+        return;
+      }
+      if (pointerY >= 0 && (pointerY <= 96 || pointerY >= window.innerHeight - 108)) {
+        scheduleChromeHide();
+        return;
+      }
+      document.body.classList.add("reading-chrome-hidden");
+    }, 2800);
+  }
+
+  function showChrome() {
+    if (!fullscreenActive()) return;
+    document.body.classList.remove("reading-chrome-hidden");
+    scheduleChromeHide();
+  }
+
   // 화면만 넓히는 방식이라 브라우저 전체화면을 지원하지 않는 기기에서도 동작합니다.
   function setFullscreenMode(active) {
     if (active === fullscreenActive()) return;
     document.body.classList.toggle("reading-fullscreen", active);
+    document.body.classList.remove("reading-chrome-hidden");
+    clearTimeout(chromeTimer);
     syncFullscreenButton();
+    if (active) scheduleChromeHide();
     requestAnimationFrame(() => relayout());
   }
 
@@ -657,12 +687,25 @@
   document.addEventListener("fullscreenchange", () => {
     if (!document.fullscreenElement) setFullscreenMode(false);
   });
+  document.addEventListener("pointermove", (event) => {
+    if (!fullscreenActive()) return;
+    pointerY = event.clientY;
+    if (pointerY <= 96 || pointerY >= window.innerHeight - 108) showChrome();
+    else if (!document.body.classList.contains("reading-chrome-hidden")) scheduleChromeHide();
+  }, { passive: true });
+  document.addEventListener("pointerdown", () => {
+    if (fullscreenActive()) showChrome();
+  }, { passive: true });
+  document.addEventListener("touchstart", () => {
+    if (fullscreenActive()) showChrome();
+  }, { passive: true });
   document.getElementById("bookmark-add").addEventListener("click", addBookmark);
   bookmarkToggle.addEventListener("click", () => {
     const open = bookmarkPanel.hidden;
     bookmarkPanel.hidden = !open;
     bookmarkToggle.setAttribute("aria-expanded", String(open));
     setReaderStatus("");
+    if (fullscreenActive()) showChrome();
   });
   bookmarkList.addEventListener("click", (event) => {
     const jump = event.target.closest("[data-jump]");
@@ -680,6 +723,7 @@
     if (["input", "textarea", "select"].includes(tag)) return;
     if (event.key === " " && tag === "button") return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (fullscreenActive()) showChrome();
     if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
       event.preventDefault();
       turn(1);
