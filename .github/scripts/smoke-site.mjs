@@ -251,6 +251,27 @@ try {
     && ladderReady.prizes.includes("당첨"),
     "사다리타기 화면이 참가자 5명과 결과 칸으로 준비됩니다", JSON.stringify(ladderReady));
 
+  await evaluate(`(() => {
+    const canvas = document.getElementById("ladder-canvas");
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new MouseEvent("click", {
+      clientX: rect.left + rect.width * 0.13,
+      clientY: rect.top + rect.height * 0.08,
+      bubbles: true
+    }));
+  })()`);
+  let ladderTrace = { status: "", summary: 0 };
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    ladderTrace = await evaluate(`({
+      status: document.getElementById("ladder-status").textContent,
+      summary: document.querySelectorAll("#ladder-summary li").length
+    })`);
+    if (ladderTrace.status.includes("→")) break;
+    await sleep(100);
+  }
+  check(ladderTrace.status.includes("→") && ladderTrace.summary === 0,
+    "참가자 이름을 누르면 그 참가자의 경로와 결과를 미리 보여 줍니다", JSON.stringify(ladderTrace));
+
   const ladderCustom = await evaluate(`(() => {
     const prizes = document.getElementById("ladder-prizes");
     prizes.value = "당첨\\n꽝\\n2등\\n꽝\\n꽝";
@@ -263,6 +284,30 @@ try {
   const ladderResult = await evaluate(`document.getElementById("ladder-status").textContent`);
   check(ladderCustom === "당첨\n꽝\n2등\n꽝\n꽝" && /^당첨자: .+/.test(ladderResult),
     "직접 정한 결과 칸으로 사다리타기 당첨자가 공개됩니다", ladderResult);
+
+  await navigate("game.html?smoke=ladder-order#panel-ladder", 1200);
+  const orderPrizes = await evaluate(`(() => {
+    const order = document.getElementById("ladder-order");
+    order.checked = true;
+    order.dispatchEvent(new Event("change", { bubbles: true }));
+    return document.getElementById("ladder-prizes").value.split("\\n");
+  })()`);
+  check(orderPrizes.length === 5 && orderPrizes[0] === "1등" && orderPrizes[4] === "5등",
+    "순서 정하기를 켜면 결과 칸이 1등~5등으로 채워집니다", JSON.stringify(orderPrizes));
+
+  await evaluate(`(() => {
+    document.getElementById("ladder-build").click();
+    document.getElementById("ladder-start").click();
+  })()`);
+  await sleep(2600);
+  const orderResult = await evaluate(`({
+    summary: document.querySelectorAll("#ladder-summary li").length,
+    text: document.getElementById("ladder-summary").textContent,
+    status: document.getElementById("ladder-status").textContent
+  })`);
+  check(orderResult.summary === 5 && orderResult.text.includes("→ 1등")
+    && orderResult.status.includes("순서를 정했습니다"),
+    "순서 정하기에서 참가자별 1등~5등 결과가 모두 표시됩니다", JSON.stringify(orderResult));
 
   await navigate("game.html?smoke=raffle#panel-raffle", 1000);
   const raffleReady = await evaluate(`({
