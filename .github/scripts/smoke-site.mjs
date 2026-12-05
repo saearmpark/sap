@@ -200,7 +200,7 @@ try {
     canvases: [...document.querySelectorAll("canvas")].filter((canvas) => !canvas.getAttribute("aria-label")).length
   })`);
   check(gameMenu.menuVisible, "게임 목록이 기본으로 보입니다");
-  check(gameMenu.games === 47, "게임 47개가 렌더링됩니다", String(gameMenu.games));
+  check(gameMenu.games === 50, "게임 50개가 렌더링됩니다", String(gameMenu.games));
   check(gameMenu.canvases === 0, "모든 캔버스에 aria-label이 있습니다", String(gameMenu.canvases));
   check(pageErrors.length === 0, "게임 목록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
@@ -226,16 +226,94 @@ try {
       holdemTop: holdemRanks[1]?.children[1]?.textContent || ""
     };
   })()`);
-  check(gameMeta.sections.length === 2 && gameMeta.sections[0].count === 30
-    && gameMeta.sections[1].count === 17 && gameMeta.sections.every((section) => section.sorted),
-    "게임 목록이 기록·대전 게임별로 가나다순입니다", JSON.stringify(gameMeta.sections));
+  check(gameMeta.sections.length === 3 && gameMeta.sections[0].count === 30
+    && gameMeta.sections[1].count === 17 && gameMeta.sections[2].count === 3
+    && gameMeta.sections.every((section) => section.sorted),
+    "게임 목록이 기록·대전·추첨 게임별로 가나다순입니다", JSON.stringify(gameMeta.sections));
   check(gameMeta.newBadges === 3
-    && ["panel-rhythm", "panel-color", "panel-baccarat"].every((id) => gameMeta.newTargets.includes(id)),
-    "최근 추가된 게임 3개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
-  check(gameMeta.guides === 47 && gameMeta.guidePanels === 47 && gameMeta.minRules >= 2,
+    && ["panel-ladder", "panel-raffle", "panel-pinball"].every((id) => gameMeta.newTargets.includes(id)),
+    "최근 추가된 추첨 게임 3개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
+  check(gameMeta.guides === 50 && gameMeta.guidePanels === 50 && gameMeta.minRules >= 2,
     "모든 게임에 2개 이상의 방법 안내가 있습니다", JSON.stringify(gameMeta));
   check(gameMeta.holdemOpen && gameMeta.holdemRanks === 10 && gameMeta.holdemTop === "로열 플러시",
     "홀덤 족보 10단계가 펼쳐져 있습니다", JSON.stringify({ open: gameMeta.holdemOpen, ranks: gameMeta.holdemRanks, top: gameMeta.holdemTop }));
+
+  await navigate("game.html?smoke=ladder#panel-ladder", 1200);
+  const ladderReady = await evaluate(`({
+    visible: !document.getElementById("panel-ladder").hidden,
+    status: document.getElementById("ladder-status").textContent,
+    startDisabled: document.getElementById("ladder-start").disabled,
+    canvasWidth: document.getElementById("ladder-canvas").width
+  })`);
+  check(ladderReady.visible && !ladderReady.startDisabled && ladderReady.status.includes("사다리")
+    && ladderReady.canvasWidth > 0,
+    "사다리타기 화면이 참가자 5명으로 준비됩니다", JSON.stringify(ladderReady));
+
+  await evaluate(`document.getElementById("ladder-start").click()`);
+  await sleep(2300);
+  const ladderResult = await evaluate(`document.getElementById("ladder-status").textContent`);
+  check(/^당첨자: .+/.test(ladderResult), "사다리타기가 당첨자를 공개합니다", ladderResult);
+
+  await navigate("game.html?smoke=raffle#panel-raffle", 1000);
+  const raffleReady = await evaluate(`({
+    lots: document.querySelectorAll("#raffle-lots .raffle-lot").length,
+    status: document.getElementById("raffle-status").textContent
+  })`);
+  check(raffleReady.lots === 6 && raffleReady.status.includes("섞었습니다"),
+    "제비뽑기가 제비 6개를 준비합니다", JSON.stringify(raffleReady));
+
+  await evaluate(`document.getElementById("raffle-draw").click()`);
+  await sleep(1000);
+  const raffleResult = await evaluate(`({
+    open: document.querySelectorAll("#raffle-lots .is-open").length,
+    results: document.querySelectorAll("#raffle-results li").length,
+    status: document.getElementById("raffle-status").textContent
+  })`);
+  check(raffleResult.open === 1 && raffleResult.results === 1 && raffleResult.status.startsWith("당첨자:"),
+    "제비뽑기가 당첨자를 공개합니다", JSON.stringify(raffleResult));
+
+  await navigate("game.html?smoke=pinball#panel-pinball", 1000);
+  const pinballReady = await evaluate(`({
+    status: document.getElementById("pinball-status").textContent,
+    startDisabled: document.getElementById("pinball-start").disabled,
+    canvasWidth: document.getElementById("pinball-canvas").width
+  })`);
+  check(!pinballReady.startDisabled && pinballReady.status.includes("준비되었습니다")
+    && pinballReady.canvasWidth > 0,
+    "핀볼 화면이 참가자와 함께 준비됩니다", JSON.stringify(pinballReady));
+
+  await evaluate(`document.getElementById("pinball-start").click()`);
+  const pinballDropping = await evaluate(`({
+    disabled: document.getElementById("pinball-start").disabled,
+    status: document.getElementById("pinball-status").textContent
+  })`);
+  check(pinballDropping.disabled && pinballDropping.status.includes("내려가는"),
+    "핀볼 공이 게임판으로 떨어집니다", JSON.stringify(pinballDropping));
+  let pinballResult = { status: "", startDisabled: true };
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    pinballResult = await evaluate(`({
+      status: document.getElementById("pinball-status").textContent,
+      startDisabled: document.getElementById("pinball-start").disabled
+    })`);
+    if (/^당첨: /.test(pinballResult.status)) break;
+    await sleep(100);
+  }
+  check(/^당첨: .+/.test(pinballResult.status) && !pinballResult.startDisabled,
+    "핀볼이 멈춘 칸의 당첨자를 공개합니다", JSON.stringify(pinballResult));
+  check(pageErrors.length === 0, "추첨 게임에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await navigate("game.html?smoke=code", 900);
+  await evaluate(`document.querySelector('[data-game-code-view="panel-pinball"]').click()`);
+  await sleep(500);
+  const drawCode = await evaluate(`({
+    open: document.getElementById("game-code-dialog").open,
+    title: document.getElementById("game-code-title").textContent,
+    loaded: document.getElementById("game-code-content").textContent.includes("registerGame(\\"panel-pinball\\"")
+  })`);
+  check(drawCode.open && drawCode.title.includes("핀볼") && drawCode.loaded,
+    "추첨 게임 코드 보기가 스크립트를 불러옵니다", JSON.stringify(drawCode));
+  await evaluate(`document.getElementById("game-code-close").click()`);
+  check(pageErrors.length === 0, "추첨 게임 코드 보기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("game.html?smoke=1#panel-2048", 1200);
   const deepLink = await evaluate(`({
@@ -420,7 +498,7 @@ try {
     await evaluate(`document.querySelector(".game-panel:not([hidden]) .game-back")?.click()`);
     await sleep(150);
   }
-  check(brokenGames.length === 0, "47개 게임이 모두 열립니다", brokenGames.join(", "));
+  check(gameIds.length === 50 && brokenGames.length === 0, `${gameIds.length}개 게임이 모두 열립니다`, brokenGames.join(", "));
 
 
   await navigate("search.html", 1200);
