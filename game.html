@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(게임)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-65">
+<link rel="stylesheet" href="assets/style.css?v=labels-66">
 <style>
   .game-list {
     display: flex;
@@ -1407,12 +1407,12 @@
           <textarea id="pinball-names" rows="4" placeholder="한 줄에 한 명씩 입력하거나 쉼표로 구분하세요.&#10;예: 김사피, 이엔스, 박코드"></textarea>
         </label>
       </div>
-      <p class="draw-hint">공 안의 번호는 참가자 입력 순서와 같습니다. 공은 매번 다른 위치에서 출발해 깔때기로 모입니다.</p>
+      <p class="draw-hint">공 위의 이름표로 참가자를 확인하세요. 공은 매번 다른 위치에서 출발해 깔때기로 모입니다.</p>
       <div class="choice-controls">
         <button id="pinball-start" type="button">순위 뽑기</button>
         <button id="pinball-reset" type="button">참가자 적용</button>
       </div>
-      <canvas id="pinball-canvas" class="draw-canvas pinball-canvas" width="500" height="380" aria-label="핀볼 순위 추첨 게임판"></canvas>
+      <canvas id="pinball-canvas" class="draw-canvas pinball-canvas" width="500" height="460" aria-label="핀볼 순위 추첨 게임판"></canvas>
       <p id="pinball-status" class="extra-game-status" aria-live="polite">참가자를 확인하고 순위 뽑기를 누르세요.</p>
       <ol id="pinball-results" class="draw-results pinball-results" aria-label="공 도착 순서"></ol>
     </div>
@@ -1434,7 +1434,7 @@
     window.gamePanels[id] = handlers;
   };
 </script>
-<script src="assets/games-draw.js?v=labels-65"></script>
+<script src="assets/games-draw.js?v=labels-66"></script>
 
 
 
@@ -1533,56 +1533,56 @@
     const panels = Array.from(document.querySelectorAll(".game-panel"));
     const initialized = new Set();
     const GAME_SCRIPTS = {
-      "panel-ttt": "assets/games/panel-ttt.js?v=labels-65",
-      "panel-bo": "assets/games/panel-bo.js?v=labels-65",
-      "panel-sh": "assets/games/panel-sh.js?v=labels-65",
-      "panel-pz": "assets/games/panel-pz.js?v=labels-65",
-      "panel-sn": "assets/games/panel-sn.js?v=labels-65",
-      "panel-tt": "assets/games/panel-tt.js?v=labels-65",
-      "panel-2048": "assets/games/panel-2048.js?v=labels-65",
-      "panel-mole": "assets/games/panel-mole.js?v=labels-65",
-      "panel-pong": "assets/games/panel-pong.js?v=labels-65",
-      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-65",
-      "panel-dodge": "assets/games/panel-dodge.js?v=labels-65",
-      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-65",
-      "panel-memory": "assets/games/panel-memory.js?v=labels-65",
-      "panel-rps": "assets/games/panel-rps.js?v=labels-65",
-      "panel-guess": "assets/games/panel-guess.js?v=labels-65",
-      "panel-reaction": "assets/games/panel-reaction.js?v=labels-65",
-      "panel-color": "assets/games/panel-color.js?v=labels-65",
-      "panel-connect": "assets/games/panel-connect.js?v=labels-65",
-      "panel-mines": "assets/games/panel-mines.js?v=labels-65",
-      "panel-math": "assets/games/panel-math.js?v=labels-65",
-      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-65",
-      "panel-runner": "assets/games/panel-runner.js?v=labels-65",
-      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-65",
-      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-65",
-      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-65",
-      "panel-holdem": "assets/games/panel-holdem.js?v=labels-65",
-      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-65",
-      "panel-typing": "assets/games/panel-typing.js?v=labels-65",
-      "panel-baseball": "assets/games/panel-baseball.js?v=labels-65",
-      "panel-sequence": "assets/games/panel-sequence.js?v=labels-65",
-      "panel-othello": "assets/games/panel-othello.js?v=labels-65",
-      "panel-checkers": "assets/games/panel-checkers.js?v=labels-65",
-      "panel-chess": "assets/games/panel-chess.js?v=labels-65",
-      "panel-janggi": "assets/games/panel-janggi.js?v=labels-65",
-      "panel-yut": "assets/games/panel-yut.js?v=labels-65",
-      "panel-pac": "assets/games/panel-pac.js?v=labels-65",
-      "panel-frog": "assets/games/panel-frog.js?v=labels-65",
-      "panel-bomber": "assets/games/panel-bomber.js?v=labels-65",
-      "panel-match3": "assets/games/panel-match3.js?v=labels-65",
-      "panel-flappy": "assets/games/panel-flappy.js?v=labels-65",
-      "panel-bubble": "assets/games/panel-bubble.js?v=labels-65",
-      "panel-invaders": "assets/games/panel-invaders.js?v=labels-65",
-      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-65",
-      "panel-tanks": "assets/games/panel-tanks.js?v=labels-65",
-      "panel-stack": "assets/games/panel-stack.js?v=labels-65",
-      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-65",
-      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-65",
-      "panel-ladder": "assets/games/panel-ladder.js?v=labels-65",
-      "panel-raffle": "assets/games/panel-raffle.js?v=labels-65",
-      "panel-pinball": "assets/games/panel-pinball.js?v=labels-65"
+      "panel-ttt": "assets/games/panel-ttt.js?v=labels-66",
+      "panel-bo": "assets/games/panel-bo.js?v=labels-66",
+      "panel-sh": "assets/games/panel-sh.js?v=labels-66",
+      "panel-pz": "assets/games/panel-pz.js?v=labels-66",
+      "panel-sn": "assets/games/panel-sn.js?v=labels-66",
+      "panel-tt": "assets/games/panel-tt.js?v=labels-66",
+      "panel-2048": "assets/games/panel-2048.js?v=labels-66",
+      "panel-mole": "assets/games/panel-mole.js?v=labels-66",
+      "panel-pong": "assets/games/panel-pong.js?v=labels-66",
+      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-66",
+      "panel-dodge": "assets/games/panel-dodge.js?v=labels-66",
+      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-66",
+      "panel-memory": "assets/games/panel-memory.js?v=labels-66",
+      "panel-rps": "assets/games/panel-rps.js?v=labels-66",
+      "panel-guess": "assets/games/panel-guess.js?v=labels-66",
+      "panel-reaction": "assets/games/panel-reaction.js?v=labels-66",
+      "panel-color": "assets/games/panel-color.js?v=labels-66",
+      "panel-connect": "assets/games/panel-connect.js?v=labels-66",
+      "panel-mines": "assets/games/panel-mines.js?v=labels-66",
+      "panel-math": "assets/games/panel-math.js?v=labels-66",
+      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-66",
+      "panel-runner": "assets/games/panel-runner.js?v=labels-66",
+      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-66",
+      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-66",
+      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-66",
+      "panel-holdem": "assets/games/panel-holdem.js?v=labels-66",
+      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-66",
+      "panel-typing": "assets/games/panel-typing.js?v=labels-66",
+      "panel-baseball": "assets/games/panel-baseball.js?v=labels-66",
+      "panel-sequence": "assets/games/panel-sequence.js?v=labels-66",
+      "panel-othello": "assets/games/panel-othello.js?v=labels-66",
+      "panel-checkers": "assets/games/panel-checkers.js?v=labels-66",
+      "panel-chess": "assets/games/panel-chess.js?v=labels-66",
+      "panel-janggi": "assets/games/panel-janggi.js?v=labels-66",
+      "panel-yut": "assets/games/panel-yut.js?v=labels-66",
+      "panel-pac": "assets/games/panel-pac.js?v=labels-66",
+      "panel-frog": "assets/games/panel-frog.js?v=labels-66",
+      "panel-bomber": "assets/games/panel-bomber.js?v=labels-66",
+      "panel-match3": "assets/games/panel-match3.js?v=labels-66",
+      "panel-flappy": "assets/games/panel-flappy.js?v=labels-66",
+      "panel-bubble": "assets/games/panel-bubble.js?v=labels-66",
+      "panel-invaders": "assets/games/panel-invaders.js?v=labels-66",
+      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-66",
+      "panel-tanks": "assets/games/panel-tanks.js?v=labels-66",
+      "panel-stack": "assets/games/panel-stack.js?v=labels-66",
+      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-66",
+      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-66",
+      "panel-ladder": "assets/games/panel-ladder.js?v=labels-66",
+      "panel-raffle": "assets/games/panel-raffle.js?v=labels-66",
+      "panel-pinball": "assets/games/panel-pinball.js?v=labels-66"
     };
     const gameScriptLoads = new Map();
 
@@ -2077,8 +2077,8 @@
         "첫 제비를 뽑은 뒤에도 남은 제비를 계속 뽑아 1번, 2번, 3번 순서를 정할 수 있습니다.",
       ],
       "panel-pinball": [
-        "참가자 2~6명을 입력하고 ‘순위 뽑기’를 누르면 참가자 수만큼 공이 한꺼번에 떨어집니다.",
-        "공은 위쪽 깔때기와 핀에 부딪히며 내려가므로 떨어지는 위치를 예측하기 어렵습니다.",
+        "참가자 2~6명을 입력하고 ‘순위 뽑기’를 누르면 참가자 수만큼 공이 한꺼번에 떨어집니다. 공 위 이름표로 누가 어떤 공인지 확인할 수 있습니다.",
+        "공은 위쪽 깔때기와 핀에 부딪히며 천천히 내려가므로 떨어지는 위치를 예측하기 어렵습니다.",
         "바닥에 먼저 닿은 공부터 1등, 2등… 순위가 정해지고 도착 순서가 목록에 기록됩니다.",
       ],
     };
@@ -2326,8 +2326,8 @@
     });
   })();
 </script>
-<script src="assets/common.js?v=labels-65"></script>
-<script src="assets/auth.js?v=labels-65"></script>
-<script src="assets/theme.js?v=labels-65"></script>
+<script src="assets/common.js?v=labels-66"></script>
+<script src="assets/auth.js?v=labels-66"></script>
+<script src="assets/theme.js?v=labels-66"></script>
 </body>
 </html>

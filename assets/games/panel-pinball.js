@@ -8,7 +8,7 @@
   const BALL_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4"];
   const MAX_BOARD_WIDTH = 500;
   const MIN_BOARD_WIDTH = 280;
-  const BOARD_RATIO = 0.76;
+  const BOARD_RATIO = 0.92;
   // 낙하 속도는 판 높이에 비례해 조절합니다. 숫자가 작을수록 천천히 내려옵니다.
   const GRAVITY = 1.3;
   const MAX_SPEED = 1.4;
@@ -62,8 +62,8 @@
       height,
       ctx,
       floor: height - 14,
-      ballRadius: compact ? 6.5 : 7.5,
-      pegRadius: compact ? 4.2 : 5.2,
+      ballRadius: compact ? 7 : 8.5,
+      pegRadius: compact ? 4.5 : 5.4,
     };
 
     const mouthY = height * 0.14;
@@ -91,7 +91,7 @@
 
   function buildPegs(throatY) {
     ballPegs = [];
-    const rows = board.height < 300 ? 4 : 5;
+    const rows = board.height < 300 ? 4 : board.height > 430 ? 6 : 5;
     const startY = throatY + board.height * 0.04;
     const endY = board.floor - board.height * 0.14;
     const rowGap = (endY - startY) / Math.max(1, rows - 1);
@@ -160,11 +160,84 @@
       ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
       ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.fillStyle = "#ffffff";
-      ctx.font = `800 ${Math.max(8, board.ballRadius + 1)}px ${FONT}`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(String(ball.index + 1), ball.x, ball.y + 0.5);
+      // 공의 윤기
+      ctx.beginPath();
+      ctx.arc(ball.x - board.ballRadius * 0.35, ball.y - board.ballRadius * 0.38,
+        board.ballRadius * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.fill();
+    }
+
+    drawNameTags(ctx, colors, dark);
+  }
+
+  // 공 바로 위에 참가자 이름표를 붙여 누가 어떤 공인지 보여 줍니다.
+  function drawNameTags(ctx, colors, dark) {
+    const active = balls.filter((ball) => !ball.finished);
+    if (!active.length) return;
+    const fontSize = board.width < 380 ? 9 : 9.5;
+    const maxTextWidth = Math.min(86, board.width * 0.24);
+    const height = 16;
+    const radius = height / 2;
+    const placed = [];
+    ctx.font = `700 ${fontSize}px ${FONT}`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    const overlaps = (box) => placed.some((other) => (
+      Math.abs(other.x - box.x) < (other.w + box.w) / 2 + 2
+      && Math.abs(other.y - box.y) < (other.h + box.h) / 2 + 2
+    ));
+
+    // 겹치면 위로 쌓고, 화면 위로 넘치면 공 아래쪽에 붙입니다.
+    const place = (ball, x, w, direction) => {
+      let y = direction < 0
+        ? ball.y - board.ballRadius - 4 - height / 2
+        : ball.y + board.ballRadius + 4 + height / 2;
+      let box = { x, y, w, h: height };
+      for (let tries = 0; tries < 6 && overlaps(box); tries += 1) {
+        y += direction * (height + 3);
+        box = { x, y, w, h: height };
+      }
+      return box;
+    };
+
+    for (const ball of active) {
+      const text = SapDraw.fitText(ctx, ball.name, maxTextWidth);
+      const w = ctx.measureText(text).width + 14;
+      const x = Math.max(w / 2 + 2, Math.min(board.width - w / 2 - 2, ball.x));
+      let box = place(ball, x, w, -1);
+      if (box.y - height / 2 < 2) {
+        const below = place(ball, x, w, 1);
+        if (below.y + height / 2 < board.height - 2) box = below;
+      }
+      if (box.y - height / 2 < 2 || box.y + height / 2 > board.height - 2) continue;
+      placed.push(box);
+
+      // 이름표와 공을 잇는 짧은 선
+      const belowBall = box.y > ball.y;
+      ctx.strokeStyle = ball.color;
+      ctx.globalAlpha = 0.8;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(box.x, box.y + (belowBall ? -height / 2 : height / 2));
+      ctx.lineTo(ball.x, ball.y + (belowBall ? board.ballRadius : -board.ballRadius));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.beginPath();
+      if (typeof ctx.roundRect === "function") {
+        ctx.roundRect(box.x - w / 2, box.y - height / 2, w, height, radius);
+      } else {
+        ctx.rect(box.x - w / 2, box.y - height / 2, w, height);
+      }
+      ctx.fillStyle = dark ? "rgba(24, 26, 29, 0.95)" : "rgba(255, 255, 255, 0.96)";
+      ctx.fill();
+      ctx.strokeStyle = ball.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = colors.ink;
+      ctx.fillText(text, box.x, box.y + 0.5);
     }
   }
 
