@@ -6,6 +6,14 @@
   const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5";
   const BALL_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4"];
+  const MAX_BOARD_WIDTH = 500;
+  const MIN_BOARD_WIDTH = 280;
+  const BOARD_RATIO = 0.76;
+  // 낙하 속도는 판 높이에 비례해 조절합니다. 숫자가 작을수록 천천히 내려옵니다.
+  const GRAVITY = 1.3;
+  const MAX_SPEED = 1.4;
+  const RUSH_AFTER = 4.6;
+  const RUSH_FACTOR = 1.7;
 
   const canvas = document.getElementById("pinball-canvas");
   const namesInput = document.getElementById("pinball-names");
@@ -32,9 +40,14 @@
 
   // 화면 크기에 맞춰 판·핀·깔때기 크기를 다시 계산합니다.
   function resize() {
-    const parentWidth = canvas.parentElement?.clientWidth || 0;
-    const width = Math.max(300, Math.min(680, parentWidth || 640));
-    const height = Math.round(width * 0.7);
+    const parent = canvas.parentElement;
+    const parentStyle = parent ? getComputedStyle(parent) : null;
+    const parentPadding = parentStyle
+      ? (parseFloat(parentStyle.paddingLeft) || 0) + (parseFloat(parentStyle.paddingRight) || 0)
+      : 0;
+    const parentWidth = parent ? parent.clientWidth - parentPadding : 0;
+    const width = Math.max(MIN_BOARD_WIDTH, Math.min(MAX_BOARD_WIDTH, parentWidth || MAX_BOARD_WIDTH));
+    const height = Math.round(width * BOARD_RATIO);
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     canvas.style.width = `${width}px`;
     canvas.style.height = `${height}px`;
@@ -49,8 +62,8 @@
       height,
       ctx,
       floor: height - 14,
-      ballRadius: compact ? 6.5 : 8,
-      pegRadius: compact ? 4.2 : 5.5,
+      ballRadius: compact ? 6.5 : 7.5,
+      pegRadius: compact ? 4.2 : 5.2,
     };
 
     const mouthY = height * 0.14;
@@ -82,7 +95,7 @@
     const startY = throatY + board.height * 0.04;
     const endY = board.floor - board.height * 0.14;
     const rowGap = (endY - startY) / Math.max(1, rows - 1);
-    const spacing = Math.max(42, Math.min(66, board.width / 9.5));
+    const spacing = Math.max(40, Math.min(60, board.width / 9.5));
     for (let row = 0; row < rows; row += 1) {
       const offset = row % 2 ? spacing / 2 : 0;
       const y = startY + row * rowGap;
@@ -271,8 +284,8 @@
       if (ball.finished) continue;
       ball.age += dt;
       // 오래 튕기면 아래로 더 세게 당겨 순위가 늦어지지 않게 합니다.
-      const rush = ball.age > 2.4 ? 2.4 : 1;
-      ball.vy += height * 2.6 * rush * dt;
+      const rush = ball.age > RUSH_AFTER ? RUSH_FACTOR : 1;
+      ball.vy += height * GRAVITY * rush * dt;
       ball.x += ball.vx * dt;
       ball.y += ball.vy * dt;
 
@@ -312,7 +325,7 @@
       }
 
       const speed = Math.hypot(ball.vx, ball.vy);
-      const maxSpeed = height * (2.4 * rush);
+      const maxSpeed = height * (MAX_SPEED * rush);
       if (speed > maxSpeed) {
         ball.vx = (ball.vx / speed) * maxSpeed;
         ball.vy = (ball.vy / speed) * maxSpeed;
