@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(게임)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-62">
+<link rel="stylesheet" href="assets/style.css?v=labels-63">
 <style>
   .game-list {
     display: flex;
@@ -455,15 +455,16 @@
   .draw-field { display:flex; flex:1 1 260px; flex-direction:column; gap:6px; min-width:0; color:var(--ink-soft); font-size:13px; font-weight:700; }
   .draw-field textarea, .draw-field input { box-sizing:border-box; width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); color:var(--ink); font:inherit; font-size:15px; font-weight:400; line-height:1.5; }
   .draw-field textarea { min-height:104px; resize:vertical; }
-  .draw-count { flex:0 0 120px; }
-  .draw-count input { text-align:center; font-weight:700; }
+  .draw-hint { margin:-2px 0 12px; color:var(--ink-soft); font-size:13px; line-height:1.6; }
   .draw-scroll { overflow-x:auto; padding-bottom:4px; }
   .draw-scroll .draw-canvas { max-width:none; }
   .draw-canvas { display:block; width:100%; height:auto; margin:12px 0; border:1px solid var(--border); border-radius:10px; background:var(--bg); touch-action:manipulation; }
-  .pinball-canvas { touch-action:none; cursor:crosshair; }
+  .pinball-canvas { touch-action:none; }
   .draw-results { margin:12px 0 0; padding-left:22px; color:var(--ink); font-weight:700; }
   .draw-results:empty { display:none; }
   .draw-results li + li { margin-top:6px; }
+  .pinball-results li { line-height:1.6; }
+  .pinball-dot { display:inline-block; width:10px; height:10px; margin-right:8px; border-radius:50%; vertical-align:middle; }
   .raffle-lots { display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:8px; max-width:680px; margin:14px 0; }
   .raffle-lot { min-height:58px; padding:8px; border:1px solid #e7c9b5; border-radius:9px; background:linear-gradient(160deg,#fffdf8,#ffe9d6); color:#7c2d12; font:inherit; font-weight:800; word-break:break-all; cursor:pointer; transition:transform .12s ease, box-shadow .12s ease; }
   .raffle-lot:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 6px 14px rgba(124,45,18,.18); }
@@ -546,7 +547,7 @@
       </div>
 
       <h2 class="game-list-heading">추첨 게임</h2>
-      <p class="game-list-note">참가자를 입력하면 사다리·핀볼·제비뽑기로 당첨자를 무작위로 정합니다. 결과는 매번 새로 뽑을 수 있습니다.</p>
+      <p class="game-list-note">참가자를 입력하면 사다리·제비뽑기·핀볼로 당첨자와 순위를 무작위로 정합니다. 결과는 매번 새로 뽑을 수 있습니다.</p>
       <div class="game-list">
         <div class="game-list-row"><button class="game-list-item" type="button" data-target="panel-ladder">사다리타기<span class="game-new" title="최근 추가된 게임">NEW</span></button><button class="game-code-button" type="button" data-game-code-view="panel-ladder">코드 보기</button></div>
         <div class="game-list-row"><button class="game-list-item" type="button" data-target="panel-raffle">제비뽑기<span class="game-new" title="최근 추가된 게임">NEW</span></button><button class="game-code-button" type="button" data-game-code-view="panel-raffle">코드 보기</button></div>
@@ -1345,15 +1346,16 @@
       <button class="game-back" type="button">← 목록으로</button>
       <span class="tag">STEP 62</span>
       <h3>사다리타기 (JavaScript)</h3>
-      <p>참가자 이름을 넣고 사다리를 타면 당첨자가 무작위로 정해집니다. 회의·모둠 정하기나 경품 추첨처럼 공정한 뽑기가 필요할 때 사용하세요.</p>
+      <p>참가자 이름을 넣고 결과 칸을 직접 구성한 뒤 사다리를 타면 당첨자가 무작위로 정해집니다. 가운데 구간은 가려져 있어 결과를 예측할 수 없습니다.</p>
       <div class="draw-setup">
         <label class="draw-field">참가자 (2~16명)
           <textarea id="ladder-names" rows="6" placeholder="한 줄에 한 명씩 입력하거나 쉼표로 구분하세요.&#10;예: 김사피, 이엔스, 박코드"></textarea>
         </label>
-        <label class="draw-field draw-count">당첨자 수
-          <input id="ladder-winners" type="number" min="1" value="1" inputmode="numeric">
+        <label class="draw-field">결과 칸 (참가자 수만큼)
+          <textarea id="ladder-prizes" rows="6" placeholder="한 줄에 하나씩, 왼쪽부터 차례대로 놓입니다.&#10;예: 꽝, 당첨, 꽝, 2등"></textarea>
         </label>
       </div>
+      <p class="draw-hint">‘꽝’이 아닌 칸에 걸린 참가자가 당첨됩니다. 결과 칸의 순서와 이름을 직접 바꿔 당첨 위치를 정하세요.</p>
       <div class="choice-controls">
         <button id="ladder-build" type="button">사다리 만들기</button>
         <button id="ladder-start" type="button" disabled>결과 보기</button>
@@ -1367,15 +1369,13 @@
       <button class="game-back" type="button">← 목록으로</button>
       <span class="tag">STEP 63</span>
       <h3>제비뽑기 (JavaScript)</h3>
-      <p>참가자를 넣고 제비를 섞은 뒤 하나를 고르세요. 당첨자 수만큼 제비를 뽑으며, 모든 제비가 같은 확률로 선택됩니다.</p>
+      <p>참가자를 넣고 제비를 섞은 뒤 하나를 고르세요. 첫 번째 제비를 뽑은 뒤에도 남은 제비를 계속 뽑아 1번, 2번, 3번 순서를 정할 수 있습니다.</p>
       <div class="draw-setup">
         <label class="draw-field">참가자 (2~30명)
           <textarea id="raffle-names" rows="5" placeholder="한 줄에 한 명씩 입력하거나 쉼표로 구분하세요.&#10;예: 김사피, 이엔스, 박코드"></textarea>
         </label>
-        <label class="draw-field draw-count">당첨자 수
-          <input id="raffle-winners" type="number" min="1" value="1" inputmode="numeric">
-        </label>
       </div>
+      <p class="draw-hint">제비 하나를 직접 고르거나 ‘제비 뽑기’로 무작위 제비를 뽑습니다. 뽑은 순서대로 결과에 기록됩니다.</p>
       <div class="choice-controls">
         <button id="raffle-start" type="button">제비 섞기</button>
         <button id="raffle-draw" type="button" disabled>제비 뽑기</button>
@@ -1390,19 +1390,20 @@
       <button class="game-back" type="button">← 목록으로</button>
       <span class="tag">STEP 64</span>
       <h3>핀볼 (JavaScript)</h3>
-      <p>참가자 이름을 넣고 공을 떨어뜨리면, 핀에 부딪히며 내려간 공이 멈춘 칸의 참가자가 당첨됩니다. 공을 놓을 위치를 직접 골라도 결과는 매번 달라집니다.</p>
+      <p>참가자 수만큼 공이 한꺼번에 떨어집니다. 위쪽 깔때기와 핀에 부딪히며 내려온 공이 바닥에 닿은 순서대로 1등, 2등… 순위가 정해집니다.</p>
       <div class="draw-setup">
         <label class="draw-field">참가자 (2~6명)
           <textarea id="pinball-names" rows="4" placeholder="한 줄에 한 명씩 입력하거나 쉼표로 구분하세요.&#10;예: 김사피, 이엔스, 박코드"></textarea>
         </label>
       </div>
+      <p class="draw-hint">공 안의 번호는 참가자 입력 순서와 같습니다. 공은 매번 다른 위치에서 출발해 깔때기로 모입니다.</p>
       <div class="choice-controls">
-        <button id="pinball-start" type="button">공 떨어뜨리기</button>
+        <button id="pinball-start" type="button">순위 뽑기</button>
         <button id="pinball-reset" type="button">참가자 적용</button>
       </div>
-      <p class="mobile-hint">게임판을 누르면 그 위치에서 공이 떨어집니다.</p>
-      <canvas id="pinball-canvas" class="draw-canvas pinball-canvas" width="640" height="440" aria-label="핀볼 추첨 게임판"></canvas>
-      <p id="pinball-status" class="extra-game-status" aria-live="polite">참가자를 확인하고 공 떨어뜨리기를 누르세요.</p>
+      <canvas id="pinball-canvas" class="draw-canvas pinball-canvas" width="640" height="440" aria-label="핀볼 순위 추첨 게임판"></canvas>
+      <p id="pinball-status" class="extra-game-status" aria-live="polite">참가자를 확인하고 순위 뽑기를 누르세요.</p>
+      <ol id="pinball-results" class="draw-results pinball-results" aria-label="공 도착 순서"></ol>
     </div>
 
     <dialog id="game-code-dialog" class="game-code-dialog">
@@ -1422,7 +1423,7 @@
     window.gamePanels[id] = handlers;
   };
 </script>
-<script src="assets/games-draw.js?v=labels-62"></script>
+<script src="assets/games-draw.js?v=labels-63"></script>
 
 
 
@@ -1521,56 +1522,56 @@
     const panels = Array.from(document.querySelectorAll(".game-panel"));
     const initialized = new Set();
     const GAME_SCRIPTS = {
-      "panel-ttt": "assets/games/panel-ttt.js?v=labels-62",
-      "panel-bo": "assets/games/panel-bo.js?v=labels-62",
-      "panel-sh": "assets/games/panel-sh.js?v=labels-62",
-      "panel-pz": "assets/games/panel-pz.js?v=labels-62",
-      "panel-sn": "assets/games/panel-sn.js?v=labels-62",
-      "panel-tt": "assets/games/panel-tt.js?v=labels-62",
-      "panel-2048": "assets/games/panel-2048.js?v=labels-62",
-      "panel-mole": "assets/games/panel-mole.js?v=labels-62",
-      "panel-pong": "assets/games/panel-pong.js?v=labels-62",
-      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-62",
-      "panel-dodge": "assets/games/panel-dodge.js?v=labels-62",
-      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-62",
-      "panel-memory": "assets/games/panel-memory.js?v=labels-62",
-      "panel-rps": "assets/games/panel-rps.js?v=labels-62",
-      "panel-guess": "assets/games/panel-guess.js?v=labels-62",
-      "panel-reaction": "assets/games/panel-reaction.js?v=labels-62",
-      "panel-color": "assets/games/panel-color.js?v=labels-62",
-      "panel-connect": "assets/games/panel-connect.js?v=labels-62",
-      "panel-mines": "assets/games/panel-mines.js?v=labels-62",
-      "panel-math": "assets/games/panel-math.js?v=labels-62",
-      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-62",
-      "panel-runner": "assets/games/panel-runner.js?v=labels-62",
-      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-62",
-      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-62",
-      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-62",
-      "panel-holdem": "assets/games/panel-holdem.js?v=labels-62",
-      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-62",
-      "panel-typing": "assets/games/panel-typing.js?v=labels-62",
-      "panel-baseball": "assets/games/panel-baseball.js?v=labels-62",
-      "panel-sequence": "assets/games/panel-sequence.js?v=labels-62",
-      "panel-othello": "assets/games/panel-othello.js?v=labels-62",
-      "panel-checkers": "assets/games/panel-checkers.js?v=labels-62",
-      "panel-chess": "assets/games/panel-chess.js?v=labels-62",
-      "panel-janggi": "assets/games/panel-janggi.js?v=labels-62",
-      "panel-yut": "assets/games/panel-yut.js?v=labels-62",
-      "panel-pac": "assets/games/panel-pac.js?v=labels-62",
-      "panel-frog": "assets/games/panel-frog.js?v=labels-62",
-      "panel-bomber": "assets/games/panel-bomber.js?v=labels-62",
-      "panel-match3": "assets/games/panel-match3.js?v=labels-62",
-      "panel-flappy": "assets/games/panel-flappy.js?v=labels-62",
-      "panel-bubble": "assets/games/panel-bubble.js?v=labels-62",
-      "panel-invaders": "assets/games/panel-invaders.js?v=labels-62",
-      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-62",
-      "panel-tanks": "assets/games/panel-tanks.js?v=labels-62",
-      "panel-stack": "assets/games/panel-stack.js?v=labels-62",
-      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-62",
-      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-62",
-      "panel-ladder": "assets/games/panel-ladder.js?v=labels-62",
-      "panel-raffle": "assets/games/panel-raffle.js?v=labels-62",
-      "panel-pinball": "assets/games/panel-pinball.js?v=labels-62"
+      "panel-ttt": "assets/games/panel-ttt.js?v=labels-63",
+      "panel-bo": "assets/games/panel-bo.js?v=labels-63",
+      "panel-sh": "assets/games/panel-sh.js?v=labels-63",
+      "panel-pz": "assets/games/panel-pz.js?v=labels-63",
+      "panel-sn": "assets/games/panel-sn.js?v=labels-63",
+      "panel-tt": "assets/games/panel-tt.js?v=labels-63",
+      "panel-2048": "assets/games/panel-2048.js?v=labels-63",
+      "panel-mole": "assets/games/panel-mole.js?v=labels-63",
+      "panel-pong": "assets/games/panel-pong.js?v=labels-63",
+      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-63",
+      "panel-dodge": "assets/games/panel-dodge.js?v=labels-63",
+      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-63",
+      "panel-memory": "assets/games/panel-memory.js?v=labels-63",
+      "panel-rps": "assets/games/panel-rps.js?v=labels-63",
+      "panel-guess": "assets/games/panel-guess.js?v=labels-63",
+      "panel-reaction": "assets/games/panel-reaction.js?v=labels-63",
+      "panel-color": "assets/games/panel-color.js?v=labels-63",
+      "panel-connect": "assets/games/panel-connect.js?v=labels-63",
+      "panel-mines": "assets/games/panel-mines.js?v=labels-63",
+      "panel-math": "assets/games/panel-math.js?v=labels-63",
+      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-63",
+      "panel-runner": "assets/games/panel-runner.js?v=labels-63",
+      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-63",
+      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-63",
+      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-63",
+      "panel-holdem": "assets/games/panel-holdem.js?v=labels-63",
+      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-63",
+      "panel-typing": "assets/games/panel-typing.js?v=labels-63",
+      "panel-baseball": "assets/games/panel-baseball.js?v=labels-63",
+      "panel-sequence": "assets/games/panel-sequence.js?v=labels-63",
+      "panel-othello": "assets/games/panel-othello.js?v=labels-63",
+      "panel-checkers": "assets/games/panel-checkers.js?v=labels-63",
+      "panel-chess": "assets/games/panel-chess.js?v=labels-63",
+      "panel-janggi": "assets/games/panel-janggi.js?v=labels-63",
+      "panel-yut": "assets/games/panel-yut.js?v=labels-63",
+      "panel-pac": "assets/games/panel-pac.js?v=labels-63",
+      "panel-frog": "assets/games/panel-frog.js?v=labels-63",
+      "panel-bomber": "assets/games/panel-bomber.js?v=labels-63",
+      "panel-match3": "assets/games/panel-match3.js?v=labels-63",
+      "panel-flappy": "assets/games/panel-flappy.js?v=labels-63",
+      "panel-bubble": "assets/games/panel-bubble.js?v=labels-63",
+      "panel-invaders": "assets/games/panel-invaders.js?v=labels-63",
+      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-63",
+      "panel-tanks": "assets/games/panel-tanks.js?v=labels-63",
+      "panel-stack": "assets/games/panel-stack.js?v=labels-63",
+      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-63",
+      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-63",
+      "panel-ladder": "assets/games/panel-ladder.js?v=labels-63",
+      "panel-raffle": "assets/games/panel-raffle.js?v=labels-63",
+      "panel-pinball": "assets/games/panel-pinball.js?v=labels-63"
     };
     const gameScriptLoads = new Map();
 
@@ -2054,19 +2055,19 @@
         "난이도(Level 1~6)에 따라 노트 밀도·낙하 속도·판정 범위가 달라집니다.",
       ],
       "panel-ladder": [
-        "참가자를 한 줄에 한 명씩 또는 쉼표로 구분해 2~16명 입력하고 당첨자 수를 고르세요.",
-        "‘사다리 만들기’를 누른 뒤 ‘결과 보기’를 누르면 참가자별 경로가 그려지고 당첨자가 정해집니다.",
-        "참가자를 바꾸면 사다리를 다시 만들어야 하며, ‘초기화’로 입력을 비울 수 있습니다.",
+        "참가자를 2~16명 입력하고, ‘결과 칸’에 참가자 수만큼 당첨·꽝·2등 같은 결과 이름을 한 줄씩 적으세요.",
+        "결과 칸의 순서가 사다리 아래 위치가 되므로, 당첨 이름을 원하는 위치에 두면 됩니다. ‘꽝’이 아닌 칸에 걸린 참가자가 당첨됩니다.",
+        "가운데 구간은 결과 보기 전까지 가려져 있어 사다리만 보고 결과를 예측할 수 없습니다.",
       ],
       "panel-raffle": [
-        "참가자 2~30명과 당첨자 수를 입력하고 ‘제비 섞기’를 누르세요.",
+        "참가자 2~30명을 입력하고 ‘제비 섞기’를 누르세요.",
         "제비 하나를 직접 고르거나 ‘제비 뽑기’로 무작위 제비를 뽑습니다.",
-        "뽑힌 제비는 이름이 공개되며, 당첨자 수만큼 뽑으면 결과가 확정됩니다.",
+        "첫 제비를 뽑은 뒤에도 남은 제비를 계속 뽑아 1번, 2번, 3번 순서를 정할 수 있습니다.",
       ],
       "panel-pinball": [
-        "참가자 2~6명을 입력하고 ‘공 떨어뜨리기’를 누르면 공이 핀에 부딪히며 내려갑니다.",
-        "공이 멈춘 칸의 참가자가 당첨되며, 게임판을 눌러 공을 놓을 위치를 직접 고를 수도 있습니다.",
-        "‘한 번 더’로 공을 새로 떨어뜨리면 당첨자가 다시 정해집니다.",
+        "참가자 2~6명을 입력하고 ‘순위 뽑기’를 누르면 참가자 수만큼 공이 한꺼번에 떨어집니다.",
+        "공은 위쪽 깔때기와 핀에 부딪히며 내려가므로 떨어지는 위치를 예측하기 어렵습니다.",
+        "바닥에 먼저 닿은 공부터 1등, 2등… 순위가 정해지고 도착 순서가 목록에 기록됩니다.",
       ],
     };
 
@@ -2313,8 +2314,8 @@
     });
   })();
 </script>
-<script src="assets/common.js?v=labels-62"></script>
-<script src="assets/auth.js?v=labels-62"></script>
-<script src="assets/theme.js?v=labels-62"></script>
+<script src="assets/common.js?v=labels-63"></script>
+<script src="assets/auth.js?v=labels-63"></script>
+<script src="assets/theme.js?v=labels-63"></script>
 </body>
 </html>

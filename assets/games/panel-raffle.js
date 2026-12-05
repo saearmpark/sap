@@ -6,7 +6,6 @@
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5\n참가자 6";
 
   const namesInput = document.getElementById("raffle-names");
-  const winnersInput = document.getElementById("raffle-winners");
   const startBtn = document.getElementById("raffle-start");
   const drawBtn = document.getElementById("raffle-draw");
   const resetBtn = document.getElementById("raffle-reset");
@@ -23,19 +22,9 @@
     statusEl.textContent = text;
   }
 
-  function countNames() {
-    return String(namesInput.value)
-      .split(/[\n,]+/)
-      .map((name) => name.trim())
-      .filter(Boolean).length;
-  }
-
-  function syncWinnerLimit() {
-    const count = countNames();
-    const max = Math.max(1, Math.min(count, MAX_PLAYERS));
-    winnersInput.max = String(max);
-    if (!winnersInput.value || Number(winnersInput.value) > max) winnersInput.value = String(max);
-    if (Number(winnersInput.value) < 1) winnersInput.value = "1";
+  function remainingCount() {
+    if (!state) return 0;
+    return state.lots.filter((lot) => !lot.drawn).length;
   }
 
   function stopTimer() {
@@ -72,15 +61,8 @@
     stopTimer();
     clearFlash();
     const names = parsed.names;
-    const maxWinners = names.length;
-    let winnerCount = Number.parseInt(winnersInput.value, 10);
-    if (!Number.isFinite(winnerCount)) winnerCount = 1;
-    winnerCount = Math.max(1, Math.min(maxWinners, winnerCount));
-    winnersInput.max = String(maxWinners);
-    winnersInput.value = String(winnerCount);
 
     state = {
-      target: winnerCount,
       lots: SapDraw.shuffle(names).map((name) => ({ name, drawn: false })),
       winners: [],
     };
@@ -124,25 +106,24 @@
     resultsEl.append(item);
 
     drawing = false;
-    const remaining = state.target - state.winners.length;
-    if (remaining <= 0) {
-      Array.from(lotsEl.children).forEach((child) => { child.disabled = true; });
-      drawBtn.disabled = true;
-      startBtn.disabled = false;
-      setStatus(`당첨자: ${state.winners.join(", ")}`);
-      return;
-    }
+    const remaining = remainingCount();
     Array.from(lotsEl.children).forEach((child, childIndex) => {
       child.disabled = state.lots[childIndex].drawn;
     });
-    drawBtn.disabled = false;
     startBtn.disabled = false;
-    setStatus(`당첨: ${lot.name}. ${remaining}명을 더 뽑아 주세요.`);
+
+    if (remaining <= 0) {
+      drawBtn.disabled = true;
+      setStatus(`모든 제비를 뽑았습니다. 순서: ${state.winners.map((name, order) => `${order + 1}번 ${name}`).join(", ")}`);
+      return;
+    }
+    drawBtn.disabled = false;
+    setStatus(`당첨자: ${lot.name}. 남은 제비 ${remaining}개. 이어서 다음 제비를 뽑을 수 있습니다.`);
   }
 
   function drawLot(index) {
     if (drawing || !state) return;
-    if (state.winners.length >= state.target) return;
+    if (remainingCount() <= 0) return;
     const lot = state.lots[index];
     if (!lot || lot.drawn) return;
 
@@ -207,18 +188,13 @@
     setStatus("참가자를 확인하고 ‘제비 섞기’를 누르세요.");
   }
 
-  namesInput.addEventListener("input", () => {
-    syncWinnerLimit();
-    invalidate();
-  });
-  winnersInput.addEventListener("input", invalidate);
+  namesInput.addEventListener("input", invalidate);
   startBtn.addEventListener("click", build);
   drawBtn.addEventListener("click", drawRandom);
   resetBtn.addEventListener("click", reset);
 
   function init() {
     if (!namesInput.value.trim()) namesInput.value = DEFAULT_NAMES;
-    syncWinnerLimit();
     build();
   }
 

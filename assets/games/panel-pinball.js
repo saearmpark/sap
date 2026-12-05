@@ -5,20 +5,22 @@
   const MAX_PLAYERS = 6;
   const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5";
+  const BALL_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4"];
 
   const canvas = document.getElementById("pinball-canvas");
   const namesInput = document.getElementById("pinball-names");
   const startBtn = document.getElementById("pinball-start");
   const resetBtn = document.getElementById("pinball-reset");
   const statusEl = document.getElementById("pinball-status");
+  const resultsEl = document.getElementById("pinball-results");
 
   let board = null;
   let names = [];
-  let slotNames = [];
+  let balls = [];
+  let ballPegs = [];
+  let funnel = [];
   let appliedText = "";
-  let pegs = [];
-  let ball = null;
-  let result = -1;
+  let finishCount = 0;
   let running = false;
   let raf = 0;
   let lastTime = 0;
@@ -28,17 +30,7 @@
     statusEl.textContent = text;
   }
 
-  function resetRound() {
-    if (raf) cancelAnimationFrame(raf);
-    raf = 0;
-    running = false;
-    ball = null;
-    result = -1;
-    startBtn.disabled = false;
-    startBtn.textContent = "공 떨어뜨리기";
-  }
-
-  // 화면 크기에 맞춰 판·핀·공 크기를 다시 계산합니다.
+  // 화면 크기에 맞춰 판·핀·깔때기 크기를 다시 계산합니다.
   function resize() {
     const parentWidth = canvas.parentElement?.clientWidth || 0;
     const width = Math.max(300, Math.min(680, parentWidth || 640));
@@ -56,72 +48,83 @@
       width,
       height,
       ctx,
-      slotTop: Math.round(height * 0.74),
-      ballRadius: compact ? 6 : 8,
+      floor: height - 14,
+      ballRadius: compact ? 6.5 : 8,
       pegRadius: compact ? 4.2 : 5.5,
-      labelSize: compact ? 11 : 13,
-      labelStrip: compact ? 18 : 22,
     };
-    board.floor = height - board.labelStrip - board.ballRadius;
-    buildPegs();
+
+    const mouthY = height * 0.14;
+    const throatY = height * 0.31;
+    const lipY = mouthY - height * 0.06;
+    const leftX = width * 0.015;
+    const rightX = width * 0.985;
+    const throatLeft = width * 0.38;
+    const throatRight = width * 0.62;
+    funnel = [
+      { x1: leftX, y1: lipY, x2: leftX, y2: mouthY },
+      { x1: leftX, y1: mouthY, x2: throatLeft, y2: throatY },
+      { x1: rightX, y1: lipY, x2: rightX, y2: mouthY },
+      { x1: rightX, y1: mouthY, x2: throatRight, y2: throatY },
+    ];
+
+    buildPegs(throatY);
     if (running) {
-      resetRound();
-      setStatus("화면 크기가 바뀌어 공을 처음부터 다시 떨어뜨립니다.");
+      stopRound();
+      resultsEl.replaceChildren();
+      setStatus("화면 크기가 바뀌어 순위 뽑기를 처음부터 다시 시작합니다.");
     }
     draw();
   }
 
-  function buildPegs() {
-    pegs = [];
-    const rows = board.height < 300 ? 4 : 6;
-    const startY = board.height * 0.2;
-    const endY = board.slotTop - board.height * 0.06;
+  function buildPegs(throatY) {
+    ballPegs = [];
+    const rows = board.height < 300 ? 4 : 5;
+    const startY = throatY + board.height * 0.04;
+    const endY = board.floor - board.height * 0.14;
     const rowGap = (endY - startY) / Math.max(1, rows - 1);
-    const spacing = Math.max(42, Math.min(64, board.width / 9.5));
+    const spacing = Math.max(42, Math.min(66, board.width / 9.5));
     for (let row = 0; row < rows; row += 1) {
       const offset = row % 2 ? spacing / 2 : 0;
       const y = startY + row * rowGap;
       for (let x = spacing * 0.55 + offset; x <= board.width - board.ballRadius; x += spacing) {
-        pegs.push({ x, y });
+        ballPegs.push({ x, y });
       }
     }
   }
 
-  function slotWidth() {
-    return board.width / Math.max(1, slotNames.length);
-  }
-
   function draw() {
     if (!board) return;
-    const { ctx, width, height } = board;
+    const { ctx, width, height, floor } = board;
     const colors = SapDraw.themeColors();
     const dark = document.documentElement.dataset.theme === "dark";
-    const slotW = slotWidth();
-    const winnerColor = dark ? "#fbbf24" : "#b45309";
     ctx.clearRect(0, 0, width, height);
 
-    // 참가자 칸
-    for (let i = 0; i < slotNames.length; i += 1) {
-      const x = i * slotW;
-      ctx.fillStyle = result === i ? "rgba(245, 158, 11, 0.32)" : (i % 2 ? colors.accentSoft : colors.surface);
-      ctx.fillRect(x, board.slotTop, slotW, height - board.slotTop);
+    // 결승선 체커
+    const cell = 8;
+    for (let y = floor; y < height; y += cell) {
+      for (let x = 0; x < width; x += cell) {
+        const on = (Math.floor((x - 0) / cell) + Math.floor((y - floor) / cell)) % 2 === 0;
+        ctx.fillStyle = on ? (dark ? "#3f4146" : "#d8dade") : (dark ? "#26282b" : "#f4f5f6");
+        ctx.fillRect(x, y, cell, cell);
+      }
     }
-    ctx.strokeStyle = colors.border;
-    ctx.lineWidth = 2;
-    for (let i = 1; i < slotNames.length; i += 1) {
-      const x = i * slotW;
+
+    // 깔때기
+    ctx.strokeStyle = colors.ink;
+    ctx.globalAlpha = 0.7;
+    ctx.lineWidth = 5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const seg of funnel) {
       ctx.beginPath();
-      ctx.moveTo(x, board.slotTop);
-      ctx.lineTo(x, board.floor);
+      ctx.moveTo(seg.x1, seg.y1);
+      ctx.lineTo(seg.x2, seg.y2);
       ctx.stroke();
     }
-    ctx.beginPath();
-    ctx.moveTo(0, board.floor);
-    ctx.lineTo(width, board.floor);
-    ctx.stroke();
+    ctx.globalAlpha = 1;
 
     // 핀
-    for (const peg of pegs) {
+    for (const peg of ballPegs) {
       ctx.beginPath();
       ctx.arc(peg.x, peg.y, board.pegRadius, 0, Math.PI * 2);
       ctx.fillStyle = colors.surface;
@@ -131,41 +134,24 @@
       ctx.stroke();
     }
 
-    // 참가자 이름
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = `700 ${board.labelSize}px ${FONT}`;
-    for (let i = 0; i < slotNames.length; i += 1) {
-      const isWinner = result === i;
-      ctx.fillStyle = isWinner ? winnerColor : colors.ink;
-      ctx.fillText(
-        SapDraw.fitText(ctx, slotNames[i], slotW - 8),
-        i * slotW + slotW / 2,
-        height - board.labelStrip / 2,
-      );
-    }
-
     // 공
-    if (ball) {
+    for (const ball of balls) {
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, board.ballRadius + 1.5, 0, Math.PI * 2);
       ctx.fillStyle = "rgba(0, 0, 0, 0.16)";
       ctx.fill();
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, board.ballRadius, 0, Math.PI * 2);
-      ctx.fillStyle = "#f59e0b";
+      ctx.fillStyle = ball.color;
       ctx.fill();
-      ctx.strokeStyle = "#b45309";
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.lineWidth = 1.5;
       ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(ball.x - board.ballRadius * 0.3, ball.y - board.ballRadius * 0.35, board.ballRadius * 0.3, 0, Math.PI * 2);
-      ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-      ctx.fill();
-    } else if (!running) {
-      ctx.fillStyle = colors.soft;
-      ctx.font = `600 ${board.labelSize - 1}px ${FONT}`;
-      ctx.fillText("공을 떨어뜨릴 곳을 누르거나 버튼을 누르세요", width / 2, 22);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = `800 ${Math.max(8, board.ballRadius + 1)}px ${FONT}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(ball.index + 1), ball.x, ball.y + 0.5);
     }
   }
 
@@ -177,89 +163,204 @@
       return false;
     }
     names = parsed.names;
-    slotNames = SapDraw.shuffle(names);
     appliedText = namesInput.value;
-    resetRound();
-    setStatus(`참가자 ${names.length}명이 준비되었습니다. 공을 떨어뜨려 주세요.`);
+    stopRound();
+    resultsEl.replaceChildren();
+    setStatus(`참가자 ${names.length}명이 준비되었습니다. 순위 뽑기를 누르세요.`);
     draw();
     return true;
   }
 
-  function finish() {
+  function spawnBalls() {
+    const { width, height, ballRadius } = board;
+    const startOrder = SapDraw.shuffle(names.map((_, index) => index));
+    balls = names.map((name, index) => {
+      const slot = startOrder[index];
+      const ratio = names.length === 1 ? 0.5 : (slot + 0.5) / names.length;
+      return {
+        index,
+        name,
+        color: BALL_COLORS[index % BALL_COLORS.length],
+        x: width * (0.16 + 0.68 * ratio) + (SapDraw.randomInt(17) - 8),
+        y: height * 0.06,
+        vx: SapDraw.randomInt(61) - 30,
+        vy: height * 0.04,
+        age: 0,
+        finished: false,
+        rank: 0,
+      };
+    });
+    finishCount = 0;
+  }
+
+  function addResult(ball) {
+    const item = document.createElement("li");
+    const dot = document.createElement("span");
+    dot.className = "pinball-dot";
+    dot.style.background = ball.color;
+    item.append(dot, ball.name);
+    resultsEl.append(item);
+    if (ball.rank < balls.length) setStatus(`${ball.rank}등: ${ball.name}!`);
+  }
+
+  function finishRound() {
     running = false;
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
-    const index = Math.max(0, Math.min(slotNames.length - 1, Math.floor(ball.x / slotWidth())));
-    result = index;
     startBtn.disabled = false;
-    startBtn.textContent = "한 번 더";
-    setStatus(`당첨: ${slotNames[index]}`);
+    startBtn.textContent = "다시 뽑기";
+    const order = [...balls].sort((a, b) => a.rank - b.rank).map((ball) => ball.name).join(" → ");
+    setStatus(`도착 순서: ${order}`);
     draw();
   }
 
-  function step(dt) {
-    const b = ball;
-    const radius = board.ballRadius;
-    // 오래 튕기지 않도록 2.2초가 지나면 아래로 가속합니다.
-    b.age += dt;
-    const rush = b.age > 2.2 ? 3 : 1;
-    b.vy += board.height * 3.6 * rush * dt;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-
-    if (b.x < radius) {
-      b.x = radius;
-      b.vx = Math.abs(b.vx) * 0.7;
-    } else if (b.x > board.width - radius) {
-      b.x = board.width - radius;
-      b.vx = -Math.abs(b.vx) * 0.7;
+  // 결승선에 멈춘 공이 겹치지 않도록 가까운 빈자리로 옮깁니다.
+  function placeAtFloor(ball) {
+    const { width, floor, ballRadius } = board;
+    const gap = ballRadius * 2 + 3;
+    const others = balls.filter((other) => other !== ball && other.finished);
+    const fits = (x) => x >= ballRadius + 2 && x <= width - ballRadius - 2
+      && others.every((other) => Math.abs(other.x - x) >= gap);
+    let x = ball.x;
+    if (!fits(x)) {
+      let found = false;
+      for (let step = 1; step <= 60 && !found; step += 1) {
+        for (const candidate of [x - step * 4, x + step * 4]) {
+          if (fits(candidate)) {
+            x = candidate;
+            found = true;
+            break;
+          }
+        }
+      }
     }
+    ball.x = Math.max(ballRadius + 2, Math.min(width - ballRadius - 2, x));
+    ball.y = floor - ballRadius;
+    ball.vx = 0;
+    ball.vy = 0;
+  }
 
-    // 핀에 부딪히면 반사하고, 매번 살짝 다른 방향으로 튕기게 합니다.
-    for (const peg of pegs) {
-      const dx = b.x - peg.x;
-      const dy = b.y - peg.y;
-      const min = radius + board.pegRadius;
-      const distanceSq = dx * dx + dy * dy;
-      if (distanceSq >= min * min || distanceSq === 0) continue;
-      const distance = Math.sqrt(distanceSq);
-      const nx = dx / distance;
-      const ny = dy / distance;
-      b.x = peg.x + nx * min;
-      b.y = peg.y + ny * min;
-      const dot = b.vx * nx + b.vy * ny;
-      if (dot < 0) {
-        b.vx -= 1.6 * dot * nx;
-        b.vy -= 1.6 * dot * ny;
-        b.vx += SapDraw.randomInt(81) - 40;
-        b.vy += SapDraw.randomInt(41) - 20;
+  function collideSegment(ball, seg) {
+    const dx = seg.x2 - seg.x1;
+    const dy = seg.y2 - seg.y1;
+    const lengthSq = dx * dx + dy * dy;
+    if (!lengthSq) return;
+    const t = Math.max(0, Math.min(1, ((ball.x - seg.x1) * dx + (ball.y - seg.y1) * dy) / lengthSq));
+    const cx = seg.x1 + dx * t;
+    const cy = seg.y1 + dy * t;
+    const ox = ball.x - cx;
+    const oy = ball.y - cy;
+    const distance = Math.hypot(ox, oy);
+    const min = board.ballRadius + 2.5;
+    if (distance >= min) return;
+    const nx = distance ? ox / distance : 0;
+    const ny = distance ? oy / distance : 1;
+    ball.x = cx + nx * min;
+    ball.y = cy + ny * min;
+    const dot = ball.vx * nx + ball.vy * ny;
+    if (dot < 0) {
+      ball.vx -= 1.7 * dot * nx;
+      ball.vy -= 1.7 * dot * ny;
+      ball.vx += SapDraw.randomInt(41) - 20;
+    }
+  }
+
+  function step(dt) {
+    const { width, height, floor, ballRadius, pegRadius } = board;
+    for (const ball of balls) {
+      if (ball.finished) continue;
+      ball.age += dt;
+      // 오래 튕기면 아래로 더 세게 당겨 순위가 늦어지지 않게 합니다.
+      const rush = ball.age > 2.4 ? 2.4 : 1;
+      ball.vy += height * 2.6 * rush * dt;
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+
+      if (ball.x < ballRadius) {
+        ball.x = ballRadius;
+        ball.vx = Math.abs(ball.vx) * 0.7;
+      } else if (ball.x > width - ballRadius) {
+        ball.x = width - ballRadius;
+        ball.vx = -Math.abs(ball.vx) * 0.7;
+      }
+      if (ball.y < ballRadius) {
+        ball.y = ballRadius;
+        ball.vy = Math.abs(ball.vy) * 0.5;
+      }
+
+      for (const seg of funnel) collideSegment(ball, seg);
+
+      // 핀 충돌
+      for (const peg of ballPegs) {
+        const dx = ball.x - peg.x;
+        const dy = ball.y - peg.y;
+        const min = ballRadius + pegRadius;
+        const distanceSq = dx * dx + dy * dy;
+        if (distanceSq >= min * min || distanceSq === 0) continue;
+        const distance = Math.sqrt(distanceSq);
+        const nx = dx / distance;
+        const ny = dy / distance;
+        ball.x = peg.x + nx * min;
+        ball.y = peg.y + ny * min;
+        const dot = ball.vx * nx + ball.vy * ny;
+        if (dot < 0) {
+          ball.vx -= 1.6 * dot * nx;
+          ball.vy -= 1.6 * dot * ny;
+          ball.vx += SapDraw.randomInt(81) - 40;
+          ball.vy += SapDraw.randomInt(41) - 20;
+        }
+      }
+
+      const speed = Math.hypot(ball.vx, ball.vy);
+      const maxSpeed = height * (2.4 * rush);
+      if (speed > maxSpeed) {
+        ball.vx = (ball.vx / speed) * maxSpeed;
+        ball.vy = (ball.vy / speed) * maxSpeed;
       }
     }
 
-    // 칸막이 벽
-    if (b.y + radius > board.slotTop) {
-      const slotW = slotWidth();
-      for (let i = 1; i < slotNames.length; i += 1) {
-        const x = i * slotW;
-        if (Math.abs(b.x - x) < radius + 1.5) {
-          const side = b.x < x ? -1 : 1;
-          b.x = x + side * (radius + 1.5);
-          b.vx = side * Math.abs(b.vx) * 0.5;
+    // 공끼리 부딪히며 서로 순서를 바꿉니다.
+    for (let i = 0; i < balls.length; i += 1) {
+      const a = balls[i];
+      if (a.finished) continue;
+      for (let j = i + 1; j < balls.length; j += 1) {
+        const b = balls[j];
+        if (b.finished) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const min = ballRadius * 2;
+        const distanceSq = dx * dx + dy * dy;
+        if (distanceSq >= min * min || distanceSq === 0) continue;
+        const distance = Math.sqrt(distanceSq);
+        const nx = dx / distance;
+        const ny = dy / distance;
+        const overlap = (min - distance) / 2;
+        a.x -= nx * overlap;
+        a.y -= ny * overlap;
+        b.x += nx * overlap;
+        b.y += ny * overlap;
+        const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (relative < 0) {
+          const impulse = -(1 + 0.75) * relative / 2;
+          a.vx -= impulse * nx;
+          a.vy -= impulse * ny;
+          b.vx += impulse * nx;
+          b.vy += impulse * ny;
         }
       }
     }
 
-    const speed = Math.hypot(b.vx, b.vy);
-    const maxSpeed = board.height * (b.age > 2.2 ? 4 : 2.9);
-    if (speed > maxSpeed) {
-      b.vx = (b.vx / speed) * maxSpeed;
-      b.vy = (b.vy / speed) * maxSpeed;
+    // 바닥에 먼저 닿은 공부터 순위를 기록합니다.
+    const landed = balls
+      .filter((ball) => !ball.finished && ball.y + ballRadius >= floor)
+      .sort((a, b) => b.y - a.y);
+    for (const ball of landed) {
+      ball.finished = true;
+      ball.rank = ++finishCount;
+      addResult(ball);
+      placeAtFloor(ball);
     }
-
-    if (b.y >= board.floor) {
-      b.y = board.floor;
-      finish();
-    }
+    if (finishCount >= balls.length) finishRound();
   }
 
   function loop(now) {
@@ -272,44 +373,43 @@
     else raf = 0;
   }
 
-  function start(x) {
+  function start() {
     if (running) return;
     if (namesInput.value !== appliedText && !applyNames()) return;
-    if (!slotNames.length) return;
-    result = -1;
-    const radius = board.ballRadius;
-    const spawnX = Number.isFinite(x)
-      ? x
-      : board.width / 2 + (SapDraw.randomInt(201) - 100) * (board.width / 640);
-    ball = {
-      x: Math.max(radius + 2, Math.min(board.width - radius - 2, spawnX)),
-      y: board.height * 0.1,
-      vx: SapDraw.randomInt(121) - 60,
-      vy: board.height * 0.12,
-      age: 0,
-    };
+    if (!names.length) return;
+    if (raf) cancelAnimationFrame(raf);
+    resultsEl.replaceChildren();
+    spawnBalls();
     running = true;
     startBtn.disabled = true;
     startBtn.textContent = "떨어지는 중...";
-    setStatus("공이 내려가는 중...");
+    setStatus("공이 떨어지는 중...");
+    if (SapDraw.prefersReducedMotion()) {
+      for (let i = 0; i < 1500 && running; i += 1) step(1 / 60);
+      if (running) finishRound();
+      return;
+    }
     lastTime = performance.now();
     draw();
     raf = requestAnimationFrame(loop);
   }
 
-  canvas.addEventListener("click", (event) => {
-    if (running || !board) return;
-    const rect = canvas.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * board.width;
-    start(x);
-  });
+  function stopRound() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    running = false;
+    balls = [];
+    finishCount = 0;
+    startBtn.disabled = false;
+    startBtn.textContent = "순위 뽑기";
+  }
 
-  startBtn.addEventListener("click", () => start());
+  startBtn.addEventListener("click", start);
   resetBtn.addEventListener("click", applyNames);
   namesInput.addEventListener("input", () => {
     if (running) return;
     if (namesInput.value !== appliedText) {
-      setStatus("참가자를 바꾸었습니다. ‘참가자 적용’을 누르거나 공을 떨어뜨리세요.");
+      setStatus("참가자를 바꾸었습니다. ‘참가자 적용’을 누르거나 순위 뽑기를 누르세요.");
     }
   });
 
@@ -321,9 +421,18 @@
   }
 
   function stop() {
-    resetRound();
-    draw();
-    if (appliedText) setStatus("공을 떨어뜨리면 당첨자가 정해집니다.");
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    if (!running) return;
+    // 화면을 떠날 때는 남은 공을 현재 높이 순으로 마무리합니다.
+    const rest = balls.filter((ball) => !ball.finished).sort((a, b) => b.y - a.y);
+    for (const ball of rest) {
+      ball.finished = true;
+      ball.rank = ++finishCount;
+      addResult(ball);
+      placeAtFloor(ball);
+    }
+    finishRound();
   }
 
   registerGame("panel-pinball", { init, stop });

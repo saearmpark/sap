@@ -243,16 +243,26 @@ try {
     visible: !document.getElementById("panel-ladder").hidden,
     status: document.getElementById("ladder-status").textContent,
     startDisabled: document.getElementById("ladder-start").disabled,
-    canvasWidth: document.getElementById("ladder-canvas").width
+    canvasWidth: document.getElementById("ladder-canvas").width,
+    prizes: document.getElementById("ladder-prizes").value.split("\\n").filter(Boolean)
   })`);
   check(ladderReady.visible && !ladderReady.startDisabled && ladderReady.status.includes("사다리")
-    && ladderReady.canvasWidth > 0,
-    "사다리타기 화면이 참가자 5명으로 준비됩니다", JSON.stringify(ladderReady));
+    && ladderReady.canvasWidth > 0 && ladderReady.prizes.length === 5
+    && ladderReady.prizes.includes("당첨"),
+    "사다리타기 화면이 참가자 5명과 결과 칸으로 준비됩니다", JSON.stringify(ladderReady));
 
-  await evaluate(`document.getElementById("ladder-start").click()`);
-  await sleep(2300);
+  const ladderCustom = await evaluate(`(() => {
+    const prizes = document.getElementById("ladder-prizes");
+    prizes.value = "당첨\\n꽝\\n2등\\n꽝\\n꽝";
+    prizes.dispatchEvent(new Event("input", { bubbles: true }));
+    document.getElementById("ladder-build").click();
+    document.getElementById("ladder-start").click();
+    return prizes.value;
+  })()`);
+  await sleep(2600);
   const ladderResult = await evaluate(`document.getElementById("ladder-status").textContent`);
-  check(/^당첨자: .+/.test(ladderResult), "사다리타기가 당첨자를 공개합니다", ladderResult);
+  check(ladderCustom === "당첨\n꽝\n2등\n꽝\n꽝" && /^당첨자: .+/.test(ladderResult),
+    "직접 정한 결과 칸으로 사다리타기 당첨자가 공개됩니다", ladderResult);
 
   await navigate("game.html?smoke=raffle#panel-raffle", 1000);
   const raffleReady = await evaluate(`({
@@ -267,10 +277,24 @@ try {
   const raffleResult = await evaluate(`({
     open: document.querySelectorAll("#raffle-lots .is-open").length,
     results: document.querySelectorAll("#raffle-results li").length,
-    status: document.getElementById("raffle-status").textContent
+    status: document.getElementById("raffle-status").textContent,
+    drawDisabled: document.getElementById("raffle-draw").disabled
   })`);
-  check(raffleResult.open === 1 && raffleResult.results === 1 && raffleResult.status.startsWith("당첨자:"),
-    "제비뽑기가 당첨자를 공개합니다", JSON.stringify(raffleResult));
+  check(raffleResult.open === 1 && raffleResult.results === 1 && raffleResult.status.startsWith("당첨자:")
+    && !raffleResult.drawDisabled,
+    "제비뽑기가 첫 번째 제비를 공개합니다", JSON.stringify(raffleResult));
+
+  await evaluate(`document.getElementById("raffle-draw").click()`);
+  await sleep(1000);
+  const raffleSecond = await evaluate(`({
+    open: document.querySelectorAll("#raffle-lots .is-open").length,
+    results: document.querySelectorAll("#raffle-results li").length,
+    status: document.getElementById("raffle-status").textContent,
+    drawDisabled: document.getElementById("raffle-draw").disabled
+  })`);
+  check(raffleSecond.open === 2 && raffleSecond.results === 2 && raffleSecond.status.startsWith("당첨자:")
+    && !raffleSecond.drawDisabled,
+    "첫 번째 뽑기 뒤에도 다음 제비를 계속 뽑습니다", JSON.stringify(raffleSecond));
 
   await navigate("game.html?smoke=pinball#panel-pinball", 1000);
   const pinballReady = await evaluate(`({
@@ -287,19 +311,21 @@ try {
     disabled: document.getElementById("pinball-start").disabled,
     status: document.getElementById("pinball-status").textContent
   })`);
-  check(pinballDropping.disabled && pinballDropping.status.includes("내려가는"),
+  check(pinballDropping.disabled && pinballDropping.status.includes("떨어지는"),
     "핀볼 공이 게임판으로 떨어집니다", JSON.stringify(pinballDropping));
-  let pinballResult = { status: "", startDisabled: true };
-  for (let attempt = 0; attempt < 50; attempt += 1) {
+  let pinballResult = { status: "", startDisabled: true, results: 0 };
+  for (let attempt = 0; attempt < 150; attempt += 1) {
     pinballResult = await evaluate(`({
       status: document.getElementById("pinball-status").textContent,
-      startDisabled: document.getElementById("pinball-start").disabled
+      startDisabled: document.getElementById("pinball-start").disabled,
+      results: document.querySelectorAll("#pinball-results li").length
     })`);
-    if (/^당첨: /.test(pinballResult.status)) break;
+    if (pinballResult.results === 5 && pinballResult.status.startsWith("도착 순서:")) break;
     await sleep(100);
   }
-  check(/^당첨: .+/.test(pinballResult.status) && !pinballResult.startDisabled,
-    "핀볼이 멈춘 칸의 당첨자를 공개합니다", JSON.stringify(pinballResult));
+  check(pinballResult.results === 5 && /^도착 순서: .+/.test(pinballResult.status)
+    && !pinballResult.startDisabled,
+    "핀볼이 참가자 5명의 도착 순서를 기록합니다", JSON.stringify(pinballResult));
   check(pageErrors.length === 0, "추첨 게임에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("game.html?smoke=code", 900);
