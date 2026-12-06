@@ -200,7 +200,7 @@ try {
     canvases: [...document.querySelectorAll("canvas")].filter((canvas) => !canvas.getAttribute("aria-label")).length
   })`);
   check(gameMenu.menuVisible, "게임 목록이 기본으로 보입니다");
-  check(gameMenu.games === 50, "게임 50개가 렌더링됩니다", String(gameMenu.games));
+  check(gameMenu.games === 52, "게임 52개가 렌더링됩니다", String(gameMenu.games));
   check(gameMenu.canvases === 0, "모든 캔버스에 aria-label이 있습니다", String(gameMenu.canvases));
   check(pageErrors.length === 0, "게임 목록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
@@ -227,13 +227,14 @@ try {
     };
   })()`);
   check(gameMeta.sections.length === 3 && gameMeta.sections[0].count === 30
-    && gameMeta.sections[1].count === 17 && gameMeta.sections[2].count === 3
+    && gameMeta.sections[1].count === 17 && gameMeta.sections[2].count === 5
     && gameMeta.sections.every((section) => section.sorted),
     "게임 목록이 기록·대전·추첨 게임별로 가나다순입니다", JSON.stringify(gameMeta.sections));
-  check(gameMeta.newBadges === 3
-    && ["panel-ladder", "panel-raffle", "panel-pinball"].every((id) => gameMeta.newTargets.includes(id)),
-    "최근 추가된 추첨 게임 3개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
-  check(gameMeta.guides === 50 && gameMeta.guidePanels === 50 && gameMeta.minRules >= 2,
+  check(gameMeta.newBadges === 5
+    && ["panel-horse", "panel-roulette", "panel-ladder", "panel-raffle", "panel-pinball"]
+      .every((id) => gameMeta.newTargets.includes(id)),
+    "최근 추가된 추첨 게임 5개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
+  check(gameMeta.guides === 52 && gameMeta.guidePanels === 52 && gameMeta.minRules >= 2,
     "모든 게임에 2개 이상의 방법 안내가 있습니다", JSON.stringify(gameMeta));
   check(gameMeta.holdemOpen && gameMeta.holdemRanks === 10 && gameMeta.holdemTop === "로열 플러시",
     "홀덤 족보 10단계가 펼쳐져 있습니다", JSON.stringify({ open: gameMeta.holdemOpen, ranks: gameMeta.holdemRanks, top: gameMeta.holdemTop }));
@@ -371,6 +372,77 @@ try {
   check(pinballResult.results === 5 && /^도착 순서: .+/.test(pinballResult.status)
     && !pinballResult.startDisabled,
     "핀볼이 참가자 5명의 도착 순서를 기록합니다", JSON.stringify(pinballResult));
+
+  await navigate("game.html?smoke=roulette#panel-roulette", 1000);
+  const rouletteReady = await evaluate(`({
+    status: document.getElementById("roulette-status").textContent,
+    startDisabled: document.getElementById("roulette-start").disabled,
+    canvasWidth: document.getElementById("roulette-canvas").width
+  })`);
+  check(!rouletteReady.startDisabled && rouletteReady.status.includes("준비했습니다")
+    && rouletteReady.canvasWidth > 0,
+    "룰렛 화면이 참가자와 함께 준비됩니다", JSON.stringify(rouletteReady));
+
+  const rouletteSpin = await evaluate(`(() => {
+    const input = document.getElementById("roulette-names");
+    input.value = "가람\\n나래";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    document.getElementById("roulette-reset").click();
+    document.getElementById("roulette-start").click();
+    return {
+      status: document.getElementById("roulette-status").textContent,
+      disabled: document.getElementById("roulette-start").disabled
+    };
+  })()`);
+  check(rouletteSpin.disabled && rouletteSpin.status.includes("돌아가는"),
+    "룰렛이 참가자 2명으로 돌기 시작합니다", JSON.stringify(rouletteSpin));
+
+  let rouletteResult = { status: "", text: "", results: 0, startDisabled: false };
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    rouletteResult = await evaluate(`({
+      status: document.getElementById("roulette-status").textContent,
+      text: document.getElementById("roulette-results").textContent,
+      results: document.querySelectorAll("#roulette-results li").length,
+      startDisabled: document.getElementById("roulette-start").disabled
+    })`);
+    if (rouletteResult.results === 2 && rouletteResult.status.includes("순위가 모두")) break;
+    await sleep(100);
+  }
+  check(rouletteResult.results === 2 && rouletteResult.text.includes("1등")
+    && rouletteResult.text.includes("2등") && rouletteResult.status.includes("순위가 모두"),
+    "룰렛이 1등과 마지막 순위를 모두 기록합니다", JSON.stringify(rouletteResult));
+
+  await navigate("game.html?smoke=horse#panel-horse", 1000);
+  const horseReady = await evaluate(`({
+    status: document.getElementById("horse-status").textContent,
+    startDisabled: document.getElementById("horse-start").disabled,
+    canvasWidth: document.getElementById("horse-canvas").width
+  })`);
+  check(!horseReady.startDisabled && horseReady.status.includes("준비되었습니다")
+    && horseReady.canvasWidth > 0,
+    "경마 화면이 참가자와 함께 준비됩니다", JSON.stringify(horseReady));
+
+  await evaluate(`document.getElementById("horse-start").click()`);
+  const horseRunning = await evaluate(`({
+    disabled: document.getElementById("horse-start").disabled,
+    status: document.getElementById("horse-status").textContent
+  })`);
+  check(horseRunning.disabled && horseRunning.status.includes("출발"),
+    "경마 말들이 결승선을 향해 출발합니다", JSON.stringify(horseRunning));
+
+  let horseResult = { status: "", results: 0, startDisabled: true };
+  for (let attempt = 0; attempt < 200; attempt += 1) {
+    horseResult = await evaluate(`({
+      status: document.getElementById("horse-status").textContent,
+      results: document.querySelectorAll("#horse-results li").length,
+      startDisabled: document.getElementById("horse-start").disabled
+    })`);
+    if (horseResult.results === 5 && horseResult.status.includes("경주가 끝났습니다")) break;
+    await sleep(100);
+  }
+  check(horseResult.results === 5 && /경주가 끝났습니다! 1등 .+/.test(horseResult.status)
+    && !horseResult.startDisabled,
+    "경마가 참가자 5명의 도착 순위를 기록합니다", JSON.stringify(horseResult));
   check(pageErrors.length === 0, "추첨 게임에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("game.html?smoke=code", 900);
@@ -569,7 +641,7 @@ try {
     await evaluate(`document.querySelector(".game-panel:not([hidden]) .game-back")?.click()`);
     await sleep(150);
   }
-  check(gameIds.length === 50 && brokenGames.length === 0, `${gameIds.length}개 게임이 모두 열립니다`, brokenGames.join(", "));
+  check(gameIds.length === 52 && brokenGames.length === 0, `${gameIds.length}개 게임이 모두 열립니다`, brokenGames.join(", "));
 
 
   await navigate("search.html", 1200);
