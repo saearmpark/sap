@@ -230,10 +230,9 @@ try {
     && gameMeta.sections[1].count === 17 && gameMeta.sections[2].count === 5
     && gameMeta.sections.every((section) => section.sorted),
     "게임 목록이 기록·대전·추첨 게임별로 가나다순입니다", JSON.stringify(gameMeta.sections));
-  check(gameMeta.newBadges === 5
-    && ["panel-horse", "panel-roulette", "panel-ladder", "panel-raffle", "panel-pinball"]
-      .every((id) => gameMeta.newTargets.includes(id)),
-    "최근 추가된 추첨 게임 5개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
+  check(gameMeta.newBadges === 2
+    && ["panel-horse", "panel-roulette"].every((id) => gameMeta.newTargets.includes(id)),
+    "최근 추가된 추첨 게임 2개에 NEW 표시가 있습니다", JSON.stringify(gameMeta.newTargets));
   check(gameMeta.guides === 52 && gameMeta.guidePanels === 52 && gameMeta.minRules >= 2,
     "모든 게임에 2개 이상의 방법 안내가 있습니다", JSON.stringify(gameMeta));
   check(gameMeta.holdemOpen && gameMeta.holdemRanks === 10 && gameMeta.holdemTop === "로열 플러시",

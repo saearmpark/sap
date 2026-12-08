@@ -3,7 +3,7 @@
 
   const MIN_PLAYERS = 2;
   const MAX_PLAYERS = 6;
-  const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
+  const FONT = SapDraw.font;
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5";
   const BALL_COLORS = ["#ef4444", "#3b82f6", "#22c55e", "#f59e0b", "#a855f7", "#06b6d4"];
   const MAX_BOARD_WIDTH = 500;

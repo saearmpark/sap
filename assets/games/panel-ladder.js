@@ -6,7 +6,7 @@
   const ROWS = 14;
   const COVER_FROM = 4;
   const COVER_TO = 10;
-  const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
+  const FONT = SapDraw.font;
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5";
 
   const canvas = document.getElementById("ladder-canvas");

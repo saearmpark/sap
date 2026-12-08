@@ -1,6 +1,6 @@
 /*
- * 추첨 게임(사다리타기·핀볼·제비뽑기)이 함께 쓰는 작은 도우미 모음입니다.
- * 참가자 이름 파싱, 공정한 난수 셔플, 캔버스 크기·테마 처리를 맡습니다.
+ * 추첨 게임(경마·룰렛·사다리타기·제비뽑기·핀볼)이 함께 쓰는 작은 도우미 모음입니다.
+ * 참가자 이름 파싱, 공정한 난수 셔플, 캔버스 크기·테마·공통 그리기를 맡습니다.
  */
 (function (global) {
   "use strict";
@@ -14,6 +14,12 @@
     surface: ["--surface", "#ffffff"],
     bg: ["--bg", "#f4f4f4"],
   };
+  const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
+  // 추첨 게임이 돌아가며 쓰는 색입니다. 참가자 순서대로 하나씩 배정합니다.
+  const PALETTE = [
+    "#e11d48", "#2563eb", "#059669", "#d97706", "#7c3aed",
+    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
+  ];
 
   // "이름1, 이름2" 또는 줄바꿈으로 입력한 참가자를 정리합니다.
   function parseNames(text, min, max) {
@@ -100,6 +106,29 @@
     return `${shortened}…`;
   }
 
+  // 둥근 사각형을 현재 경로에 더합니다. beginPath는 호출하는 쪽에서 먼저 엽니다.
+  function roundRect(ctx, x, y, width, height, radius) {
+    if (typeof ctx.roundRect === "function") {
+      ctx.roundRect(x, y, width, height, radius);
+      return;
+    }
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + width, y, x + width, y + height, radius);
+    ctx.arcTo(x + width, y + height, x, y + height, radius);
+    ctx.arcTo(x, y + height, x, y, radius);
+    ctx.arcTo(x, y, x + width, y, radius);
+    ctx.closePath();
+  }
+
+  // 배경색 위에서 읽기 쉬운 글자색(흰색/어두운색)을 고릅니다.
+  function contrastInk(hex) {
+    const value = parseInt(hex.slice(1), 16);
+    const r = (value >> 16) & 255;
+    const g = (value >> 8) & 255;
+    const b = value & 255;
+    return (r * 0.299 + g * 0.587 + b * 0.114) / 255 > 0.62 ? "#1f2937" : "#ffffff";
+  }
+
   // 화면 폭이나 테마가 바뀌면 다시 그리도록 감시합니다.
   function watchCanvas(canvas, redraw) {
     let frame = 0;
@@ -127,6 +156,8 @@
   }
 
   global.SapDraw = {
+    font: FONT,
+    palette: PALETTE,
     parseNames,
     randomInt,
     shuffle,
@@ -134,6 +165,8 @@
     themeColors,
     fitCanvas,
     fitText,
+    roundRect,
+    contrastInk,
     watchCanvas,
   };
 })(globalThis);

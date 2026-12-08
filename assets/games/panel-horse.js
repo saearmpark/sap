@@ -3,12 +3,9 @@
 
   const MIN_PLAYERS = 2;
   const MAX_PLAYERS = 10;
-  const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
+  const FONT = SapDraw.font;
+  const PALETTE = SapDraw.palette;
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5";
-  const HORSE_COLORS = [
-    "#e11d48", "#2563eb", "#059669", "#d97706", "#7c3aed",
-    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
-  ];
 
   const canvas = document.getElementById("horse-canvas");
   const namesInput = document.getElementById("horse-names");
@@ -36,27 +33,6 @@
       .split(/[\n,]+/)
       .map((name) => name.trim())
       .filter(Boolean).length;
-  }
-
-  function readable(hex) {
-    const value = parseInt(hex.slice(1), 16);
-    const r = (value >> 16) & 255;
-    const g = (value >> 8) & 255;
-    const b = value & 255;
-    return (r * 0.299 + g * 0.587 + b * 0.114) / 255 > 0.62 ? "#1f2937" : "#ffffff";
-  }
-
-  function roundRect(ctx, x, y, width, height, radius) {
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(x, y, width, height, radius);
-      return;
-    }
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + width, y, x + width, y + height, radius);
-    ctx.arcTo(x + width, y + height, x, y + height, radius);
-    ctx.arcTo(x, y + height, x, y, radius);
-    ctx.arcTo(x, y, x + width, y, radius);
-    ctx.closePath();
   }
 
   // 말과 결승선이 놓일 위치를 계산합니다.
@@ -146,7 +122,7 @@
 
     // 이름을 품은 몸통
     ctx.beginPath();
-    roundRect(ctx, left - capsuleWidth / 2, cy - capsuleHeight / 2, capsuleWidth, capsuleHeight, capsuleHeight / 2);
+    SapDraw.roundRect(ctx, left - capsuleWidth / 2, cy - capsuleHeight / 2, capsuleWidth, capsuleHeight, capsuleHeight / 2);
     ctx.fillStyle = horse.color;
     ctx.fill();
     ctx.strokeStyle = dark ? "rgba(255,255,255,.45)" : "rgba(0,0,0,.16)";
@@ -176,7 +152,7 @@
     ctx.fill();
 
     // 이름
-    ctx.fillStyle = readable(horse.color);
+    ctx.fillStyle = SapDraw.contrastInk(horse.color);
     ctx.font = `700 ${geo.width < 380 ? 10 : 10.5}px ${FONT}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -209,7 +185,7 @@
 
     // 트랙
     ctx.beginPath();
-    roundRect(ctx, geo.left - 6, geo.top - 8, geo.right - geo.left + 12, geo.bottom - geo.top + 16, 12);
+    SapDraw.roundRect(ctx, geo.left - 6, geo.top - 8, geo.right - geo.left + 12, geo.bottom - geo.top + 16, 12);
     ctx.fillStyle = dark ? "#22262b" : "#eef1f4";
     ctx.fill();
 
@@ -396,7 +372,7 @@
     running = false;
     horses = parsed.names.map((name, index) => ({
       name,
-      color: HORSE_COLORS[index % HORSE_COLORS.length],
+      color: PALETTE[index % PALETTE.length],
       x: layout().startX,
       speed: 0,
       phase: SapDraw.randomInt(628) / 100,

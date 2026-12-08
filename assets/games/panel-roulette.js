@@ -5,12 +5,9 @@
   const MAX_PLAYERS = 20;
   const TAU = Math.PI * 2;
   const SPIN_MS = 3600;
-  const FONT = '"Pretendard", "Apple SD Gothic Neo", -apple-system, "Segoe UI", sans-serif';
+  const FONT = SapDraw.font;
+  const PALETTE = SapDraw.palette;
   const DEFAULT_NAMES = "참가자 1\n참가자 2\n참가자 3\n참가자 4\n참가자 5\n참가자 6";
-  const SLICE_COLORS = [
-    "#e11d48", "#2563eb", "#059669", "#d97706", "#7c3aed",
-    "#0891b2", "#db2777", "#65a30d", "#ea580c", "#4f46e5",
-  ];
 
   const canvas = document.getElementById("roulette-canvas");
   const namesInput = document.getElementById("roulette-names");
@@ -34,33 +31,11 @@
     return Boolean(removeInput.checked);
   }
 
-  // 밝은 색 칸에는 어두운 글자를 써서 이름이 잘 보이게 합니다.
-  function readable(hex) {
-    const value = parseInt(hex.slice(1), 16);
-    const r = (value >> 16) & 255;
-    const g = (value >> 8) & 255;
-    const b = value & 255;
-    return (r * 0.299 + g * 0.587 + b * 0.114) / 255 > 0.62 ? "#1f2937" : "#ffffff";
-  }
-
   function stopAnimation() {
     if (raf) {
       cancelAnimationFrame(raf);
       raf = 0;
     }
-  }
-
-  function roundRect(ctx, x, y, width, height, radius) {
-    if (typeof ctx.roundRect === "function") {
-      ctx.roundRect(x, y, width, height, radius);
-      return;
-    }
-    ctx.moveTo(x + radius, y);
-    ctx.arcTo(x + width, y, x + width, y + height, radius);
-    ctx.arcTo(x + width, y + height, x, y + height, radius);
-    ctx.arcTo(x, y + height, x, y, radius);
-    ctx.arcTo(x, y, x + width, y, radius);
-    ctx.closePath();
   }
 
   function resize() {
@@ -169,7 +144,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.font = `700 ${fontSize}px ${FONT}`;
-      ctx.fillStyle = done ? (dark ? "#a7adb6" : "#6b7280") : readable(slice.color);
+      ctx.fillStyle = done ? (dark ? "#a7adb6" : "#6b7280") : SapDraw.contrastInk(slice.color);
       ctx.fillText(SapDraw.fitText(ctx, slice.name, Math.min(104, radius * 0.56)), 0, 0);
       ctx.restore();
     });
@@ -317,7 +292,7 @@
     state = {
       wheel: parsed.names.map((name, index) => ({
         name,
-        color: SLICE_COLORS[index % SLICE_COLORS.length],
+        color: PALETTE[index % PALETTE.length],
         done: false,
       })),
       angle: 0,
