@@ -194,6 +194,7 @@
   resetBtn.addEventListener("click", reset);
 
   function init() {
+    SapDraw.rememberNames(namesInput, "raffle");
     if (!namesInput.value.trim()) namesInput.value = DEFAULT_NAMES;
     build();
   }

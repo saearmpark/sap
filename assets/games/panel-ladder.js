@@ -636,6 +636,7 @@
   canvas.addEventListener("pointerleave", () => { canvas.style.cursor = "default"; });
 
   function init() {
+    SapDraw.rememberNames(namesInput, "ladder");
     if (!namesInput.value.trim()) namesInput.value = DEFAULT_NAMES;
     syncPrizes();
     if (!stopWatching) stopWatching = SapDraw.watchCanvas(canvas, resize);

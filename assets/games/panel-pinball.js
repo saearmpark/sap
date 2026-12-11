@@ -500,6 +500,7 @@
   });
 
   function init() {
+    SapDraw.rememberNames(namesInput, "pinball");
     if (!namesInput.value.trim()) namesInput.value = DEFAULT_NAMES;
     if (!stopWatching) stopWatching = SapDraw.watchCanvas(canvas, resize);
     resize();

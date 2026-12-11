@@ -341,6 +341,7 @@
   resetBtn.addEventListener("click", applyNames);
 
   function init() {
+    SapDraw.rememberNames(namesInput, "roulette");
     if (!namesInput.value.trim()) namesInput.value = DEFAULT_NAMES;
     if (!stopWatching) stopWatching = SapDraw.watchCanvas(canvas, resize);
     resize();

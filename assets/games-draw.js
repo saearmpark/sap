@@ -38,6 +38,28 @@
     return { names };
   }
 
+  // 참가자 명단을 브라우저 저장소에 기억해 다음에 열 때 다시 채웁니다.
+  // 사생활 보호 모드처럼 저장소를 쓸 수 없으면 조용히 건너뜁니다.
+  function rememberNames(input, game) {
+    if (!input) return;
+    if (input.dataset?.rememberedFor === game) return;
+    if (input.dataset) input.dataset.rememberedFor = game;
+    const key = `sap.draw.names.${game}`;
+    try {
+      const saved = global.localStorage?.getItem(key);
+      if (saved) input.value = saved;
+    } catch (error) {
+      // 저장소를 읽을 수 없으면 기본 명단을 그대로 사용합니다.
+    }
+    input.addEventListener("input", () => {
+      try {
+        global.localStorage?.setItem(key, input.value);
+      } catch (error) {
+        // 저장소를 쓸 수 없으면 기억 기능만 건너뜁니다.
+      }
+    });
+  }
+
   // 0 이상 max 미만의 정수를 편향 없이 뽑습니다.
   function randomInt(max) {
     if (max <= 1) return 0;
@@ -168,5 +190,6 @@
     roundRect,
     contrastInk,
     watchCanvas,
+    rememberNames,
   };
 })(globalThis);

@@ -411,6 +411,11 @@ try {
     && rouletteResult.text.includes("2등") && rouletteResult.status.includes("순위가 모두"),
     "룰렛이 1등과 마지막 순위를 모두 기록합니다", JSON.stringify(rouletteResult));
 
+  await navigate("game.html?smoke=roulette-remember#panel-roulette", 1000);
+  const rememberedNames = await evaluate(`document.getElementById("roulette-names").value`);
+  check(rememberedNames === "가람\n나래",
+    "룰렛 참가자 명단이 새로고침 후에도 유지됩니다", JSON.stringify(rememberedNames));
+
   await navigate("game.html?smoke=horse#panel-horse", 1000);
   const horseReady = await evaluate(`({
     status: document.getElementById("horse-status").textContent,
