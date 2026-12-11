@@ -6,8 +6,8 @@ The GitHub Pages site is served from the repository root: keep page HTML files t
 
 ## Build, Test, and Development Commands
 
-- `cd backend-java; mvn spring-boot:run` starts the Java API at `http://127.0.0.1:8080` (requires JDK 17+ and Maven).
-- `cd backend-java; mvn test` runs the Java Maven tests; the same suite runs in GitHub Actions for pushes to `main` and pull requests.
+- `cd backend-java; .\mvnw.cmd spring-boot:run` starts the Java API at `http://127.0.0.1:8080` (requires JDK 17+; the Maven Wrapper downloads Maven).
+- `cd backend-java; .\mvnw.cmd test` runs the Java Maven tests; the same suite runs in GitHub Actions for pushes to `main` and pull requests. On Windows with non-ASCII temp paths, use `.\scripts\test-local.ps1`.
 - `cd tools/desktop; .\build.ps1` packages each desktop tool into a Windows executable with PyInstaller.
 - Open root `index.html` with VS Code Live Server to develop the static pages.
 
@@ -17,7 +17,7 @@ Keep static pages at the root and reuse shared assets where practical. Follow ex
 
 ## Testing Guidelines
 
-For Java changes, run `mvn test`; the checked-in tests cover authentication, game persistence and room recovery, score storage, WebSocket handling, news collection, and stock quote parsing. For static-site changes, run `node .github/scripts/check-inline-scripts.mjs`, `node .github/scripts/check-links.mjs`, `node .github/scripts/check-assets.mjs`, and `node .github/scripts/check-seo.mjs`. For UI, API, and game changes, also launch the affected page or service and check the changed behavior manually; `node .github/scripts/smoke-site.mjs` runs a headless Chrome smoke test when Chrome is installed (Node 22+ for the global `WebSocket`). Include the command or manual checks performed in your change description. Schedule recurrence helpers are covered by `node --test tests/schedule.test.mjs`.
+For Java changes, run `.\mvnw.cmd test` (or `.\scripts\test-local.ps1` when the Windows temp path contains non-ASCII characters); the checked-in tests cover authentication, game persistence and room recovery, score storage, WebSocket handling, news collection, and stock quote parsing. For static-site changes, run `node .github/scripts/check-inline-scripts.mjs`, `node .github/scripts/check-links.mjs`, `node .github/scripts/check-assets.mjs`, and `node .github/scripts/check-seo.mjs`. For UI, API, and game changes, also launch the affected page or service and check the changed behavior manually; `node .github/scripts/smoke-site.mjs` runs a headless Chrome smoke test when Chrome is installed (Node 22+ for the global `WebSocket`). Include the command or manual checks performed in your change description. Schedule recurrence helpers are covered by `node --test tests/schedule.test.mjs`.
 
 ## Static Page Maintenance
 

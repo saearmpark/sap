@@ -59,12 +59,14 @@ PWA 설치를 지원하며, `manifest.webmanifest`·`sw.js`·`offline.html`로 �
 
 ### Java API
 
-JDK 17 이상이 필요합니다. 터미널에서:
+JDK 17 이상이 필요합니다. Maven은 저장소의 Maven Wrapper가 자동으로 준비합니다. 터미널에서:
 
 ```bash
 cd backend-java
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
+
+Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다.
 
 기본 주소는 `http://127.0.0.1:8080`이며, 로컬 기본 데이터베이스는 `backend-java/data/` 아래의 H2 파일입니다. 자세한 API와 저장 방식은 [`backend-java/README.md`](backend-java/README.md)를 참고하세요.
 

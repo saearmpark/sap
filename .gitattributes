@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Maven Wrapper 스크립트의 줄바꿈을 고정합니다.
+mvnw text eol=lf
+mvnw.cmd text eol=crlf

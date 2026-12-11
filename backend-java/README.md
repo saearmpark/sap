@@ -4,8 +4,7 @@ Spring Boot 기반 게시판·자료실 API입니다. 프로젝트 루트의 정
 
 ## 실행 환경
 
-- JDK 17 이상
-- Maven 3.6 이상(또는 VS Code의 Java 확장)
+- JDK 17 이상 (Maven은 저장소에 포함된 Maven Wrapper가 자동으로 준비합니다.)
 
 ## 로컬 실행
 
@@ -13,8 +12,10 @@ Spring Boot 기반 게시판·자료실 API입니다. 프로젝트 루트의 정
 
 ```bash
 cd backend-java
-mvn spring-boot:run
+./mvnw spring-boot:run
 ```
+
+Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫 실행 시 Maven Wrapper가 Maven을 내려받으므로 인터넷 연결이 필요합니다.
 
 서버 기본 주소는 `http://127.0.0.1:8080`입니다. VS Code에서는 `backend-java`를 열고 `src/main/java/com/codestudio/board/BoardApplication.java`를 실행해도 됩니다.
 
@@ -136,16 +137,23 @@ SAP_ADMIN_PASSWORD=비공개_관리자_비밀번호
 
 ## 테스트
 
+Maven Wrapper를 사용하므로 Maven을 따로 설치하지 않아도 됩니다.
+
 ```bash
 cd backend-java
-mvn test
+./mvnw test
 ```
 
-Windows에서 Mockito가 `Could not initialize plugin: MockMaker` 오류로 실패하면 테스트 JVM을 따로 띄우지 않고 Maven과 같은 JVM에서 실행합니다.
+Windows PowerShell에서는 `.\mvnw.cmd test`를 실행합니다.
+
+Windows에서 사용자 폴더나 임시 경로에 한글 등 비ASCII 문자가 있으면 Mockito가 `Could not initialize plugin: MockMaker` 오류로 실패할 수 있습니다. 이때는 ASCII 경로의 임시 폴더를 지정하는 헬퍼 스크립트를 실행합니다.
 
 ```powershell
-mvn test "-DforkCount=0"
+cd backend-java
+.\scripts\test-local.ps1
 ```
+
+헬퍼는 `%PUBLIC%\sap-mvn-tmp`(없으면 `%SystemDrive%\sap-mvn-tmp`)를 만들어 `-Djava.io.tmpdir`로 지정한 뒤 전체 테스트를 실행합니다.
 
 ## 저장 방식과 배포 주의사항
 

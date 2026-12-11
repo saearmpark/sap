@@ -20,6 +20,8 @@
     <properties>
         <!-- JDK 27로 실행하되 Java 17과의 소스/바이트코드 호환성을 유지합니다. -->
         <java.version>17</java.version>
+        <!-- Windows에서 임시 경로에 비ASCII 문자가 있을 때 -Djava.io.tmpdir로 덮어쓸 수 있습니다. -->
+        <surefire.argLine>-Dnet.bytebuddy.experimental=true</surefire.argLine>
     </properties>
 
     <dependencies>
@@ -66,7 +68,7 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
-                    <argLine>-Dnet.bytebuddy.experimental=true</argLine>
+                    <argLine>${surefire.argLine}</argLine>
                 </configuration>
             </plugin>
             <plugin>

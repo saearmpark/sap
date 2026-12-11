@@ -28,7 +28,7 @@ jobs:
           java-version: "17"
           cache: maven
       - name: Run tests
-        run: mvn --batch-mode --no-transfer-progress test
+        run: ./mvnw --batch-mode --no-transfer-progress test
 
   backup-scripts:
     runs-on: windows-latest
