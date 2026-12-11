@@ -46,6 +46,8 @@ jobs:
           done
       - name: Check inline scripts
         run: node .github/scripts/check-inline-scripts.mjs
+      - name: Check tracked paths
+        run: node .github/scripts/check-paths.mjs
       - name: Check page list and links
         run: node .github/scripts/check-links.mjs
       - name: Check shared asset versions

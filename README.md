@@ -76,7 +76,7 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다.
 - 게시판·자료실 프론트엔드는 Render의 Java API를 사용합니다.
 - 게시글과 Java 자료실 파일은 JPA를 통해 설정된 데이터베이스에 저장됩니다. Render 서버가 재시작되거나 재배포되어도 DB에 저장한 파일은 유지됩니다.
 - Java PostgreSQL DB는 `backend-java/scripts/backup-postgres.ps1`로 백업하고, 별도 스테이징 DB에서 복구를 시험할 수 있습니다. 자세한 운영 절차와 보안 주의사항은 [`backend-java/README.md`](backend-java/README.md)를 참고하세요.
-- Java 백엔드 테스트는 GitHub Actions에서 자동 실행됩니다. 정적 페이지의 페이지 목록·내부 링크·공용 자산 캐시 버전과 공용·인라인 스크립트 문법, PWA 매니페스트·서비스 워커, 주요 화면의 브라우저 스모크 테스트도 GitHub Actions에서 검사합니다. Windows에서 주간 DB 백업 예약을 설정하는 방법은 백엔드 README를 참고하세요.
+- Java 백엔드 테스트는 GitHub Actions에서 자동 실행됩니다. 정적 페이지의 페이지 목록·내부 링크·공용 자산 캐시 버전과 공용·인라인 스크립트 문법, 파일 경로의 영문·공백 여부, PWA 매니페스트·서비스 워커, 주요 화면의 브라우저 스모크 테스트도 GitHub Actions에서 검사합니다. Windows에서 주간 DB 백업 예약을 설정하는 방법은 백엔드 README를 참고하세요.
 - 계정 비밀번호는 BCrypt로 해시해 저장하고, 7일 유효 인증 토큰은 DB에 해시 형태로 저장합니다. 계정과 일정은 JPA 데이터베이스에 저장됩니다.
 - 첫 관리자 계정은 Render 환경변수 `SAP_ADMIN_USERNAME`, `SAP_ADMIN_PASSWORD`로 설정합니다. 승인 페이지는 관리자로 로그인하면 메뉴에 표시됩니다.
 - `target/`, `uploads/`, Python 캐시와 로컬 DB 파일은 생성되거나 개발 환경에 종속되므로 Git 추적에서 제외합니다.
