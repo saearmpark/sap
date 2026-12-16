@@ -101,10 +101,12 @@ test("음성 목록이 늦게 채워져도 베트남어 음성을 찾아 읽습�
   let spoken = 0;
   const { speech } = load(list, { onSpeak: () => { spoken += 1; } });
   const pending = speech.speak("Xin chào", { lang: "vi-VN" });
-  setTimeout(() => {
+  // 타이머 지연(1ms 대 5ms)에 기대지 않고, speak의 내부 대기 타이머보다 먼저
+  // 마이크로태스크에서 음성 목록을 채워 항상 같은 순서로 실행되게 합니다.
+  queueMicrotask(() => {
     list.push(vietnamese);
     speech.refresh();
-  }, 1);
+  });
   assert.equal(await pending, "spoken");
   assert.equal(spoken, 1);
 });
