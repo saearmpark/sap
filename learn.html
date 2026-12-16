@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(앱)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-69">
+<link rel="stylesheet" href="assets/style.css?v=labels-70">
 <style>
   .app-list { display:flex; flex-direction:column; max-width:520px; margin:18px 0 24px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
   .app-entry { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:var(--surface); }
@@ -83,23 +83,23 @@
     <section id="app-todo" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>할 일 관리</h3>
-      <form id="todo-form" class="app-form"><input id="todo-input" type="text" maxlength="160" placeholder="할 일을 입력하세요" required><button type="submit">추가</button></form>
+      <form id="todo-form" class="app-form"><input id="todo-input" type="text" maxlength="160" placeholder="할 일을 입력하세요" aria-label="할 일" required><button type="submit">추가</button></form>
       <ul id="todo-list" class="app-items"></ul>
       <p class="app-muted">내용은 이 브라우저에 저장됩니다.</p>
     </section>
     <section id="app-notes" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>메모장</h3>
-      <textarea id="notes-input" maxlength="10000" placeholder="메모를 입력하세요. 입력하면 자동 저장됩니다."></textarea>
+      <textarea id="notes-input" maxlength="10000" aria-label="메모" placeholder="메모를 입력하세요. 입력하면 자동 저장됩니다."></textarea>
       <p id="notes-status" class="app-muted" aria-live="polite">이 브라우저에 자동 저장됩니다.</p>
     </section>
     <section id="app-expenses" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>지출 관리</h3>
       <form id="expense-form" class="app-form">
-        <input id="expense-name" type="text" maxlength="100" placeholder="지출 내용" required>
-        <input id="expense-amount" type="number" min="1" step="1" placeholder="금액(원)" required>
-        <input id="expense-date" type="date" required>
+        <input id="expense-name" type="text" maxlength="100" placeholder="지출 내용" aria-label="지출 내용" required>
+        <input id="expense-amount" type="number" min="1" step="1" placeholder="금액(원)" aria-label="금액(원)" required>
+        <input id="expense-date" type="date" aria-label="지출 날짜" required>
         <button type="submit">기록</button>
       </form>
       <p class="app-total">합계: <span id="expense-total">0원</span></p>
@@ -184,7 +184,7 @@
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>랜덤 추첨기</h3>
       <p class="app-muted">후보를 한 줄에 하나씩 입력하세요. 메뉴 정하기, 제비뽑기에 좋습니다.</p>
-      <textarea id="random-input" placeholder="예:&#10;김철수&#10;이영희&#10;박민수"></textarea>
+      <textarea id="random-input" aria-label="후보 목록" placeholder="예:&#10;김철수&#10;이영희&#10;박민수"></textarea>
       <div class="app-form">
         <label class="app-muted">뽑을 개수 <input id="random-count" type="number" min="1" max="20" value="1"></label>
         <label class="app-muted"><input id="random-unique" type="checkbox" checked> 중복 없이</label>
@@ -196,9 +196,9 @@
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>연락처 관리</h3>
       <form id="contacts-form" class="app-form">
-        <input id="contacts-name" type="text" maxlength="40" placeholder="이름" required>
-        <input id="contacts-phone" type="text" maxlength="30" placeholder="전화번호">
-        <input id="contacts-email" type="text" maxlength="80" placeholder="이메일">
+        <input id="contacts-name" type="text" maxlength="40" placeholder="이름" aria-label="이름" required>
+        <input id="contacts-phone" type="text" maxlength="30" placeholder="전화번호" aria-label="전화번호">
+        <input id="contacts-email" type="text" maxlength="80" placeholder="이메일" aria-label="이메일">
         <button type="submit">추가</button>
       </form>
       <div class="app-form">
@@ -214,8 +214,8 @@
     </dialog>
   </main>
 </div>
-<script src="assets/common.js?v=labels-69"></script>
-<script src="assets/auth.js?v=labels-69"></script>
+<script src="assets/common.js?v=labels-70"></script>
+<script src="assets/auth.js?v=labels-70"></script>
 <script>
   (() => {
     const menu = document.getElementById("app-menu");
@@ -868,6 +868,6 @@
     // APP_CODE_END: contacts
   })();
 </script>
-<script src="assets/theme.js?v=labels-69"></script>
+<script src="assets/theme.js?v=labels-70"></script>
 </body>
 </html>
