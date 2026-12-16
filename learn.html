@@ -60,6 +60,7 @@
   input[type="range"] { width: 150px; }
   .translator-controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0; }
   .translator-controls button:disabled { cursor:not-allowed; opacity:.55; }
+  .translator-lang button[aria-pressed="true"]:disabled { opacity:.9; cursor:default; }
   .translator-lang { display:inline-flex; border:1px solid var(--border); border-radius:6px; overflow:hidden; }
   .translator-lang button { border-radius:0; padding:8px 12px; }
   .translator-lang button + button { border-left:1px solid var(--border); }
@@ -248,13 +249,13 @@
     <section id="app-translator" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>한국어·베트남어 말 번역기</h3>
-      <p class="app-muted">한국어든 베트남어든 말하는 언어를 고르고 마이크를 누르면, 들은 말을 한국어 해석과 베트남어 해석으로 바로 보여줍니다. 대화 모드를 켜면 말이 끝날 때마다 듣는 언어가 한국어 ↔ 베트남어로 자동 전환되어 두 사람이 번갈아 말할 수 있습니다. 베트남어 해석은 듣기 버튼으로 발음을 들을 수 있습니다.</p>
+      <p class="app-muted">한국어든 베트남어든 말하는 언어를 고르고 마이크를 누르면, 들은 말을 한국어 해석과 베트남어 해석으로 바로 보여줍니다. 대화 모드를 켜면 한국어와 베트남어를 함께 들으며 말하는 언어를 자동으로 알아내 번역하므로 두 사람이 언어를 바꾸지 않고 대화할 수 있습니다. 베트남어 해석은 듣기 버튼으로 발음을 들을 수 있습니다.</p>
       <div class="translator-controls">
         <div class="translator-lang" role="group" aria-label="말하는 언어 선택">
           <button id="translator-lang-ko" type="button" aria-pressed="true">한국어</button>
           <button id="translator-lang-vi" type="button" aria-pressed="false">Tiếng Việt</button>
         </div>
-        <button id="translator-conversation" class="app-surface-button" type="button" aria-pressed="false" title="말이 끝날 때마다 한국어와 베트남어 듣기를 자동으로 바꿉니다.">대화 모드</button>
+        <button id="translator-conversation" class="app-surface-button" type="button" aria-pressed="false" title="한국어와 베트남어를 함께 들으며 말하는 언어를 자동으로 알아내 번역합니다.">대화 모드</button>
         <button id="translator-mic" class="translator-mic" type="button" aria-pressed="false">한국어로 말하기 시작</button>
         <button id="translator-clear" class="app-surface-button" type="button">지우기</button>
       </div>
@@ -291,7 +292,7 @@
           <button type="button" class="tts-notice-button" data-tts-dismiss>닫기</button>
         </div>
       </aside>
-      <p class="app-muted">음성 인식은 Chrome·Edge가 처리하고, 번역 문장은 온라인 번역 서비스로 보내집니다. 베트남어 듣기는 기기에 설치된 베트남어 음성으로 재생됩니다. 인터넷이 끊기면 기본 표현 몇 가지만 오프라인으로 번역됩니다.</p>
+      <p class="app-muted">음성 인식은 Chrome·Edge가 처리하고, 번역 문장은 온라인 번역 서비스로 보내집니다. 대화 모드에서는 한국어와 베트남어를 함께 인식해 말한 언어를 자동으로 구분하며, 지원하지 않는 브라우저에서는 말이 끝날 때마다 언어를 번갈아 듣습니다. 베트남어 듣기는 기기에 설치된 베트남어 음성으로 재생됩니다. 인터넷이 끊기면 기본 표현 몇 가지만 오프라인으로 번역됩니다.</p>
     </section>
     <dialog id="app-code-dialog" class="app-code-dialog">
       <button id="app-code-close" type="button">닫기</button>
@@ -973,8 +974,29 @@
     const speech = window.SapSpeech;
     const ttsSupported = Boolean(speech && speech.supported);
     const translatorPlaceholder = "말하거나 입력하면 여기에 표시됩니다.";
+    function browserMajorVersion() {
+      const brands = navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)
+        ? navigator.userAgentData.brands
+        : [];
+      const chromium = brands.find(brand => /Chromium|Google Chrome|Microsoft Edge/i.test(brand.brand));
+      if (chromium) {
+        const version = parseInt(chromium.version, 10);
+        if (Number.isFinite(version) && version > 0) return version;
+      }
+      const match = navigator.userAgent.match(/(?:Chrome|Chromium|Edg|OPR)\/(\d+)/);
+      return match ? Number(match[1]) : 0;
+    }
+    const autoConversationSupported = Boolean(
+      SpeechRecognitionCtor
+      && navigator.mediaDevices
+      && typeof navigator.mediaDevices.getUserMedia === "function"
+      && typeof MediaStreamTrack !== "undefined"
+      && browserMajorVersion() >= 135
+    );
     const translatorDefaultStatus = SpeechRecognitionCtor
-      ? "마이크 버튼을 누르고 말하거나, 대화 모드를 켜 두 사람이 번갈아 말하세요. 마이크 권한을 허용해야 합니다."
+      ? autoConversationSupported
+        ? "마이크 버튼을 누르고 말하거나, 대화 모드를 켜면 한국어와 베트남어를 자동으로 구분해 들으며 번역합니다. 마이크 권한을 허용해야 합니다."
+        : "마이크 버튼을 누르고 말하거나, 대화 모드를 켜 두 사람이 번갈아 말하세요. 마이크 권한을 허용해야 합니다."
       : "이 브라우저는 음성 인식을 지원하지 않습니다. 아래 입력창에 직접 입력하면 번역됩니다.";
     const offlinePhrases = [
       { ko: "안녕하세요", vi: "Xin chào" },
@@ -1002,6 +1024,10 @@
       { ko: "계산서 주세요", vi: "Cho tôi xin hóa đơn" },
       { ko: "카드로 결제할게요", vi: "Tôi sẽ trả bằng thẻ" },
     ];
+    const AUTO_LANGS = ["ko", "vi"];
+    const AUTO_LANG_TAGS = { ko: "ko-KR", vi: "vi-VN" };
+    const AUTO_SETTLE_MS = 700;
+    const AUTO_RESTART_MS = 350;
     let listenLang = storage.read("sap-app-translator-lang", "ko") === "vi" ? "vi" : "ko";
     let recognition = null;
     let recognizing = false;
@@ -1015,13 +1041,26 @@
     let activeSpeakButton = null;
     let speakSession = 0;
     let resumeConversationAfterSpeech = false;
+    let autoSession = null;
+    let autoStarting = false;
+    let startToken = 0;
 
     function translatorLanguageName(lang) {
       return lang === "ko" ? "한국어" : "베트남어";
     }
+    function useAutoConversation() {
+      return conversationMode && autoConversationSupported;
+    }
     function conversationListeningMessage() {
+      if (useAutoConversation()) {
+        return "대화 모드: 한국어와 베트남어를 함께 듣고 있어요. 말하는 언어를 자동으로 알아들어 번역합니다.";
+      }
       const other = listenLang === "ko" ? "vi" : "ko";
       return `대화 모드: 지금 ${translatorLanguageName(listenLang)}로 듣는 중입니다. 말이 끝나면 ${translatorLanguageName(other)}로 자동 전환됩니다.`;
+    }
+    function conversationResumeMessage() {
+      if (useAutoConversation()) return "잠시 뒤 자동으로 대화 듣기를 다시 시작합니다…";
+      return `다음은 ${translatorLanguageName(listenLang)} 차례입니다. 잠시 뒤 자동으로 듣기를 시작합니다…`;
     }
 
     function normalizePhrase(text) {
@@ -1036,6 +1075,398 @@
       if (/[\uAC00-\uD7A3\u3131-\u318E]/.test(text)) return "ko";
       if (/[A-Za-z\u00C0-\u1EF9\u0300-\u036F]/.test(text)) return "vi";
       return listenLang;
+    }
+    function textLanguageScore(lang, text, confidence) {
+      const clean = String(text || "").trim();
+      if (!clean) return -100;
+      const letters = clean.replace(/[\s\d\p{P}\p{S}]/gu, "");
+      const count = [...letters].length;
+      if (!count) return -100;
+      const numeric = Number(confidence);
+      const conf = Number.isFinite(numeric) ? Math.max(0, Math.min(1, numeric)) : 0.5;
+      let score = conf * 6;
+      if (lang === "ko") {
+        const hangul = (clean.match(/[\uAC00-\uD7A3\u3131-\u318E]/g) || []).length;
+        const ratio = hangul / count;
+        score += ratio * 9;
+        if (ratio < 0.5) score -= 5;
+        const latin = (letters.match(/[A-Za-z\u00C0-\u1EF9]/g) || []).length;
+        if (latin > hangul) score -= 3;
+      } else {
+        const latin = (letters.match(/[A-Za-z\u00C0-\u1EF9]/g) || []).length;
+        const ratio = latin / count;
+        score += ratio * 7;
+        if (ratio < 0.5) score -= 5;
+        const marks = (clean.match(/[\u00C0-\u1EF9\u0300-\u036F]/g) || []).length;
+        if (marks > 0) score += 2;
+        else if (count >= 4) score -= 2;
+      }
+      score += Math.min(count, 30) * 0.03;
+      return score;
+    }
+    function microphoneErrorMessage(error) {
+      const name = error && error.name;
+      if (name === "NotAllowedError" || name === "SecurityError") {
+        return "마이크 권한이 거부되었습니다. 주소창의 마이크 권한을 허용해 주세요.";
+      }
+      if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        return "마이크를 찾을 수 없습니다. 연결을 확인해 주세요.";
+      }
+      if (name === "NotReadableError" || name === "TrackStartError") {
+        return "마이크를 사용할 수 없습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.";
+      }
+      return "마이크를 준비하지 못했습니다. 잠시 뒤 다시 시도해 주세요.";
+    }
+    function stopStreamTracks(stream) {
+      if (!stream || typeof stream.getTracks !== "function") return;
+      let tracks = [];
+      try { tracks = stream.getTracks() || []; } catch { tracks = []; }
+      tracks.forEach(track => { try { track.stop(); } catch {} });
+    }
+    function stopRoundTracks(round) {
+      if (!round) return;
+      AUTO_LANGS.forEach(lang => {
+        const track = round.tracks[lang];
+        if (!track) return;
+        try { track.stop(); } catch {}
+        round.tracks[lang] = null;
+      });
+    }
+    function teardownRound(round, abort = true) {
+      if (!round) return;
+      round.finished = true;
+      clearTimeout(round.settleTimer);
+      round.settleTimer = 0;
+      AUTO_LANGS.forEach(lang => {
+        const rec = round.recs[lang];
+        round.recs[lang] = null;
+        if (!rec) return;
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+        if (abort) { try { rec.abort(); } catch {} }
+      });
+      stopRoundTracks(round);
+    }
+    function clearAutoRestart(session) {
+      if (!session) return;
+      clearTimeout(session.restartTimer);
+      session.restartTimer = 0;
+    }
+    function closeAutoSession() {
+      startToken += 1;
+      autoStarting = false;
+      const session = autoSession;
+      autoSession = null;
+      recognizing = false;
+      if (!session) return;
+      session.closed = true;
+      clearAutoRestart(session);
+      const round = session.round;
+      session.round = null;
+      teardownRound(round);
+      const base = session.baseTrack;
+      if (base) { try { base.stop(); } catch {} }
+      stopStreamTracks(session.stream);
+    }
+    function pauseAutoConversation() {
+      startToken += 1;
+      autoStarting = false;
+      recognizing = false;
+      const session = autoSession;
+      if (!session) return;
+      clearAutoRestart(session);
+      const round = session.round;
+      session.round = null;
+      teardownRound(round);
+      session.paused = true;
+    }
+    function failAutoSession(session, message) {
+      if (autoSession !== session) return;
+      clearConversationTimer();
+      conversationRunning = false;
+      closeAutoSession();
+      updateLanguageControls();
+      translatorStatus.textContent = message;
+    }
+    function ensureAutoSettle(session, round, delay = AUTO_SETTLE_MS) {
+      if (!round || round.finished || round.settleTimer) return;
+      round.settleTimer = setTimeout(() => {
+        round.settleTimer = 0;
+        if (autoSession !== session || session.round !== round || round.finished) return;
+        finishAutoRound(session, round);
+      }, delay);
+    }
+    function scheduleAutoRestart(session, delay) {
+      if (!session || session.closed) return;
+      clearAutoRestart(session);
+      if (autoSession !== session || !conversationMode || !conversationRunning || session.stopping || session.paused) return;
+      session.restartTimer = setTimeout(() => {
+        session.restartTimer = 0;
+        if (autoSession !== session || session.closed || !conversationMode || !conversationRunning || session.stopping || session.paused) return;
+        if (session.round) return;
+        startAutoRound(true);
+      }, delay);
+    }
+    function renderAutoInterim(round) {
+      if (!round || round.finished) return;
+      let bestLang = "";
+      let bestText = "";
+      let bestScore = -Infinity;
+      AUTO_LANGS.forEach(lang => {
+        const text = round.interim[lang];
+        if (!text) return;
+        const score = textLanguageScore(lang, text, 0.5);
+        if (score > bestScore) {
+          bestLang = lang;
+          bestText = text;
+          bestScore = score;
+        }
+      });
+      if (!bestLang) return;
+      translatorStatus.textContent = `${conversationListeningMessage()} 듣는 중…`;
+      if (round.preview.lang === bestLang && round.preview.text === bestText) return;
+      const previous = round.preview;
+      round.preview = { lang: bestLang, text: bestText };
+      if (previous.lang && previous.lang !== bestLang) {
+        const previousOutput = translatorOutputs[previous.lang];
+        if (previousOutput.textContent === previous.text && previousOutput.classList.contains("is-interim")) {
+          setPlaceholder(previousOutput, translatorPlaceholder);
+        }
+      }
+      translatorInput.value = bestText;
+      setOutputText(translatorOutputs[bestLang], bestText, "is-interim");
+    }
+    function handleAutoResult(session, round, lang, event) {
+      if (autoSession !== session || session.round !== round || round.finished) return;
+      let finalText = "";
+      let finalConfidence = null;
+      let interimText = "";
+      const results = event && event.results ? event.results : [];
+      const startIndex = typeof event?.resultIndex === "number" ? event.resultIndex : 0;
+      for (let index = startIndex; index < results.length; index += 1) {
+        const result = results[index];
+        const alt = result && result[0];
+        const text = String((alt && alt.transcript) || "").trim();
+        if (!text) continue;
+        if (result.isFinal) {
+          finalText = finalText ? `${finalText} ${text}` : text;
+          const confidence = Number(alt.confidence);
+          if (Number.isFinite(confidence)) {
+            finalConfidence = finalConfidence === null ? confidence : Math.max(finalConfidence, confidence);
+          }
+        } else {
+          interimText = interimText ? `${interimText} ${text}` : text;
+        }
+      }
+      if (finalText) {
+        round.interim[lang] = "";
+        round.finals.push({ lang, text: finalText.slice(0, 500), confidence: finalConfidence });
+        noSpeechStreak = 0;
+        ensureAutoSettle(session, round, AUTO_SETTLE_MS);
+        return;
+      }
+      if (interimText) {
+        round.interim[lang] = interimText.slice(0, 500);
+        renderAutoInterim(round);
+      }
+    }
+    function handleAutoError(session, round, lang, event) {
+      if (autoSession !== session || session.round !== round || round.finished) return;
+      const reason = event && event.error;
+      if (reason === "aborted" || reason === "no-speech" || reason === "nomatch") return;
+      const messages = {
+        "not-allowed": "마이크 권한이 거부되었습니다. 주소창의 마이크 권한을 허용해 주세요.",
+        "service-not-allowed": "이 브라우저에서 음성 인식 서비스를 사용할 수 없습니다.",
+        "audio-capture": "마이크를 찾을 수 없습니다. 연결을 확인해 주세요.",
+        "language-not-supported": "이 브라우저에서 한국어·베트남어 음성 인식을 지원하지 않습니다.",
+        network: "음성 인식 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.",
+      };
+      failAutoSession(session, messages[reason] || "음성 인식 중 문제가 발생했습니다. 다시 시도해 주세요.");
+    }
+    function handleAutoEnd(session, round, lang) {
+      if (autoSession !== session || session.round !== round || round.finished) return;
+      round.ended[lang] = true;
+      round.recs[lang] = null;
+      if (round.ended.ko && round.ended.vi) {
+        finishAutoRound(session, round);
+        return;
+      }
+      ensureAutoSettle(session, round, round.finals.length ? AUTO_SETTLE_MS : 1500);
+    }
+    function finishAutoRound(session, round) {
+      if (!round || round.finished) return;
+      round.finished = true;
+      clearTimeout(round.settleTimer);
+      round.settleTimer = 0;
+      const finals = round.finals.slice();
+      teardownRound(round);
+      if (session.round === round) session.round = null;
+      let winner = null;
+      finals.forEach(candidate => {
+        const score = textLanguageScore(candidate.lang, candidate.text, candidate.confidence);
+        if (!winner || score > winner.score) winner = { ...candidate, score };
+      });
+      const shouldContinue = autoSession === session
+        && conversationMode
+        && conversationRunning
+        && !session.stopping
+        && !session.paused
+        && !session.closed;
+      if (winner) {
+        noSpeechStreak = 0;
+        committed = winner.text;
+        translatorInput.value = winner.text;
+        if (!shouldContinue) {
+          closeAutoSession();
+          updateLanguageControls();
+        }
+        translateNow(winner.text, winner.lang);
+        if (shouldContinue && autoSession === session) scheduleAutoRestart(session, AUTO_RESTART_MS);
+        return;
+      }
+      if (shouldContinue) {
+        noSpeechStreak += 1;
+        if (noSpeechStreak >= 3) {
+          conversationRunning = false;
+          closeAutoSession();
+          updateLanguageControls();
+          translatorStatus.textContent = "소리가 들리지 않아 자동 듣기를 멈췄습니다. 마이크 버튼을 눌러 다시 시작해 주세요.";
+        } else {
+          translatorStatus.textContent = "소리가 들리지 않았습니다. 잠시 뒤 다시 듣겠습니다…";
+          scheduleAutoRestart(session, 600);
+        }
+        return;
+      }
+      closeAutoSession();
+      updateLanguageControls();
+      translatorStatus.textContent = committed
+        ? "듣기를 마쳤습니다. 계속 들으려면 마이크 버튼을 누르세요."
+        : "들은 내용이 없습니다. 마이크 버튼을 누르고 다시 말해 주세요.";
+    }
+    function startAutoRound(resume) {
+      const session = autoSession;
+      if (!session || session.closed) return;
+      clearAutoRestart(session);
+      if (session.round) return;
+      if (!resume) {
+        translationSeq += 1;
+        clearTimeout(translateTimer);
+        noSpeechStreak = 0;
+        translatorInput.value = "";
+        setPlaceholder(translatorOutputs.ko, translatorPlaceholder);
+        setPlaceholder(translatorOutputs.vi, translatorPlaceholder);
+      }
+      const round = {
+        tracks: {},
+        recs: {},
+        started: { ko: false, vi: false },
+        ended: { ko: false, vi: false },
+        finals: [],
+        interim: { ko: "", vi: "" },
+        preview: { lang: "", text: "" },
+        settleTimer: 0,
+        finished: false,
+      };
+      let setupFailed = false;
+      AUTO_LANGS.forEach(lang => {
+        try {
+          const track = session.baseTrack.clone();
+          const rec = new SpeechRecognitionCtor();
+          round.tracks[lang] = track;
+          round.recs[lang] = rec;
+          rec.lang = AUTO_LANG_TAGS[lang];
+          rec.interimResults = true;
+          rec.continuous = false;
+          rec.maxAlternatives = 1;
+          rec.onstart = () => {
+            if (autoSession !== session || session.round !== round || round.finished) return;
+            round.started[lang] = true;
+            if (round.started.ko && round.started.vi) {
+              translatorStatus.textContent = conversationListeningMessage();
+            }
+          };
+          rec.onresult = event => handleAutoResult(session, round, lang, event);
+          rec.onerror = event => handleAutoError(session, round, lang, event);
+          rec.onend = () => handleAutoEnd(session, round, lang);
+        } catch {
+          setupFailed = true;
+        }
+      });
+      if (setupFailed) {
+        teardownRound(round, false);
+        failAutoSession(session, "음성 인식을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+        return;
+      }
+      session.round = round;
+      recognizing = true;
+      updateLanguageControls();
+      translatorStatus.textContent = `${conversationListeningMessage()} 마이크를 준비하는 중입니다…`;
+      AUTO_LANGS.forEach(lang => {
+        if (round.finished) return;
+        try {
+          round.recs[lang].start(round.tracks[lang]);
+        } catch {
+          failAutoSession(session, "음성 인식을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+        }
+      });
+    }
+    async function startAutoConversation(resume) {
+      clearConversationTimer();
+      if (autoStarting || autoSession) return;
+      stopSpeaking();
+      if (!resume) {
+        translationSeq += 1;
+        clearTimeout(translateTimer);
+        noSpeechStreak = 0;
+        translatorInput.value = "";
+        setPlaceholder(translatorOutputs.ko, translatorPlaceholder);
+        setPlaceholder(translatorOutputs.vi, translatorPlaceholder);
+      }
+      committed = "";
+      conversationRunning = true;
+      autoStarting = true;
+      const token = ++startToken;
+      updateLanguageControls();
+      translatorStatus.textContent = "마이크를 준비하는 중입니다…";
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        if (token !== startToken) return;
+        autoStarting = false;
+        conversationRunning = false;
+        updateLanguageControls();
+        translatorStatus.textContent = microphoneErrorMessage(error);
+        return;
+      }
+      if (token !== startToken || !useAutoConversation() || !conversationRunning) {
+        stopStreamTracks(stream);
+        return;
+      }
+      autoStarting = false;
+      let baseTrack = null;
+      try { baseTrack = stream.getAudioTracks()[0]; } catch { baseTrack = null; }
+      if (!baseTrack) {
+        stopStreamTracks(stream);
+        conversationRunning = false;
+        updateLanguageControls();
+        translatorStatus.textContent = "마이크를 찾을 수 없습니다. 연결을 확인해 주세요.";
+        return;
+      }
+      autoSession = {
+        stream,
+        baseTrack,
+        round: null,
+        restartTimer: 0,
+        paused: false,
+        stopping: false,
+        closed: false,
+      };
+      recognizing = true;
+      updateLanguageControls();
+      startAutoRound(resume);
     }
     function updateSpeakButton() {
       const output = translatorOutputs.vi;
@@ -1070,7 +1501,7 @@
     function scheduleConversationResume() {
       if (!conversationMode || !conversationRunning || recognizing) return;
       clearConversationTimer();
-      translatorStatus.textContent = `다음은 ${translatorLanguageName(listenLang)} 차례입니다. 잠시 뒤 자동으로 듣기를 시작합니다…`;
+      translatorStatus.textContent = conversationResumeMessage();
       conversationTimer = setTimeout(() => {
         conversationTimer = 0;
         if (conversationMode && conversationRunning && !recognizing) startListening(true);
@@ -1098,7 +1529,11 @@
       stopSpeaking();
       if (conversationMode && conversationRunning) {
         clearConversationTimer();
-        if (recognizing) abortRecognitionForRestart();
+        if (useAutoConversation()) {
+          pauseAutoConversation();
+        } else if (recognizing) {
+          abortRecognitionForRestart();
+        }
         resumeConversationAfterSpeech = true;
         updateLanguageControls();
         translatorStatus.textContent = "베트남어 번역을 듣는 동안 대화 듣기를 잠시 멈춥니다…";
@@ -1171,29 +1606,44 @@
       translatorStatus.textContent = translatorDefaultStatus;
     }
     function updateLanguageControls() {
+      const autoListening = useAutoConversation();
       const korean = listenLang === "ko";
       const disabled = !SpeechRecognitionCtor;
-      translatorLangKo.setAttribute("aria-pressed", String(korean));
-      translatorLangVi.setAttribute("aria-pressed", String(!korean));
-      translatorMic.setAttribute("aria-pressed", String(recognizing));
+      const micActive = recognizing || autoStarting;
+      translatorLangKo.setAttribute("aria-pressed", String(autoListening || korean));
+      translatorLangVi.setAttribute("aria-pressed", String(autoListening || !korean));
+      translatorMic.setAttribute("aria-pressed", String(micActive));
       translatorConversation.setAttribute("aria-pressed", String(conversationMode));
       translatorConversation.textContent = conversationMode ? "대화 모드 켜짐" : "대화 모드";
-      if (recognizing) {
+      if (micActive) {
         translatorMic.textContent = "듣기 중지";
       } else if (conversationMode && conversationRunning) {
         translatorMic.textContent = "대화 듣기 다시 시작";
       } else if (conversationMode) {
-        translatorMic.textContent = `대화 시작 (${translatorLanguageName(listenLang)}부터)`;
+        translatorMic.textContent = autoListening
+          ? "대화 듣기 시작"
+          : `대화 시작 (${translatorLanguageName(listenLang)}부터)`;
       } else {
         translatorMic.textContent = korean ? "한국어로 말하기 시작" : "베트남어로 말하기 시작";
       }
       translatorMic.disabled = disabled;
-      translatorLangKo.disabled = disabled;
-      translatorLangVi.disabled = disabled;
+      translatorLangKo.disabled = disabled || autoListening;
+      translatorLangVi.disabled = disabled || autoListening;
       translatorConversation.disabled = disabled;
       if (disabled) {
         translatorMic.title = "이 브라우저는 음성 인식을 지원하지 않습니다.";
         translatorConversation.title = "이 브라우저는 음성 인식을 지원하지 않습니다.";
+      } else {
+        translatorConversation.title = autoConversationSupported
+          ? "한국어와 베트남어를 함께 들으며 말하는 언어를 자동으로 알아내 번역합니다."
+          : "말이 끝날 때마다 한국어와 베트남어 듣기를 자동으로 바꿉니다.";
+      }
+      if (!disabled) {
+        const languageTitle = autoListening
+          ? "대화 모드에서는 한국어와 베트남어를 함께 자동으로 인식합니다."
+          : "";
+        translatorLangKo.title = languageTitle;
+        translatorLangVi.title = languageTitle;
       }
     }
     async function fetchJson(url, timeoutMs = 6000) {
@@ -1283,6 +1733,44 @@
     function stopRecognition(abort = false) {
       clearConversationTimer();
       conversationRunning = false;
+      if (autoStarting) {
+        startToken += 1;
+        autoStarting = false;
+        updateLanguageControls();
+        translatorStatus.textContent = abort
+          ? "마이크 준비를 취소했습니다."
+          : "듣기를 멈췄습니다. 마이크 버튼을 누르면 다시 시작합니다.";
+        return;
+      }
+      if (autoSession) {
+        const session = autoSession;
+        if (abort) {
+          closeAutoSession();
+          updateLanguageControls();
+          return;
+        }
+        clearAutoRestart(session);
+        if (session.paused || !session.round) {
+          closeAutoSession();
+          updateLanguageControls();
+          translatorStatus.textContent = conversationMode
+            ? "대화 듣기를 멈췄습니다. 마이크 버튼을 누르면 다시 시작합니다."
+            : "듣기를 멈췄습니다. 마이크 버튼을 누르면 다시 시작합니다.";
+          return;
+        }
+        session.stopping = true;
+        translatorStatus.textContent = conversationMode
+          ? "대화를 멈추고 마지막 말을 정리합니다…"
+          : "듣기를 멈추고 마지막 말을 정리합니다…";
+        const round = session.round;
+        ensureAutoSettle(session, round, AUTO_SETTLE_MS);
+        AUTO_LANGS.forEach(lang => {
+          const rec = round.recs[lang];
+          if (rec) { try { rec.stop(); } catch {} }
+        });
+        if (!round.recs.ko && !round.recs.vi) finishAutoRound(session, round);
+        return;
+      }
       if (!recognition) {
         updateLanguageControls();
         return;
@@ -1318,6 +1806,41 @@
       recognizing = false;
     }
     function startListening(resume = false) {
+      if (!SpeechRecognitionCtor) {
+        translatorStatus.textContent = translatorDefaultStatus;
+        return;
+      }
+      clearConversationTimer();
+      if (recognizing || autoStarting) {
+        stopRecognition(false);
+        return;
+      }
+      if (useAutoConversation()) {
+        if (autoSession) {
+          stopSpeaking();
+          if (!resume) {
+            translationSeq += 1;
+            clearTimeout(translateTimer);
+            noSpeechStreak = 0;
+            translatorInput.value = "";
+            setPlaceholder(translatorOutputs.ko, translatorPlaceholder);
+            setPlaceholder(translatorOutputs.vi, translatorPlaceholder);
+            committed = "";
+          }
+          autoSession.paused = false;
+          autoSession.stopping = false;
+          conversationRunning = true;
+          recognizing = true;
+          updateLanguageControls();
+          startAutoRound(resume);
+          return;
+        }
+        startAutoConversation(resume);
+        return;
+      }
+      startSingleListening(resume);
+    }
+    function startSingleListening(resume = false) {
       if (!SpeechRecognitionCtor) {
         translatorStatus.textContent = translatorDefaultStatus;
         return;
@@ -1417,7 +1940,7 @@
         recognizing = false;
         updateLanguageControls();
         if (conversationMode && conversationRunning) {
-          translatorStatus.textContent = `다음은 ${translatorLanguageName(listenLang)} 차례입니다. 잠시 뒤 자동으로 듣기를 시작합니다…`;
+          translatorStatus.textContent = conversationResumeMessage();
           conversationTimer = setTimeout(() => {
             conversationTimer = 0;
             if (conversationMode && conversationRunning && !recognizing) startListening(true);
@@ -1445,6 +1968,7 @@
       }
     }
     function chooseLanguage(lang) {
+      if (useAutoConversation()) return;
       if (listenLang === lang) return;
       listenLang = lang;
       storage.write("sap-app-translator-lang", listenLang);
@@ -1471,14 +1995,31 @@
         return;
       }
       clearConversationTimer();
-      conversationMode = on;
-      noSpeechStreak = 0;
       if (!on) {
-        stopRecognition(true);
+        conversationMode = false;
+        conversationRunning = false;
+        autoStarting = false;
+        startToken += 1;
+        closeAutoSession();
+        if (recognition) abortRecognitionForRestart();
+        recognizing = false;
         updateLanguageControls();
         translatorStatus.textContent = listenLang === "ko"
           ? "대화 모드를 껐습니다. 한국어로 듣도록 설정되어 있습니다."
           : "대화 모드를 껐습니다. 베트남어로 듣도록 설정되어 있습니다.";
+        return;
+      }
+      conversationMode = true;
+      noSpeechStreak = 0;
+      if (useAutoConversation()) {
+        if (recognizing || autoStarting || autoSession || recognition) {
+          conversationRunning = false;
+          closeAutoSession();
+          if (recognition) abortRecognitionForRestart();
+          recognizing = false;
+        }
+        updateLanguageControls();
+        startListening();
         return;
       }
       updateLanguageControls();
@@ -1489,31 +2030,40 @@
         startListening();
       }
     }
+    function cancelListeningForEdit() {
+      clearConversationTimer();
+      conversationRunning = false;
+      autoStarting = false;
+      startToken += 1;
+      closeAutoSession();
+      if (recognition) abortRecognitionForRestart();
+      recognizing = false;
+    }
     translatorLangKo.addEventListener("click", () => chooseLanguage("ko"));
     translatorLangVi.addEventListener("click", () => chooseLanguage("vi"));
     translatorConversation.addEventListener("click", () => setConversationMode(!conversationMode));
     translatorMic.addEventListener("click", () => startListening());
     translatorSpeakVi.addEventListener("click", speakVietnamese);
     translatorBack.addEventListener("click", () => {
-      if (recognizing) stopRecognition(true);
-      clearConversationTimer();
-      conversationRunning = false;
+      cancelListeningForEdit();
       conversationMode = false;
       stopSpeaking();
       updateLanguageControls();
       translatorStatus.textContent = translatorDefaultStatus;
     });
     translatorClear.addEventListener("click", () => {
-      if (recognizing) stopRecognition(true);
-      clearConversationTimer();
-      conversationRunning = false;
+      cancelListeningForEdit();
       stopSpeaking();
       committed = "";
       resetTranslator();
+      updateLanguageControls();
       translatorInput.focus();
     });
     translatorInput.addEventListener("input", () => {
-      if (recognizing) stopRecognition(true);
+      if (recognizing || autoStarting || autoSession || recognition) {
+        cancelListeningForEdit();
+        updateLanguageControls();
+      }
       stopSpeaking();
       clearTimeout(translateTimer);
       translationSeq += 1;
