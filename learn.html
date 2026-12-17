@@ -1041,6 +1041,8 @@
     const AUTO_LANG_TAGS = { ko: "ko-KR", vi: "vi-VN" };
     const AUTO_SETTLE_MS = 700;
     const AUTO_RESTART_MS = 350;
+    const AUTO_LATE_FINAL_MS = 1800;
+    const AUTO_LATE_SWITCH_MARGIN = 0.8;
     let listenLang = storage.read("sap-app-translator-lang", "ko") === "vi" ? "vi" : "ko";
     let recognition = null;
     let recognizing = false;
@@ -1202,20 +1204,31 @@
       try { tracks = stream.getTracks() || []; } catch { tracks = []; }
       tracks.forEach(track => { try { track.stop(); } catch {} });
     }
+    function stopRoundTrack(round, lang) {
+      if (!round) return;
+      const track = round.tracks[lang];
+      if (!track) return;
+      try { track.stop(); } catch {}
+      round.tracks[lang] = null;
+    }
     function stopRoundTracks(round) {
       if (!round) return;
+      AUTO_LANGS.forEach(lang => stopRoundTrack(round, lang));
+    }
+    function clearAutoReplaceTimers(round) {
+      if (!round || !round.replaceTimers) return;
       AUTO_LANGS.forEach(lang => {
-        const track = round.tracks[lang];
-        if (!track) return;
-        try { track.stop(); } catch {}
-        round.tracks[lang] = null;
+        clearTimeout(round.replaceTimers[lang]);
+        round.replaceTimers[lang] = 0;
       });
     }
     function teardownRound(round, abort = true) {
       if (!round) return;
       round.finished = true;
+      round.recent = null;
       clearTimeout(round.settleTimer);
       round.settleTimer = 0;
+      clearAutoReplaceTimers(round);
       AUTO_LANGS.forEach(lang => {
         const rec = round.recs[lang];
         round.recs[lang] = null;
@@ -1274,8 +1287,88 @@
       round.settleTimer = setTimeout(() => {
         round.settleTimer = 0;
         if (autoSession !== session || session.round !== round || round.finished) return;
-        finishAutoRound(session, round);
+        flushAutoWindow(session, round);
       }, delay);
+    }
+    function scoreAutoWindowFinals(finals) {
+      const confidencesAvailable = finals.length > 1 && finals.every(candidate => {
+        const confidence = Number(candidate.confidence);
+        return candidate.confidence !== null && Number.isFinite(confidence) && confidence > 0;
+      });
+      return finals.map(candidate => {
+        const confidence = confidencesAvailable ? candidate.confidence : null;
+        return { candidate, score: textLanguageScore(candidate.lang, candidate.text, confidence) };
+      });
+    }
+    function pickAutoWindowWinner(finals) {
+      if (!finals.length) return null;
+      let best = null;
+      scoreAutoWindowFinals(finals).forEach(item => {
+        if (!best || item.score > best.score) best = item;
+      });
+      return best ? { ...best.candidate, score: best.score } : null;
+    }
+    function takeAutoWindowFinals(round) {
+      clearTimeout(round.settleTimer);
+      round.settleTimer = 0;
+      const finals = round.finals.splice(0);
+      round.interim = { ko: "", vi: "" };
+      round.preview = { lang: "", text: "" };
+      return finals;
+    }
+    function rememberAutoWindow(round, finals, winner) {
+      const indexes = finals.map(candidate => Math.max(0, Number(candidate.index) || 0));
+      round.recent = {
+        candidates: finals.map(candidate => ({ ...candidate })),
+        winner: { lang: winner.lang, text: winner.text },
+        index: indexes.length ? Math.max(...indexes) : 0,
+        committedAt: Date.now(),
+      };
+    }
+    function commitAutoWinner(winner) {
+      noSpeechStreak = 0;
+      committed = winner.text;
+      translatorInput.value = winner.text;
+      translateNow(winner.text, winner.lang);
+    }
+    function currentRecentAutoWindow(round) {
+      const recent = round.recent;
+      if (!recent) return null;
+      if (Date.now() - recent.committedAt > AUTO_LATE_FINAL_MS) {
+        round.recent = null;
+        return null;
+      }
+      return recent;
+    }
+    function mergeLateAutoFinal(round, lang, candidate, eventIndex) {
+      const recent = currentRecentAutoWindow(round);
+      if (!recent) return false;
+      if (eventIndex > recent.index || recent.candidates.some(item => item.lang === lang)) {
+        round.recent = null;
+        return false;
+      }
+      recent.candidates.push(candidate);
+      recent.index = Math.max(recent.index, eventIndex);
+      const scored = scoreAutoWindowFinals(recent.candidates);
+      let best = scored[0];
+      scored.forEach(item => { if (item.score > best.score) best = item; });
+      const previous = scored.find(item => item.candidate.lang === recent.winner.lang && item.candidate.text === recent.winner.text);
+      const changed = best.candidate.lang !== recent.winner.lang || best.candidate.text !== recent.winner.text;
+      const margin = previous ? best.score - previous.score : Infinity;
+      if (!changed) return true;
+      if (best.candidate !== candidate || margin < AUTO_LATE_SWITCH_MARGIN) return true;
+      recent.winner = { lang: best.candidate.lang, text: best.candidate.text };
+      commitAutoWinner({ ...best.candidate, score: best.score });
+      return true;
+    }
+    function flushAutoWindow(session, round) {
+      if (autoSession !== session || session.round !== round || !round || round.finished) return null;
+      const finals = takeAutoWindowFinals(round);
+      const winner = pickAutoWindowWinner(finals);
+      if (!winner) return null;
+      rememberAutoWindow(round, finals, winner);
+      commitAutoWinner(winner);
+      return winner;
     }
     function scheduleAutoRestart(session, delay) {
       if (!session || session.closed) return;
@@ -1304,7 +1397,8 @@
         }
       });
       if (!bestLang) return;
-      translatorStatus.textContent = `${conversationListeningMessage()} 듣는 중…`;
+      const listeningMessage = conversationListeningMessage();
+      if (translatorStatus.textContent !== listeningMessage) translatorStatus.textContent = listeningMessage;
       if (round.preview.lang === bestLang && round.preview.text === bestText) return;
       const previous = round.preview;
       round.preview = { lang: bestLang, text: bestText };
@@ -1321,6 +1415,7 @@
       if (autoSession !== session || session.round !== round || round.finished) return;
       let finalText = "";
       let finalConfidence = null;
+      let finalIndex = typeof event?.resultIndex === "number" ? event.resultIndex : 0;
       let interimText = "";
       const results = event && event.results ? event.results : [];
       const startIndex = typeof event?.resultIndex === "number" ? event.resultIndex : 0;
@@ -1330,6 +1425,7 @@
         const text = String((alt && alt.transcript) || "").trim();
         if (!text) continue;
         if (result.isFinal) {
+          if (!finalText) finalIndex = index;
           finalText = finalText ? `${finalText} ${text}` : text;
           const confidence = Number(alt.confidence);
           if (Number.isFinite(confidence)) {
@@ -1341,12 +1437,19 @@
       }
       if (finalText) {
         round.interim[lang] = "";
-        round.finals.push({ lang, text: finalText.slice(0, 500), confidence: finalConfidence });
+        const candidate = { lang, text: finalText.slice(0, 500), confidence: finalConfidence, index: finalIndex };
+        if (mergeLateAutoFinal(round, lang, candidate, finalIndex)) return;
+        round.finals.push(candidate);
         noSpeechStreak = 0;
         ensureAutoSettle(session, round, AUTO_SETTLE_MS);
         return;
       }
       if (interimText) {
+        const recent = currentRecentAutoWindow(round);
+        if (recent) {
+          if (lang !== recent.winner.lang && startIndex <= recent.index) return;
+          round.recent = null;
+        }
         round.interim[lang] = interimText.slice(0, 500);
         renderAutoInterim(round);
       }
@@ -1366,44 +1469,91 @@
     }
     function handleAutoEnd(session, round, lang) {
       if (autoSession !== session || session.round !== round || round.finished) return;
-      round.ended[lang] = true;
+      const rec = round.recs[lang];
+      if (rec) {
+        rec.onstart = null;
+        rec.onresult = null;
+        rec.onerror = null;
+        rec.onend = null;
+      }
       round.recs[lang] = null;
+      round.started[lang] = false;
+      round.ended[lang] = true;
+      round.recent = null;
+      stopRoundTrack(round, lang);
       if (round.ended.ko && round.ended.vi) {
         finishAutoRound(session, round);
         return;
       }
-      ensureAutoSettle(session, round, round.finals.length ? AUTO_SETTLE_MS : 1500);
+      if (session.stopping || session.paused || session.closed || !conversationMode || !conversationRunning) return;
+      scheduleAutoLanguageRestart(session, round, lang);
+    }
+    function createAutoRecognizer(session, round, lang) {
+      const rec = new SpeechRecognitionCtor();
+      const track = session.baseTrack.clone();
+      round.tracks[lang] = track;
+      round.recs[lang] = rec;
+      round.started[lang] = false;
+      round.ended[lang] = false;
+      rec.lang = AUTO_LANG_TAGS[lang];
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.maxAlternatives = 1;
+      rec.onstart = () => {
+        if (autoSession !== session || session.round !== round || round.finished || round.recs[lang] !== rec) return;
+        round.started[lang] = true;
+        if (round.started.ko && round.started.vi) {
+          const message = conversationListeningMessage();
+          if (translatorStatus.textContent !== message) translatorStatus.textContent = message;
+        }
+      };
+      rec.onresult = event => handleAutoResult(session, round, lang, event);
+      rec.onerror = event => handleAutoError(session, round, lang, event);
+      rec.onend = () => {
+        if (autoSession !== session || session.round !== round || round.finished) return;
+        if (round.recs[lang] === rec) handleAutoEnd(session, round, lang);
+      };
+      return rec;
+    }
+    function scheduleAutoLanguageRestart(session, round, lang, delay = 300) {
+      if (!session || session.closed || !round || round.finished) return;
+      clearTimeout(round.replaceTimers[lang]);
+      round.replaceTimers[lang] = setTimeout(() => {
+        round.replaceTimers[lang] = 0;
+        if (autoSession !== session || session.round !== round || round.finished || session.closed || session.paused || session.stopping) return;
+        if (!conversationMode || !conversationRunning || round.recs[lang]) return;
+        let rec;
+        try {
+          rec = createAutoRecognizer(session, round, lang);
+        } catch {
+          failAutoSession(session, "음성 인식을 다시 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+          return;
+        }
+        try {
+          rec.start(round.tracks[lang]);
+        } catch {
+          failAutoSession(session, "음성 인식을 다시 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
+        }
+      }, delay);
     }
     function finishAutoRound(session, round) {
       if (!round || round.finished) return;
-      round.finished = true;
-      clearTimeout(round.settleTimer);
-      round.settleTimer = 0;
-      const finals = round.finals.slice();
-      teardownRound(round);
-      if (session.round === round) session.round = null;
-      let winner = null;
-      const confidencesAvailable = finals.length > 1 && finals.every(candidate => {
-        const confidence = Number(candidate.confidence);
-        return candidate.confidence !== null && Number.isFinite(confidence) && confidence > 0;
-      });
-      finals.forEach(candidate => {
-        const confidence = confidencesAvailable ? candidate.confidence : null;
-        const score = textLanguageScore(candidate.lang, candidate.text, confidence);
-        if (!winner || score > winner.score) winner = { ...candidate, score };
-      });
+      const finals = takeAutoWindowFinals(round);
+      const winner = pickAutoWindowWinner(finals);
       const shouldContinue = autoSession === session
         && conversationMode
         && conversationRunning
         && !session.stopping
         && !session.paused
         && !session.closed;
+      teardownRound(round);
+      if (session.round === round) session.round = null;
       if (winner) {
         noSpeechStreak = 0;
         committed = winner.text;
         translatorInput.value = winner.text;
         if (!shouldContinue) {
-          closeAutoSession();
+          if (autoSession === session) closeAutoSession();
           updateLanguageControls();
         }
         translateNow(winner.text, winner.lang);
@@ -1414,16 +1564,15 @@
         noSpeechStreak += 1;
         if (noSpeechStreak >= 3) {
           conversationRunning = false;
-          closeAutoSession();
+          if (autoSession === session) closeAutoSession();
           updateLanguageControls();
           translatorStatus.textContent = "소리가 들리지 않아 자동 듣기를 멈췄습니다. 마이크 버튼을 눌러 다시 시작해 주세요.";
         } else {
-          translatorStatus.textContent = "소리가 들리지 않았습니다. 잠시 뒤 다시 듣겠습니다…";
           scheduleAutoRestart(session, 600);
         }
         return;
       }
-      closeAutoSession();
+      if (autoSession === session) closeAutoSession();
       updateLanguageControls();
       translatorStatus.textContent = committed
         ? "듣기를 마쳤습니다. 계속 들으려면 마이크 버튼을 누르세요."
@@ -1451,29 +1600,14 @@
         interim: { ko: "", vi: "" },
         preview: { lang: "", text: "" },
         settleTimer: 0,
+        replaceTimers: { ko: 0, vi: 0 },
+        recent: null,
         finished: false,
       };
       let setupFailed = false;
       AUTO_LANGS.forEach(lang => {
         try {
-          const track = session.baseTrack.clone();
-          const rec = new SpeechRecognitionCtor();
-          round.tracks[lang] = track;
-          round.recs[lang] = rec;
-          rec.lang = AUTO_LANG_TAGS[lang];
-          rec.interimResults = true;
-          rec.continuous = false;
-          rec.maxAlternatives = 1;
-          rec.onstart = () => {
-            if (autoSession !== session || session.round !== round || round.finished) return;
-            round.started[lang] = true;
-            if (round.started.ko && round.started.vi) {
-              translatorStatus.textContent = conversationListeningMessage();
-            }
-          };
-          rec.onresult = event => handleAutoResult(session, round, lang, event);
-          rec.onerror = event => handleAutoError(session, round, lang, event);
-          rec.onend = () => handleAutoEnd(session, round, lang);
+          createAutoRecognizer(session, round, lang);
         } catch {
           setupFailed = true;
         }
@@ -1486,11 +1620,17 @@
       session.round = round;
       recognizing = true;
       updateLanguageControls();
-      translatorStatus.textContent = `${conversationListeningMessage()} 마이크를 준비하는 중입니다…`;
+      if (!resume) {
+        translatorStatus.textContent = `${conversationListeningMessage()} 마이크를 준비하는 중입니다…`;
+      } else if (translatorStatus.textContent !== conversationListeningMessage()) {
+        translatorStatus.textContent = conversationListeningMessage();
+      }
       AUTO_LANGS.forEach(lang => {
         if (round.finished) return;
+        const rec = round.recs[lang];
+        if (!rec) return;
         try {
-          round.recs[lang].start(round.tracks[lang]);
+          rec.start(round.tracks[lang]);
         } catch {
           failAutoSession(session, "음성 인식을 시작하지 못했습니다. 잠시 뒤 다시 시도해 주세요.");
         }
@@ -1693,7 +1833,7 @@
       const autoListening = useAutoConversation();
       const korean = listenLang === "ko";
       const disabled = !SpeechRecognitionCtor;
-      const micActive = recognizing || autoStarting;
+      const micActive = recognizing || autoStarting || (conversationMode && conversationRunning && Boolean(conversationTimer));
       translatorLangKo.setAttribute("aria-pressed", String(autoListening || korean));
       translatorLangVi.setAttribute("aria-pressed", String(autoListening || !korean));
       translatorMic.setAttribute("aria-pressed", String(micActive));
@@ -1864,6 +2004,9 @@
       }
       if (!recognition) {
         updateLanguageControls();
+        if (conversationMode) {
+          translatorStatus.textContent = "대화 듣기를 멈췄습니다. 마이크 버튼을 누르면 다시 시작합니다.";
+        }
         return;
       }
       const current = recognition;
@@ -1901,8 +2044,9 @@
         translatorStatus.textContent = translatorDefaultStatus;
         return;
       }
+      const restartPending = conversationMode && conversationRunning && Boolean(conversationTimer);
       clearConversationTimer();
-      if (recognizing || autoStarting) {
+      if (recognizing || autoStarting || restartPending) {
         stopRecognition(false);
         return;
       }
@@ -1962,6 +2106,10 @@
         listenLang = turnLang === "ko" ? "vi" : "ko";
         storage.write("sap-app-translator-lang", listenLang);
         updateLanguageControls();
+        if (conversationMode) {
+          const message = conversationListeningMessage();
+          if (translatorStatus.textContent !== message) translatorStatus.textContent = message;
+        }
       };
       const current = new SpeechRecognitionCtor();
       recognition = current;
@@ -1969,7 +2117,7 @@
       if (conversationMode) conversationRunning = true;
       current.lang = turnLang === "ko" ? "ko-KR" : "vi-VN";
       current.interimResults = true;
-      current.continuous = !conversationMode;
+      current.continuous = true;
       current.maxAlternatives = 1;
       let errorMessage = "";
       current.onstart = () => {
@@ -2008,9 +2156,8 @@
           const shown = [committed, interim.trim()].filter(Boolean).join(" ").slice(0, 500);
           translatorInput.value = shown;
           setOutputText(translatorOutputs[turnLang], shown, "is-interim");
-          translatorStatus.textContent = conversationMode
-            ? `${conversationListeningMessage()} 듣는 중…`
-            : "듣는 중입니다…";
+          const listeningMessage = conversationMode ? conversationListeningMessage() : "듣는 중입니다…";
+          if (translatorStatus.textContent !== listeningMessage) translatorStatus.textContent = listeningMessage;
         }
       };
       current.onerror = event => {
@@ -2043,18 +2190,18 @@
         if (recognition !== current) return;
         recognition = null;
         recognizing = false;
-        updateLanguageControls();
         if (conversationMode && conversationRunning) {
-          if (!silentRetry) {
-            const message = errorMessage || conversationResumeMessage();
-            if (translatorStatus.textContent !== message) translatorStatus.textContent = message;
+          if (!silentRetry && errorMessage && translatorStatus.textContent !== errorMessage) {
+            translatorStatus.textContent = errorMessage;
           }
           conversationTimer = setTimeout(() => {
             conversationTimer = 0;
             if (conversationMode && conversationRunning && !recognizing) startListening(true);
           }, errorMessage ? 900 : silentRetry ? 700 : 450);
+          updateLanguageControls();
           return;
         }
+        updateLanguageControls();
         if (!errorMessage) {
           translatorStatus.textContent = committed
             ? "듣기를 마쳤습니다. 계속 말하려면 마이크 버튼을 다시 누르세요."
@@ -2062,9 +2209,13 @@
         }
       };
       updateLanguageControls();
-      translatorStatus.textContent = conversationMode
-        ? `${conversationListeningMessage()} 마이크를 준비하는 중입니다…`
-        : "마이크를 준비하는 중입니다…";
+      if (!resume) {
+        translatorStatus.textContent = conversationMode
+          ? `${conversationListeningMessage()} 마이크를 준비하는 중입니다…`
+          : "마이크를 준비하는 중입니다…";
+      } else if (conversationMode && conversationRunning && translatorStatus.textContent !== conversationListeningMessage()) {
+        translatorStatus.textContent = conversationListeningMessage();
+      }
       try {
         current.start();
       } catch {
@@ -2072,13 +2223,13 @@
         recognizing = false;
         if (conversationMode && conversationRunning && singleStartFailures < 2) {
           singleStartFailures += 1;
-          updateLanguageControls();
           translatorStatus.textContent = "음성 인식을 다시 시작하는 중입니다…";
           clearConversationTimer();
           conversationTimer = setTimeout(() => {
             conversationTimer = 0;
             if (conversationMode && conversationRunning && !recognizing) startListening(true);
           }, 600);
+          updateLanguageControls();
           return;
         }
         singleStartFailures = 0;
