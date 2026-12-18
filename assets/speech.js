@@ -157,15 +157,27 @@
     error: (name) => `${name} 음성을 재생하지 못했습니다. 잠시 뒤 다시 시도해 주세요.`
   };
 
+  function partOf(notice, selector, fallbackId) {
+    if (notice && typeof notice.querySelector === "function") {
+      const found = notice.querySelector(selector);
+      if (found) return found;
+    }
+    return typeof document !== "undefined" ? document.getElementById(fallbackId) : null;
+  }
+
   function showNotice(id, language, reason) {
     if (typeof document === "undefined") return;
     const notice = document.getElementById(id || "tts-notice");
     if (!notice) return;
     noticeLang = language;
-    const detail = document.getElementById("tts-notice-detail");
+    try {
+      if (notice.dataset) notice.dataset.ttsLang = language;
+      else notice.ttsLanguage = language;
+    } catch {}
+    const detail = partOf(notice, "[data-tts-detail]", "tts-notice-detail");
     const build = NOTICE_TEXT[reason] || NOTICE_TEXT.error;
     if (detail) detail.textContent = build(languageName(language));
-    const status = document.getElementById("tts-notice-status");
+    const status = partOf(notice, "[data-tts-status]", "tts-notice-status");
     if (status) status.textContent = "";
     notice.hidden = false;
     try {
@@ -282,8 +294,16 @@
       if (retry) {
         refresh();
         const notice = retry.closest("[data-tts-notice]");
-        const status = document.getElementById("tts-notice-status");
-        if (pickVoice(voices, noticeLang)) {
+        const status = partOf(notice, "[data-tts-status]", "tts-notice-status");
+        let language = noticeLang;
+        if (notice) {
+          try {
+            language = (notice.dataset && notice.dataset.ttsLang) || notice.ttsLanguage || noticeLang;
+          } catch {
+            language = noticeLang;
+          }
+        }
+        if (pickVoice(voices, language)) {
           if (notice) notice.hidden = true;
           if (lastRequest) speak(lastRequest.text, lastRequest.options);
           else if (status) status.textContent = "음성을 찾았습니다. 듣기 버튼을 다시 눌러 주세요.";

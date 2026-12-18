@@ -6,21 +6,24 @@ import assert from "node:assert/strict";
 // speech.js는 브라우저 전용 코드라, 음성 선택·실패 처리만 가짜 음성 목록으로 검사합니다.
 const source = readFileSync(new URL("../assets/speech.js", import.meta.url), "utf8");
 
-function load(voices, { onSpeak = () => {}, behavior = "ok", missions = null } = {}) {
-  const notice = { hidden: true, scrollIntoView() {} };
+function load(voices, { onSpeak = () => {}, behavior = "ok", missions = null, extraElements = {}, onDocumentEvent = null } = {}) {
+  const notice = { hidden: true, dataset: {}, scrollIntoView() {} };
   const detail = { textContent: "" };
   const status = { textContent: "" };
   const elements = {
     "tts-notice": notice,
     "tts-notice-detail": detail,
-    "tts-notice-status": status
+    "tts-notice-status": status,
+    ...extraElements
   };
   const sandbox = {
     setTimeout: (fn, ms) => setTimeout(fn, Math.min(ms, 5)),
     clearTimeout: (id) => clearTimeout(id),
     document: {
       hidden: false,
-      addEventListener() {},
+      addEventListener(type, callback) {
+        if (onDocumentEvent) onDocumentEvent(type, callback);
+      },
       getElementById: (id) => elements[id] || null
     },
     SpeechSynthesisUtterance: function SpeechSynthesisUtterance() {}
@@ -87,6 +90,82 @@ test("음성이 없을 때 speak는 no-voice를 돌려주고 설치 안내를 �
   assert.equal(spoken, 0);
   assert.equal(notice.hidden, false);
   assert.match(detail.textContent, /찾지 못했습니다/);
+});
+
+test("번역기별 안내 영역은 자기 안의 상세·상태 문구만 바꿉니다", async () => {
+  const scopedDetail = { textContent: "" };
+  const scopedStatus = { textContent: "이전 상태" };
+  const scopedNotice = {
+    hidden: true,
+    dataset: {},
+    scrollIntoView() {},
+    querySelector(selector) {
+      if (selector === "[data-tts-detail]") return scopedDetail;
+      if (selector === "[data-tts-status]") return scopedStatus;
+      return null;
+    }
+  };
+  const { speech, notice, detail, status } = load([korean], {
+    extraElements: { "translator-en-tts-notice": scopedNotice }
+  });
+  detail.textContent = "기존 베트남어 안내";
+  status.textContent = "기존 상태";
+
+  assert.equal(await speech.speak("Hello", { lang: "en-US", notice: "translator-en-tts-notice" }), "no-voice");
+  assert.equal(scopedNotice.hidden, false);
+  assert.equal(scopedNotice.dataset.ttsLang, "en-US");
+  assert.match(scopedDetail.textContent, /영어 음성을 이 브라우저에서 찾지 못했습니다/);
+  assert.equal(scopedStatus.textContent, "");
+  assert.equal(notice.hidden, true);
+  assert.equal(detail.textContent, "기존 베트남어 안내");
+  assert.equal(status.textContent, "기존 상태");
+});
+
+test("다시 확인 버튼은 눌린 안내 영역의 언어로 음성을 찾습니다", async () => {
+  const voices = [korean];
+  let clickHandler = null;
+  const scopedStatus = { textContent: "" };
+  const scopedNotice = {
+    hidden: true,
+    dataset: {},
+    scrollIntoView() {},
+    querySelector(selector) {
+      return selector === "[data-tts-status]" ? scopedStatus : null;
+    }
+  };
+  const retryTarget = (notice) => {
+    const retry = {
+      closest(selector) {
+        return selector === "[data-tts-notice]" ? notice : null;
+      }
+    };
+    return {
+      closest(selector) {
+        return selector === "[data-tts-retry]" ? retry : null;
+      }
+    };
+  };
+  const { speech, notice, status } = load(voices, {
+    extraElements: { "translator-en-tts-notice": scopedNotice },
+    onDocumentEvent(type, callback) {
+      if (type === "click") clickHandler = callback;
+    }
+  });
+  await speech.speak("Xin chào", { lang: "vi-VN" });
+  assert.equal(notice.hidden, false);
+  await speech.speak("Hello", { lang: "en-US", notice: "translator-en-tts-notice" });
+  assert.equal(scopedNotice.dataset.ttsLang, "en-US");
+
+  // 영어 음성만 추가된 상태에서 베트남어 안내의 다시 확인을 누르면
+  // 마지막 안내 언어(영어)가 아니라 그 안내의 언어(베트남어)로 판단해야 합니다.
+  voices.push({ name: "Google US English", lang: "en-US", localService: false });
+  speech.refresh();
+  clickHandler({ target: retryTarget(notice) });
+  assert.equal(notice.hidden, false);
+  assert.match(status.textContent, /아직 음성 목록에 없습니다/);
+
+  clickHandler({ target: retryTarget(scopedNotice) });
+  assert.equal(scopedNotice.hidden, true);
 });
 
 test("음성이 있을 때 speak는 그 음성으로 재생합니다", async () => {
