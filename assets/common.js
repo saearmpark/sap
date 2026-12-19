@@ -50,6 +50,11 @@
   ];
 
   const ACCOUNT_PAGES = ["admin.html"];
+  const NAV_HIDDEN_KEY = "sap-nav-hidden-v1";
+  const NAV_SYNC_KEY = "sap-nav-settings-synced-at";
+  const NAV_SYNC_INTERVAL = 5 * 60 * 1000;
+  let hiddenNavKeys = readHiddenNav();
+  let navSettingsRequest = null;
   const NOTIFICATION_CACHE_KEY = "sap-notifications-cache";
   const NOTIFICATION_SEEN_KEY = "sap-notifications-seen-v1";
   const NOTIFICATION_SYNC_KEY = "sap-notifications-synced-at";
@@ -59,6 +64,66 @@
   function currentFile() {
     const name = location.pathname.split("/").pop();
     return (name || "index.html").toLowerCase();
+  }
+
+  function navKey(entry) {
+    return String(entry && entry.href || "").replace(/\.html$/i, "").toLowerCase();
+  }
+
+  function navItems() {
+    return NAV.flatMap(entry => entry.href
+      ? [{ key: navKey(entry), label: entry.label, group: "기본" }]
+      : entry.items.map(item => ({ key: navKey(item), label: item.label, group: entry.label })));
+  }
+
+  function isNavKey(value) {
+    return typeof value === "string" && /^[a-z0-9-]{1,40}$/.test(value);
+  }
+
+  function readHiddenNav() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(NAV_HIDDEN_KEY) || "[]");
+      return new Set(Array.isArray(raw) ? raw.filter(isNavKey) : []);
+    } catch {
+      return new Set();
+    }
+  }
+
+  function writeHiddenNav(keys) {
+    try { localStorage.setItem(NAV_HIDDEN_KEY, JSON.stringify([...keys])); } catch {}
+  }
+
+  function applyHiddenNav(keys) {
+    const next = new Set((Array.isArray(keys) ? keys : []).filter(isNavKey));
+    const changed = next.size !== hiddenNavKeys.size
+      || [...next].some(key => !hiddenNavKeys.has(key));
+    hiddenNavKeys = next;
+    writeHiddenNav(next);
+    try { localStorage.setItem(NAV_SYNC_KEY, String(Date.now())); } catch {}
+    if (changed) renderSidebar();
+    return [...next];
+  }
+
+  async function refreshNavSettings({ force = false } = {}) {
+    if (navSettingsRequest) return navSettingsRequest;
+    if (!force) {
+      let syncedAt = 0;
+      try { syncedAt = Number(localStorage.getItem(NAV_SYNC_KEY) || 0); } catch {}
+      if (Date.now() - syncedAt < NAV_SYNC_INTERVAL) return null;
+    }
+    navSettingsRequest = (async () => {
+      try {
+        const response = await fetchWithTimeout(`${API_ROOT}/site/nav`, { cache: "no-store" }, 12000);
+        if (!response.ok) return null;
+        const data = await response.json();
+        return applyHiddenNav(Array.isArray(data.hidden) ? data.hidden : []);
+      } catch {
+        return null;
+      } finally {
+        navSettingsRequest = null;
+      }
+    })();
+    return navSettingsRequest;
   }
 
   function navSearch() {
@@ -137,9 +202,12 @@
     fragment.appendChild(themeToggle());
     for (const entry of NAV) {
       if (entry.href) {
+        if (hiddenNavKeys.has(navKey(entry))) continue;
         fragment.appendChild(navLink(entry, file));
         continue;
       }
+      const visibleItems = entry.items.filter(item => !hiddenNavKeys.has(navKey(item)));
+      if (!visibleItems.length) continue;
       const details = document.createElement("details");
       details.className = "nav-menu";
       const summary = document.createElement("summary");
@@ -147,7 +215,7 @@
       const submenu = document.createElement("div");
       submenu.className = "nav-submenu";
       let hasActive = false;
-      for (const item of entry.items) {
+      for (const item of visibleItems) {
         const link = navLink(item, file);
         if (link.classList.contains("active")) hasActive = true;
         submenu.appendChild(link);
@@ -158,6 +226,8 @@
     }
     fragment.appendChild(navSearch());
     nav.replaceChildren(fragment);
+    window.SAPAuth?.updateAuthLink?.();
+    window.SAPTheme?.refresh?.();
   }
 
   function escapeHtml(value) {
@@ -481,6 +551,13 @@
   }
 
   window.addEventListener("storage", event => {
+    if (event.key === NAV_HIDDEN_KEY) {
+      const next = readHiddenNav();
+      const changed = next.size !== hiddenNavKeys.size
+        || [...next].some(key => !hiddenNavKeys.has(key));
+      hiddenNavKeys = next;
+      if (changed) renderSidebar();
+    }
     if (event.key === NOTIFICATION_CACHE_KEY || event.key === NOTIFICATION_SEEN_KEY) {
       updateNotificationBadge();
     }
@@ -493,12 +570,13 @@
   });
 
   window.SAPCommon = {
-    API_ROOT, addDays, addMonths, buildNotificationItems, clearNotificationState, escapeHtml,
-    expandOccurrences, fetchWithTimeout, localDate, markNotificationSynced, notificationUnreadCount, readCache,
-    refreshNotificationCache, relTime, renderSidebar, sortNotificationItems, updateNotificationBadge,
-    withTimeout, writeCache
+    API_ROOT, addDays, addMonths, applyHiddenNav, buildNotificationItems, clearNotificationState, escapeHtml,
+    expandOccurrences, fetchWithTimeout, hiddenNavKeys: () => [...hiddenNavKeys], localDate, markNotificationSynced,
+    navItems, notificationUnreadCount, readCache, refreshNavSettings, refreshNotificationCache, relTime, renderSidebar,
+    sortNotificationItems, updateNotificationBadge, withTimeout, writeCache
   };
   ensureSkipLink();
   renderSidebar();
+  refreshNavSettings().catch(() => {});
   updateNotificationBadge();
 })();

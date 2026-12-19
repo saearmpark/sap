@@ -1,0 +1,75 @@
+package com.codestudio.board;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+@Service
+public class SiteSettingsService {
+    static final long SETTINGS_ID = 1L;
+
+    // assets/common.js의 NAV 항목과 같은 키를 사용합니다. 메뉴가 추가되면 이 목록도 함께 갱신하세요.
+    private static final Set<String> ALLOWED_NAV_KEYS = Set.of(
+            "index", "news", "stocks", "manual", "english", "vietnamese",
+            "learn", "game", "reading", "board", "chat", "files", "apps",
+            "calendar", "notifications", "profile", "login");
+
+    private final SiteSettingRepository settings;
+
+    public SiteSettingsService(SiteSettingRepository settings) {
+        this.settings = settings;
+    }
+
+    public List<String> hiddenNavKeys() {
+        return settings.findById(SETTINGS_ID)
+                .map(SiteSetting::getHiddenNavKeys)
+                .map(SiteSettingsService::parseStoredKeys)
+                .orElseGet(List::of);
+    }
+
+    @Transactional
+    public List<String> updateHiddenNavKeys(List<String> keys) {
+        List<String> normalized = normalizeKeys(keys);
+        SiteSetting setting = settings.findById(SETTINGS_ID)
+                .orElseGet(() -> new SiteSetting(SETTINGS_ID, ""));
+        setting.setHiddenNavKeys(String.join(",", normalized));
+        settings.save(setting);
+        return normalized;
+    }
+
+    static List<String> normalizeKeys(List<String> keys) {
+        if (keys == null) return List.of();
+        LinkedHashSet<String> normalized = new LinkedHashSet<>();
+        for (String key : keys) {
+            String value = key == null ? "" : key.trim().toLowerCase(Locale.ROOT);
+            if (value.isEmpty()) continue;
+            if (!ALLOWED_NAV_KEYS.contains(value)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "알 수 없는 메뉴 항목입니다: " + value);
+            }
+            normalized.add(value);
+        }
+        List<String> result = new ArrayList<>(normalized);
+        result.sort(String::compareTo);
+        return List.copyOf(result);
+    }
+
+    private static List<String> parseStoredKeys(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        List<String> result = new ArrayList<>();
+        for (String part : value.split(",")) {
+            String key = part.trim().toLowerCase(Locale.ROOT);
+            if (ALLOWED_NAV_KEYS.contains(key) && !result.contains(key)) {
+                result.add(key);
+            }
+        }
+        result.sort(String::compareTo);
+        return List.copyOf(result);
+    }
+}

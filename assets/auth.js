@@ -157,13 +157,13 @@
       adminLink = document.createElement("a");
       adminLink.href = "admin.html";
       adminLink.dataset.adminLink = "";
-      adminLink.textContent = "회원가입 승인";
+      adminLink.textContent = "관리자";
       accountMenu.appendChild(adminLink);
     } else if (adminLink) {
       adminLink.hidden = !user?.isAdmin;
     }
   }
 
-  window.SAPAuth = { API_ROOT, apiFetch, clearSession, getToken, getUser, loginUrl, requireSession, saveSession, warmup };
+  window.SAPAuth = { API_ROOT, apiFetch, clearSession, getToken, getUser, loginUrl, requireSession, saveSession, updateAuthLink, warmup };
   updateAuthLink();
 })();
