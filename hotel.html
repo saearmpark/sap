@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="신라모노그램 하노이 웨스트레이크의 호텔 소개, 다이닝·웰니스 운영 시간, 체크인·체크아웃과 이용 안내, 인룸 다이닝, 하노이 여행 가이드, 호텔 규정과 안전 정보를 정리했습니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/hotel.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 신라모노그램 하노이 웨스트레이크">
+<meta property="og:description" content="신라모노그램 하노이 웨스트레이크의 호텔 소개, 다이닝·웰니스 운영 시간, 체크인·체크아웃과 이용 안내, 인룸 다이닝, 하노이 여행 가이드, 호텔 규정과 안전 정보를 정리했습니다.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/hotel.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>사피엔스 — 신라모노그램 하노이 웨스트레이크</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-74">
+<style>
+  .hotel-lead { max-width: 760px; color: var(--ink-soft); font-size: 15px; line-height: 1.8; }
+  .hotel-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 22px 0 18px; }
+  .hotel-fact { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .hotel-fact span { display: block; margin-bottom: 4px; color: var(--ink-soft); font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+  .hotel-fact strong { display: block; font-size: 14px; line-height: 1.5; }
+  .hotel-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; }
+  .hotel-toc a { display: inline-flex; align-items: center; min-height: 34px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 13px; text-decoration: none; }
+  .hotel-toc a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .hotel-section { margin-top: 30px; scroll-margin-top: 18px; }
+  .hotel-section > h2 { margin: 0 0 12px; font-size: 21px; letter-spacing: -.01em; }
+  .hotel-section > p { color: var(--ink-soft); font-size: 14.5px; line-height: 1.8; }
+  .hotel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hotel-card { padding: 18px 20px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .hotel-card h3 { margin: 0 0 6px; font-size: 16px; }
+  .hotel-card p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
+  .hotel-card ul { margin: 8px 0 0; padding-left: 18px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.75; }
+  .hotel-meta { display: inline-block; margin: 0 0 8px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 11px; }
+  .hotel-hours { margin: 10px 0 0; padding: 0; list-style: none; color: var(--ink-soft); font-size: 13.5px; line-height: 1.75; }
+  .hotel-hours li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px dashed var(--border); }
+  .hotel-hours li:first-child { border-top: 0; }
+  .hotel-hours strong { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .hotel-table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .hotel-table { min-width: 560px; }
+  .hotel-table th, .hotel-table td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .hotel-table tr:last-child td { border-bottom: 0; }
+  .hotel-table th { color: var(--ink); font-size: 13px; background: var(--bg); }
+  .hotel-table td { color: var(--ink-soft); font-size: 13.5px; line-height: 1.6; }
+  .hotel-table td:first-child { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .hotel-note { margin: 14px 0 0; padding: 13px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--accent-soft); color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; }
+  .hotel-details { margin-top: 12px; padding: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .hotel-details summary { padding: 14px 18px; cursor: pointer; font-size: 14.5px; font-weight: 600; }
+  .hotel-details[open] summary { border-bottom: 1px solid var(--border); }
+  .hotel-details .hotel-details-body { padding: 14px 18px 18px; }
+  .hotel-details .hotel-details-body p, .hotel-details .hotel-details-body li { color: var(--ink-soft); font-size: 13.5px; line-height: 1.75; }
+  .hotel-details .hotel-details-body ul { margin: 6px 0 0; padding-left: 18px; }
+  .hotel-source { margin: 34px 0 0; padding-top: 16px; border-top: 1px solid var(--border); color: var(--ink-soft); font-size: 12.5px; line-height: 1.7; }
+  .hotel-source a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  @media (max-width: 900px) {
+    .hotel-facts { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 640px) {
+    .hotel-facts, .hotel-grid { grid-template-columns: 1fr; }
+    .hotel-card { padding: 16px; }
+    .hotel-hours li { flex-direction: column; gap: 0; }
+    .hotel-hours strong { white-space: normal; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="nav-group" data-nav></nav>
+  </aside>
+  <main class="main">
+    <div class="eyebrow">HOTEL GUIDE</div>
+    <h1>신라모노그램 하노이 웨스트레이크</h1>
+    <p class="hotel-lead">고요한 서호의 풍경과 하노이만의 정취가 어우러지는 라이프스타일 호텔입니다. 다이닝, 웰니스, 객실 이용 안내와 하노이 여행 정보를 한 페이지에 정리했습니다.</p>
+
+    <div class="hotel-facts" aria-label="호텔 기본 정보">
+      <div class="hotel-fact"><span>LOCATION</span><strong>하노이 서호 서쪽 · 스타레이크 신도시</strong></div>
+      <div class="hotel-fact"><span>CHECK-IN</span><strong>15:00 이후</strong></div>
+      <div class="hotel-fact"><span>CHECK-OUT</span><strong>12:00까지</strong></div>
+      <div class="hotel-fact"><span>RESERVATIONS</span><strong>reservations@hanoi.shillamonogram.com</strong></div>
+    </div>
+
+    <nav class="hotel-toc" aria-label="호텔 정보 바로가기">
+      <a href="#about">호텔 소개</a>
+      <a href="#dining">다이닝</a>
+      <a href="#wellness">웰니스</a>
+      <a href="#services">이용 안내</a>
+      <a href="#inroom">인룸 다이닝</a>
+      <a href="#travel">하노이 여행</a>
+      <a href="#rules">규정·안전</a>
+    </nav>
+
+    <section id="about" class="hotel-section">
+      <h2>호텔 소개</h2>
+      <p>신라모노그램 하노이 웨스트레이크는 하노이의 고유한 감성을 현대적인 감각으로 풀어낸 라이프스타일 호텔입니다. 도시의 활기와 여유로운 휴식, 다채로운 경험이 조화롭게 이어져 머무는 모든 순간을 특별한 여정으로 완성합니다.</p>
+      <div class="hotel-grid" style="margin-top:12px">
+        <div class="hotel-card">
+          <h3>서호를 품은 복합 라이프스타일 공간</h3>
+          <p>서호 서쪽 스타레이크 신도시에 위치하며, 비즈니스·레저·장기 투숙·행사를 아우르는 복합 공간으로 설계되었습니다. 객실과 다이닝, 웰니스 시설, 행사 공간이 한 건물에 모여 있습니다.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>신라호텔앤리조트의 프리미엄 브랜드</h3>
+          <p>신라모노그램은 한국적 환대와 여행지의 고유한 특색을 조화롭게 접목한 프리미엄 라이프스타일 브랜드입니다. 세심한 디테일과 품격 있는 서비스로 편안한 휴식을 제공합니다.</p>
+        </div>
+      </div>
+      <p class="hotel-note">아래 정보는 호텔 공식 서비스 디렉터리의 국문·영문 안내를 2026년 12월 기준으로 정리한 것입니다. 운영 시간과 요금, 규정은 호텔 사정에 따라 달라질 수 있습니다.</p>
+    </section>
+
+    <section id="dining" class="hotel-section">
+      <h2>다이닝</h2>
+      <div class="hotel-grid">
+        <div class="hotel-card">
+          <span class="hotel-meta">2F</span>
+          <h3>다이닝 M</h3>
+          <p>호텔의 올데이 다이닝입니다. 평일과 주말 조식 시간이 조금 다릅니다.</p>
+          <ul class="hotel-hours">
+            <li><span>조식 · 평일</span><strong>06:00–10:00</strong></li>
+            <li><span>조식 · 주말</span><strong>06:00–10:30</strong></li>
+            <li><span>점심</span><strong>11:30–14:30</strong></li>
+            <li><span>저녁</span><strong>17:00–22:00</strong></li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">3F</span>
+          <h3>진지 <span style="font-family:var(--mono);font-size:12px;color:var(--ink-soft)">JINJI</span></h3>
+          <p>저녁에 운영하는 다이닝입니다.</p>
+          <ul class="hotel-hours">
+            <li><span>운영 시간</span><strong>17:30–22:00</strong></li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">3F</span>
+          <h3>하선고 <span style="font-family:var(--mono);font-size:12px;color:var(--ink-soft)">HASUNGO</span></h3>
+          <p>점심과 저녁으로 나누어 운영합니다.</p>
+          <ul class="hotel-hours">
+            <li><span>점심</span><strong>11:30–14:00</strong></li>
+            <li><span>저녁</span><strong>17:30–22:00</strong></li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">2F</span>
+          <h3>패스트리 M</h3>
+          <p>베이커리와 디저트를 즐길 수 있는 공간입니다.</p>
+          <ul class="hotel-hours">
+            <li><span>운영 시간</span><strong>07:00–23:00</strong></li>
+          </ul>
+        </div>
+        <div class="hotel-card" style="grid-column:1/-1">
+          <span class="hotel-meta">35F</span>
+          <h3>바 M</h3>
+          <p><strong>The Indoor Sanctuary</strong>는 편안하고 여유롭게 즐기기 좋은 실내 공간이고, <strong>The Outdoor Deck</strong>은 서호를 내려다보며 라이브 음악과 함께 나이트라이프를 즐길 수 있는 야외 공간입니다.</p>
+          <ul class="hotel-hours">
+            <li><span>운영 시간</span><strong>17:00–01:00</strong></li>
+          </ul>
+        </div>
+      </div>
+      <p class="hotel-note">레스토랑 예약과 메뉴 문의는 객실 전화 <strong>0번</strong>(SERVICE BY SHILLA) 또는 컨시어지로 연락하면 됩니다.</p>
+    </section>
+
+    <section id="wellness" class="hotel-section">
+      <h2>웰니스 &amp; 수영장</h2>
+      <div class="hotel-grid">
+        <div class="hotel-card">
+          <span class="hotel-meta">35F</span>
+          <h3>야외 수영장</h3>
+          <p>탁 트인 하늘 아래 서호의 파노라마 뷰를 바라보며 수영할 수 있습니다.</p>
+          <ul class="hotel-hours"><li><span>운영 시간</span><strong>08:00–22:00</strong></li></ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">5F</span>
+          <h3>실내 수영장</h3>
+          <p>사계절 내내 쾌적하게 이용할 수 있는 실내 수영장입니다.</p>
+          <ul class="hotel-hours"><li><span>운영 시간</span><strong>06:00–23:00</strong></li></ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">24H</span>
+          <h3>피트니스 센터</h3>
+          <p>유산소와 웨이트 트레이닝 기구를 갖춘 피트니스 센터입니다. 안전을 위해 만 16세 미만은 이용할 수 없습니다.</p>
+          <ul class="hotel-hours"><li><span>운영 시간</span><strong>24시간</strong></li></ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">4F</span>
+          <h3>스파</h3>
+          <p>편안한 분위기와 세심한 서비스가 어우러진 휴식 공간입니다.</p>
+          <ul class="hotel-hours"><li><span>위치</span><strong>4층</strong></li></ul>
+        </div>
+        <div class="hotel-card">
+          <span class="hotel-meta">5F</span>
+          <h3>사우나</h3>
+          <p>따뜻한 온기로 몸과 마음의 긴장을 부드럽게 풀어 주는 공간입니다.</p>
+          <ul class="hotel-hours"><li><span>운영 시간</span><strong>06:00–23:00</strong></li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="services" class="hotel-section">
+      <h2>이용 안내</h2>
+      <div class="hotel-table-wrap">
+        <table class="hotel-table">
+          <thead><tr><th scope="col">항목</th><th scope="col">안내</th></tr></thead>
+          <tbody>
+            <tr><td>체크인 / 체크아웃</td><td>체크인은 15:00 이후, 체크아웃은 12:00까지입니다. 레이트 체크아웃은 객실 상황에 따라 가능하며, 최소 1일 전 프런트 데스크에 요청해야 하고 추가 요금이 부과됩니다.</td></tr>
+            <tr><td>SERVICE BY SHILLA</td><td>투숙 중 도움이 필요하면 객실 전화 <strong>0번</strong>을 눌러 Guest Services에 연락하세요.</td></tr>
+            <tr><td>컨시어지</td><td>레스토랑 예약, 현지 추천, 관광 일정, 교통편 예약, 꽃 서비스, 배송 요청, 맞춤형 게스트 서비스를 지원합니다.</td></tr>
+            <tr><td>교통편</td><td>공항 이동, 리무진, 택시 예약, 전용 차량 예약과 현지 교통편 이용을 지원합니다. 예약과 요금은 컨시어지에 문의하세요.</td></tr>
+            <tr><td>결제 / 환전</td><td>주요 국제 신용카드를 사용할 수 있으며, 현지 규정에 따라 프런트 데스크에서 환전할 수 있습니다.</td></tr>
+            <tr><td>인터넷</td><td>호텔 전 구역에서 유·무선 인터넷을 무료로 이용할 수 있습니다. 연결 방법은 객실 안내를 참고하세요.</td></tr>
+            <tr><td>미니바</td><td>투숙 기간 중 1회 무료이며, 추가 제공은 되지 않습니다.</td></tr>
+            <tr><td>인룸 다이닝</td><td>24시간 이용할 수 있습니다. 주문은 객실 전화 0번으로 하세요.</td></tr>
+            <tr><td>하우스키핑</td><td>매일 08:30–17:00에 진행됩니다. 객실 정비를 원하면 키 카드 인식 장치 옆의 <strong>Make-up Room</strong> 표시를, 방해받고 싶지 않으면 <strong>Do Not Disturb</strong> 표시를 켜세요.</td></tr>
+            <tr><td>세탁 / 드라이클리닝</td><td>전문 세탁, 드라이클리닝, 다림질 서비스를 제공합니다. 당일 수거 시간 이전에 접수한 의류는 당일 서비스가 가능하며, 객실 내 요금표를 참고하세요.</td></tr>
+            <tr><td>분실물</td><td>분실하거나 습득한 물품이 있으면 프런트 데스크에 알려 주세요. 습득물은 호텔 절차에 따라 기록 후 보관됩니다.</td></tr>
+            <tr><td>반려동물</td><td>현지 보건·위생 규정에 따라 안내견을 제외한 반려동물은 동반할 수 없습니다.</td></tr>
+            <tr><td>팁</td><td>호텔 이용 요금에 서비스 요금이 포함되어 있어 별도의 팁은 필요하지 않습니다.</td></tr>
+            <tr><td>객실 전화</td><td>객실 간 통화는 <strong>8 + 객실 번호</strong>, 시내 전화는 <strong>9 + 전화번호</strong>, 국제 전화는 <strong>9 + 00 + 국가번호 + 지역번호 + 전화번호</strong>입니다.</td></tr>
+            <tr><td>예약 문의</td><td><a href="mailto:reservations@hanoi.shillamonogram.com">reservations@hanoi.shillamonogram.com</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="inroom" class="hotel-section">
+      <h2>인룸 다이닝</h2>
+      <p>투숙객만 이용할 수 있으며, 객실 전화 0번으로 주문합니다. 모든 금액은 베트남 동(VND) 기준이고 세금과 봉사료가 포함되어 있습니다.</p>
+      <div class="hotel-grid" style="margin-top:12px">
+        <div class="hotel-card">
+          <h3>이용 시간</h3>
+          <ul class="hotel-hours">
+            <li><span>조식</span><strong>06:00–10:00</strong></li>
+            <li><span>올데이 다이닝</span><strong>10:00–22:00</strong></li>
+            <li><span>심야</span><strong>22:00–06:00</strong></li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <h3>알레르기 안내</h3>
+          <p>닭고기, 쇠고기, 돼지고기, 달걀, 우유, 메밀, 땅콩, 호두, 대두, 밀, 고등어, 게, 새우, 오징어, 조개류, 복숭아, 토마토, 아황산염, 잣 등이 사용될 수 있습니다. 그 밖의 알레르기가 있으면 주문 전에 알려 주세요.</p>
+        </div>
+      </div>
+      <details class="hotel-details">
+        <summary>대표 메뉴와 가격 보기</summary>
+        <div class="hotel-details-body">
+          <div class="hotel-table-wrap">
+            <table class="hotel-table">
+              <thead><tr><th scope="col">메뉴</th><th scope="col">가격(VND)</th></tr></thead>
+              <tbody>
+                <tr><td>조식 세트</td><td>베트남식·한식·아메리칸·컨티넨탈·건강식 각 340,000</td></tr>
+                <tr><td>쌀국수</td><td>소고기 250,000 · 닭고기 230,000</td></tr>
+                <tr><td>분짜</td><td>340,000</td></tr>
+                <tr><td>LA갈비</td><td>조식 340,000 · 올데이 535,000(밥·반찬 포함)</td></tr>
+                <tr><td>갈비탕</td><td>조식 340,000 · 올데이/심야 535,000(밥·반찬 포함)</td></tr>
+                <tr><td>클럽 샌드위치</td><td>330,000</td></tr>
+                <tr><td>브리오슈 비프 스매시 버거</td><td>530,000</td></tr>
+                <tr><td>마르게리타 피자</td><td>340,000</td></tr>
+                <tr><td>해산물 토마토 스파게티</td><td>450,000</td></tr>
+                <tr><td>앵거스 채끝 스테이크</td><td>870,000</td></tr>
+                <tr><td>연어 구이</td><td>615,000</td></tr>
+                <tr><td>갈릭 버터 랍스터</td><td>1,200,000</td></tr>
+                <tr><td>돌솥 비빔밥</td><td>야채 300,000 · 소고기/해산물 340,000</td></tr>
+                <tr><td>라면</td><td>250,000 · 소고기/해산물 330,000</td></tr>
+                <tr><td>김치찌개</td><td>340,000</td></tr>
+                <tr><td>키즈 메뉴</td><td>190,000–275,000</td></tr>
+                <tr><td>디저트</td><td>250,000–300,000</td></tr>
+                <tr><td>커피</td><td>110,000–160,000</td></tr>
+                <tr><td>맥주</td><td>130,000–190,000</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:10px">전체 메뉴와 정확한 가격은 객실 내 인룸 다이닝 메뉴 또는 SERVICE BY SHILLA(0번)에서 확인하세요. 일부 메뉴는 시간대에 따라 제공되지 않으며, 메뉴와 가격은 호텔 사정에 따라 달라질 수 있습니다.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="travel" class="hotel-section">
+      <h2>하노이 여행 가이드</h2>
+      <p>천 년이 넘는 역사와 활기찬 문화, 세계적으로 유명한 미식이 어우러진 하노이입니다. 컨시어지 팀이 관광지 추천부터 예약까지 도와드립니다.</p>
+      <div class="hotel-grid" style="margin-top:12px">
+        <div class="hotel-card">
+          <h3>올드 쿼터</h3>
+          <p>하노이 문화의 중심지입니다. 좁은 골목, 전통 공예품점, 카페, 길거리 음식, 주말 야시장과 보행자 거리가 어우러져 낮부터 밤까지 활기찹니다. 관광은 아침, 나이트라이프는 저녁이 좋습니다.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>호안끼엠 호수</h3>
+          <p>하노이 중심부의 대표 명소입니다. 산책과 조깅, 사진 촬영에 좋으며 응옥썬 사당, 테훅 다리, 거북탑, 주말 보행자 거리가 가까이 있습니다.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>호찌민 유적지</h3>
+          <p>호찌민 주석의 삶과 업적을 기리는 역사·문화 명소입니다. 호찌민 묘소, 주석궁, 호찌민 관저, 한기둥 사원, 호찌민 박물관을 볼 수 있습니다. 단정한 복장을 갖추고 방문 규정을 지켜 주세요.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>문묘</h3>
+          <p>1070년에 세워진 베트남 최초의 국립대학교입니다. 전통 건축과 고즈넉한 안뜰, 고대 석비, 역사 전시를 볼 수 있습니다.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>박물관·미술관</h3>
+          <p>베트남 국립역사박물관, 베트남 민족학박물관, 베트남 미술관, 호아로 수용소 유적지, 베트남 여성박물관을 추천합니다.</p>
+        </div>
+        <div class="hotel-card">
+          <h3>쇼핑·미식</h3>
+          <p>장띠엔 플라자, 빈컴 센터, 동쑤언 시장, 항가이 실크거리에서 쇼핑을 즐길 수 있습니다. 쌀국수, 분짜, 짜까, 반미, 생춘권, 에그 커피 같은 하노이 대표 음식도 꼭 맛보세요.</p>
+        </div>
+        <div class="hotel-card" style="grid-column:1/-1">
+          <h3>근교 여행</h3>
+          <p>닌빈, 하롱베이, 옌뜨산, 밧짱 도자기 마을, 즈엉럼 고대마을, 흐엉 사원, 땀다오, 바비 국립공원을 추천합니다. 전용 차량과 가이드 투어는 컨시어지 팀에 예약할 수 있습니다.</p>
+        </div>
+      </div>
+      <p class="hotel-note">컨시어지 서비스: 관광지 추천 · 레스토랑 예약 · 박물관 입장권 예약 · 교통편 예약 · 프라이빗 가이드 투어 · 쇼핑 안내 · 문화 체험</p>
+    </section>
+
+    <section id="rules" class="hotel-section">
+      <h2>호텔 규정 &amp; 안전</h2>
+      <div class="hotel-grid">
+        <div class="hotel-card">
+          <h3>숙박 규정</h3>
+          <ul>
+            <li>흡연은 지정된 흡연 구역에서만 가능합니다. 전자담배와 가열식 담배는 베트남 법률상 금지되며, 호텔 내 위반 시 VND 5,000,000의 추가 요금이 부과됩니다.</li>
+            <li>난방·조리용 전기기기 사용은 금지됩니다.</li>
+            <li>객실은 숙박 목적으로만 이용할 수 있으며, 호텔 비품과 설비를 지정된 용도 외로 사용하거나 밖으로 반출할 수 없습니다.</li>
+            <li>두리안, 잭프루트, 망고스틴은 객실에 반입할 수 없습니다. 위반 시 VND 2,000,000의 청소비가 부과됩니다.</li>
+            <li>과도한 소음과 큰 음악 소리 등 다른 투숙객에게 방해가 되는 행동은 삼가 주세요.</li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <h3>분실물·귀중품</h3>
+          <ul>
+            <li>수하물 보관 서비스는 체크아웃 당일에만 이용할 수 있습니다.</li>
+            <li>분실물은 습득일로부터 3개월, 귀금속·희귀 서적·현금 등 고가품은 1년간 보관합니다. 보관 기간이 지난 물품은 폐기됩니다.</li>
+            <li>호텔은 객실 내 분실·도난된 귀중품에 대해 책임지지 않습니다. 귀중품은 객실 내 개인 금고에 보관하세요.</li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <h3>사진·촬영</h3>
+          <ul>
+            <li>휴대전화를 이용한 개인 사진·영상 촬영은 비상업적 목적에 한해 가능하며, 다른 투숙객의 사생활을 침해해서는 안 됩니다.</li>
+            <li>동의 없이 다른 투숙객을 촬영하거나 플래시를 사용할 수 없습니다.</li>
+            <li>화장실, 수영장, 탈의실, 스파 등 사적이거나 민감한 공간에서는 촬영이 금지됩니다.</li>
+            <li>상업적 촬영은 호텔의 사전 승인과 별도 촬영 패키지·요금이 필요합니다.</li>
+          </ul>
+        </div>
+        <div class="hotel-card">
+          <h3>지속가능성</h3>
+          <ul>
+            <li>사용하지 않는 조명·TV·전기기기를 끄고, 에어컨 사용 중에는 창문과 발코니 문을 닫아 주세요.</li>
+            <li>타월은 걸이에 걸어 두면 교체하지 않고, 바닥에 놓으면 교체합니다.</li>
+            <li>침구는 호텔의 지속가능성 프로그램과 요청에 따라 교체합니다.</li>
+            <li>종이·유리·플라스틱·금속 재활용과 음식물 쓰레기 감축에 동참해 주세요.</li>
+          </ul>
+        </div>
+      </div>
+      <details class="hotel-details">
+        <summary>비상 상황별 행동 요령 보기</summary>
+        <div class="hotel-details-body">
+          <p><strong>비상 연락:</strong> 객실 전화의 Emergency 버튼을 누르거나 프런트 데스크에 즉시 연락하세요. 비상 대응팀은 24시간 대기합니다.</p>
+          <ul>
+            <li><strong>화재를 발견하면</strong> 침착하게 해당 구역을 벗어나 프런트 데스크에 알리고, 안전할 때 가장 가까운 화재경보기를 작동하세요. 이동 후 문을 닫고 큰 불을 직접 진압하려 하지 마세요.</li>
+            <li><strong>화재 경보가 울리면</strong> 객실 키를 챙기고 문이 뜨거운지 확인한 뒤, 대피가 가능하면 비상계단을 이용하세요. 엘리베이터는 절대 이용하지 말고 지정된 집결 장소로 이동하세요.</li>
+            <li><strong>연기가 있으면</strong> 몸을 낮추고 가능하면 젖은 천으로 코와 입을 가리세요. 개인 소지품을 가지러 객실로 돌아가지 마세요.</li>
+            <li><strong>객실에서 대피할 수 없으면</strong> 문을 단단히 닫고 젖은 수건으로 문 아래 틈을 막은 뒤, 프런트 데스크에 객실 번호를 알리고 창문 가까이에서 구조 안내를 기다리세요.</li>
+            <li><strong>응급 의료 상황</strong>에서는 프런트 데스크에 연락해 상황과 객실 번호를 알리세요. 즉각적인 위험이 없다면 부상자를 움직이지 말고 의료진이 도착할 때까지 호텔 직원의 안내를 따르세요. 의사 호출, 구급차, 응급처치, 병원 이송을 지원받을 수 있습니다.</li>
+            <li><strong>지진이 나면</strong> 몸을 낮추고 단단한 것을 붙잡으며 창문·거울·무거운 가구에서 떨어지세요. 흔들림이 멈춘 뒤 호텔 직원의 안내에 따라 대피 여부를 결정하세요.</li>
+            <li><strong>악천후</strong>에는 가능한 한 호텔 안에 머물고 창문과 발코니 문을 닫으세요. 안전이 확인될 때까지 야외 시설 이용을 삼가세요.</li>
+            <li><strong>어린이가 가족과 떨어지면</strong> 즉시 프런트 데스크에 이름, 나이, 복장, 마지막으로 본 위치를 알리세요.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <p class="hotel-source">자료 출처: <a href="https://www.shillahotels.com/static/servicedirectory/hanoi/index.html" target="_blank" rel="noopener">Shilla Hotels Hanoi Service Directory</a> · 2026년 12월 확인. 운영 시간·요금·규정은 호텔 사정에 따라 변경될 수 있으므로 방문 전 공식 안내를 확인하세요.</p>
+  </main>
+</div>
+<script src="assets/common.js?v=labels-74"></script>
+<script src="assets/auth.js?v=labels-74"></script>
+<script src="assets/theme.js?v=labels-74"></script>
+</body>
+</html>

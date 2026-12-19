@@ -17,7 +17,7 @@ public class SiteSettingsService {
 
     // assets/common.js의 NAV 항목과 같은 키를 사용합니다. 메뉴가 추가되면 이 목록도 함께 갱신하세요.
     private static final Set<String> ALLOWED_NAV_KEYS = Set.of(
-            "index", "news", "stocks", "manual", "english", "vietnamese",
+            "index", "news", "stocks", "hotel", "manual", "english", "vietnamese",
             "learn", "game", "reading", "board", "chat", "files", "apps",
             "calendar", "notifications", "profile", "login");
 

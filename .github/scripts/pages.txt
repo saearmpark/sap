@@ -6,6 +6,7 @@ notifications.html
 profile.html
 news.html
 stocks.html
+hotel.html
 learn.html
 reading.html
 english.html

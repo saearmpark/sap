@@ -48,6 +48,14 @@ class SiteSettingsServiceTest {
     }
 
     @Test
+    void acceptsHotelMenuKey() {
+        when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.empty());
+        when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(List.of("hotel"), service.updateHiddenNavKeys(List.of("hotel")));
+    }
+
+    @Test
     void rejectsUnknownMenuKeys() {
         assertThrows(ResponseStatusException.class,
                 () -> service.updateHiddenNavKeys(List.of("news", "not-a-menu")));
