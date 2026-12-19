@@ -14,11 +14,19 @@ public class SiteSetting {
     @Column(length = 1000)
     private String hiddenNavKeys;
 
+    @Column(length = 1000)
+    private String hiddenAppKeys;
+
     protected SiteSetting() {}
 
     public SiteSetting(Long id, String hiddenNavKeys) {
+        this(id, hiddenNavKeys, "");
+    }
+
+    public SiteSetting(Long id, String hiddenNavKeys, String hiddenAppKeys) {
         this.id = id;
         this.hiddenNavKeys = hiddenNavKeys;
+        this.hiddenAppKeys = hiddenAppKeys;
     }
 
     public Long getId() {
@@ -31,5 +39,13 @@ public class SiteSetting {
 
     public void setHiddenNavKeys(String hiddenNavKeys) {
         this.hiddenNavKeys = hiddenNavKeys;
+    }
+
+    public String getHiddenAppKeys() {
+        return hiddenAppKeys;
+    }
+
+    public void setHiddenAppKeys(String hiddenAppKeys) {
+        this.hiddenAppKeys = hiddenAppKeys;
     }
 }

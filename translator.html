@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="한국어와 베트남어를 말하거나 입력해 바로 번역하는 한·베 말 번역기를 안드로이드 홈 화면 앱(PWA)으로 설치하는 페이지입니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/translator.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 한·베 말 번역기 앱 설치">
+<meta property="og:description" content="한국어와 베트남어를 말하거나 입력해 바로 번역하는 한·베 말 번역기를 안드로이드 홈 화면 앱(PWA)으로 설치하는 페이지입니다.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/translator.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest-translator.webmanifest">
+<title>사피엔스 — 한·베 말 번역기 앱 설치</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-73">
+<style>
+  .translator-install-page .translator-install-main { max-width: 760px; margin: 0 auto; padding: 40px 22px 56px; }
+  .translator-install-lead { margin: 0 0 18px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.75; }
+  .translator-install-card h2 { margin: 0 0 8px; font-size: 18px; }
+  .translator-install-card p { margin: 0 0 10px; color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
+  .translator-install-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 14px 0 10px; }
+  .translator-install-actions button { min-height: 42px; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: var(--surface); font: inherit; font-size: 14.5px; font-weight: 700; }
+  .translator-install-actions button:hover { opacity: .9; }
+  .translator-open-link { display: inline-flex; align-items: center; min-height: 42px; padding: 9px 16px; border: 1px solid var(--border); border-radius: 8px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .translator-open-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .translator-install-steps { margin: 8px 0 0; padding-left: 20px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.8; }
+  .translator-install-steps strong { color: var(--ink); }
+  .translator-install-back { display: inline-block; margin-top: 4px; color: var(--ink-soft); font-size: 13px; }
+</style>
+</head>
+<body class="translator-install-page">
+<main class="main translator-install-main">
+  <div class="eyebrow">ANDROID APP</div>
+  <h1>한·베 말 번역기</h1>
+  <p class="translator-install-lead">한국어와 베트남어를 말하거나 입력하면 한국어 해석과 베트남어 해석을 바로 보여줍니다. 베트남어 발음 듣기와 대화 모드도 지원합니다.</p>
+  <section class="card translator-install-card">
+    <h2>안드로이드 앱으로 설치</h2>
+    <p>Chrome에서 아래 설치 버튼을 누르세요. 버튼이 보이지 않으면 Chrome 오른쪽 위 <strong>⋮</strong> 메뉴에서 <strong>앱 설치</strong>(또는 <strong>홈 화면에 추가</strong>)를 선택하면 됩니다.</p>
+    <div class="translator-install-actions">
+      <button id="install-translator" type="button">한·베 번역기 앱 설치</button>
+      <a class="translator-open-link" href="learn.html#app-translator">설치 없이 번역기 열기</a>
+    </div>
+    <p id="install-status" class="form-status" role="status" aria-live="polite"></p>
+  </section>
+  <section class="card translator-install-card">
+    <h2>설치 후 사용 안내</h2>
+    <ul class="translator-install-steps">
+      <li>홈 화면에 생긴 <strong>한·베 번역기</strong> 아이콘을 누르면 번역기 화면이 바로 열립니다.</li>
+      <li>처음 마이크 버튼을 누를 때 마이크 권한을 <strong>허용</strong>해 주세요.</li>
+      <li>베트남어 해석 듣기는 기기에 설치된 베트남어 음성을 사용합니다. Android 설정의 텍스트 음성 변환에서 베트남어 음성 데이터를 설치하면 됩니다.</li>
+      <li>번역 문장은 인터넷 연결 시 온라인 번역 서비스로 처리하며, 연결이 끊기면 기본 표현 몇 가지만 오프라인으로 번역됩니다.</li>
+    </ul>
+  </section>
+  <a class="translator-install-back" href="index.html">← 사피엔스 홈으로</a>
+</main>
+<script src="assets/theme.js?v=labels-73"></script>
+<script>
+  (() => {
+    const installButton = document.getElementById("install-translator");
+    const status = document.getElementById("install-status");
+    const standalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    let deferredPrompt = null;
+
+    function setStatus(message) {
+      status.textContent = message;
+    }
+
+    if (standalone) {
+      installButton.hidden = true;
+      setStatus("이미 앱으로 실행 중입니다. 홈 화면의 한·베 번역기 아이콘으로 열 수 있습니다.");
+    }
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      deferredPrompt = event;
+      setStatus("설치 버튼을 눌러 홈 화면에 한·베 번역기 앱을 추가하세요.");
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!deferredPrompt) {
+        setStatus("Chrome 오른쪽 위 ⋮ 메뉴에서 '앱 설치' 또는 '홈 화면에 추가'를 선택하세요. 이미 설치했다면 홈 화면의 한·베 번역기 아이콘으로 실행하세요.");
+        return;
+      }
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (choice.outcome === "accepted") {
+          installButton.hidden = true;
+          setStatus("앱 설치를 시작했습니다. 홈 화면의 한·베 번역기 아이콘으로 실행하세요.");
+        } else {
+          setStatus("설치를 취소했습니다. 필요할 때 다시 설치 버튼을 누르세요.");
+        }
+      } catch {
+        setStatus("설치 창을 열지 못했습니다. Chrome 오른쪽 위 ⋮ 메뉴에서 '앱 설치'를 선택하세요.");
+      }
+    });
+
+    window.addEventListener("appinstalled", () => {
+      deferredPrompt = null;
+      installButton.hidden = true;
+      setStatus("설치를 마쳤습니다. 홈 화면의 한·베 번역기 아이콘으로 실행하세요.");
+    });
+  })();
+</script>
+</body>
+</html>

@@ -18,18 +18,30 @@ public class SiteSettingsController {
 
     @GetMapping("/api/site/nav")
     public Map<String, Object> publicNav() {
-        return Map.of("hidden", settings.hiddenNavKeys());
+        return displaySettings();
     }
 
     @GetMapping("/api/admin/nav")
     public Map<String, Object> adminNav() {
-        return Map.of("hidden", settings.hiddenNavKeys());
+        return displaySettings();
     }
 
     @PutMapping("/api/admin/nav")
     public Map<String, Object> updateNav(@RequestBody NavSettingsRequest request) {
-        return Map.of("hidden", settings.updateHiddenNavKeys(request.hidden()));
+        if (request.hidden() != null) {
+            settings.updateHiddenNavKeys(request.hidden());
+        }
+        if (request.hiddenApps() != null) {
+            settings.updateHiddenAppKeys(request.hiddenApps());
+        }
+        return displaySettings();
     }
 
-    public record NavSettingsRequest(List<String> hidden) {}
+    private Map<String, Object> displaySettings() {
+        return Map.of(
+                "hidden", settings.hiddenNavKeys(),
+                "hiddenApps", settings.hiddenAppKeys());
+    }
+
+    public record NavSettingsRequest(List<String> hidden, List<String> hiddenApps) {}
 }

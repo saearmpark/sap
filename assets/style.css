@@ -431,6 +431,14 @@ button:hover {
 
 .nav-settings-option input { accent-color: var(--accent); }
 .nav-settings-actions { justify-content: flex-start; margin-top: 12px; }
+.card .nav-settings-title { margin: 16px 0 0; font-size: 14.5px; color: var(--ink-soft); }
+.app-settings-option {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 13.5px;
+}
 
 code {
   font-family: var(--mono);

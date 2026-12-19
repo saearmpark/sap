@@ -18,8 +18,8 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(앱)</title>
-<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-72">
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; if (new URLSearchParams(location.search).get("app") === "translator" || location.hash === "#app-translator") { const manifest = document.querySelector('link[rel="manifest"]'); if (manifest) manifest.href = "manifest-translator.webmanifest"; } } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-73">
 <style>
   .app-list { display:flex; flex-direction:column; max-width:520px; margin:18px 0 24px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
   .app-entry { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:var(--surface); }
@@ -95,6 +95,13 @@
   .tts-notice-button { padding:4px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--ink-soft); font:inherit; font-size:11.5px; }
   .tts-notice-button:hover { color:var(--ink); border-color:var(--accent); }
   :root[data-theme="dark"] .tts-notice { border-left-color:#f0b45c; }
+  .app-entry[hidden] { display:none; }
+  .translator-install-link { margin-top:10px; }
+  .translator-install-link a { font-weight:600; }
+  body.app-standalone .sidebar { display:none; }
+  body.app-standalone .layout { display:block; height:auto; min-height:100vh; overflow:visible; }
+  body.app-standalone .main { max-width:900px; margin:0 auto; padding:18px 16px 40px; height:auto; min-height:100vh; overflow:visible; }
+  body.app-standalone .main > .eyebrow, body.app-standalone .main > h1 { display:none; }
   @media (max-width:640px) { .translator-grid { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -294,6 +301,7 @@
         </div>
       </aside>
       <p class="app-muted">음성 인식은 Chrome·Edge가 처리하고, 번역 문장은 온라인 번역 서비스로 보내집니다. 대화 모드에서는 지원되는 PC 브라우저에서 한국어와 베트남어를 함께 인식해 말한 언어를 자동으로 구분하고, 휴대폰 등에서는 말이 끝날 때마다 두 언어를 자동으로 바꿔 듣습니다. 베트남어 듣기는 기기에 설치된 베트남어 음성으로 재생됩니다. 인터넷이 끊기면 기본 표현 몇 가지만 오프라인으로 번역됩니다.</p>
+      <p class="app-muted translator-install-link"><a href="translator.html">한·베 말 번역기를 안드로이드 앱으로 설치하기 →</a></p>
     </section>
     <section id="app-translator-en" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -350,13 +358,14 @@
     </dialog>
   </main>
 </div>
-<script src="assets/common.js?v=labels-72"></script>
-<script src="assets/auth.js?v=labels-72"></script>
-<script src="assets/speech.js?v=labels-72"></script>
+<script src="assets/common.js?v=labels-73"></script>
+<script src="assets/auth.js?v=labels-73"></script>
+<script src="assets/speech.js?v=labels-73"></script>
 <script>
   (() => {
     const menu = document.getElementById("app-menu");
     const panels = Array.from(document.querySelectorAll(".app-panel"));
+    const appEntries = Array.from(menu.querySelectorAll(".app-entry"));
     const appSource = document.currentScript.textContent;
     const codeDialog = document.getElementById("app-code-dialog");
     const codeTitle = document.getElementById("app-code-title");
@@ -369,13 +378,40 @@
         try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
       },
     };
+    function applyHiddenAppEntries() {
+      const hidden = new Set(window.SAPCommon?.hiddenAppKeys?.() || []);
+      appEntries.forEach(entry => {
+        const button = entry.querySelector("[data-app]");
+        entry.hidden = Boolean(button && hidden.has(button.dataset.app));
+      });
+    }
+    document.addEventListener("sap:hidden-apps-changed", applyHiddenAppEntries);
+    applyHiddenAppEntries();
     function openApp(name) {
       menu.hidden = true;
       panels.forEach(panel => { panel.hidden = panel.id !== `app-${name}`; });
     }
+    function setTranslatorManifest(enabled) {
+      const manifest = document.querySelector('link[rel="manifest"]');
+      if (manifest) manifest.href = enabled ? "manifest-translator.webmanifest" : "manifest.webmanifest";
+    }
     function showMenu() {
       panels.forEach(panel => { panel.hidden = true; });
       menu.hidden = false;
+      if (document.body.classList.contains("app-standalone") || new URLSearchParams(location.search).has("app") || location.hash.startsWith("#app-")) {
+        document.body.classList.remove("app-standalone");
+        setTranslatorManifest(false);
+        history.replaceState(null, "", location.pathname);
+      }
+    }
+    function openFromLocation() {
+      const name = new URLSearchParams(location.search).get("app")
+        || (location.hash.startsWith("#app-") ? location.hash.slice(5) : "");
+      if (!name || !panels.some(panel => panel.id === `app-${name}`)) return;
+      const standalone = name === "translator";
+      document.body.classList.toggle("app-standalone", standalone);
+      setTranslatorManifest(standalone);
+      openApp(name);
     }
     menu.addEventListener("click", event => {
       const codeButton = event.target.closest("[data-code-range]");
@@ -3812,8 +3848,10 @@
       translatorStatus.textContent = translatorDefaultStatus;
     })();
     // APP_CODE_END: translator-en
+    window.addEventListener("hashchange", openFromLocation);
+    openFromLocation();
   })();
 </script>
-<script src="assets/theme.js?v=labels-72"></script>
+<script src="assets/theme.js?v=labels-73"></script>
 </body>
 </html>

@@ -48,6 +48,11 @@
       "name": "알림",
       "short_name": "알림",
       "url": "./notifications.html"
+    },
+    {
+      "name": "한·베 말 번역기",
+      "short_name": "한·베 번역기",
+      "url": "./learn.html?app=translator"
     }
   ]
 }

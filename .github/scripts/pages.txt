@@ -10,6 +10,7 @@ learn.html
 reading.html
 english.html
 vietnamese.html
+translator.html
 game.html
 board.html
 notice.html
