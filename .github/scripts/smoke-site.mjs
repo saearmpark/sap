@@ -200,10 +200,11 @@ try {
   check(home.overflow <= 1, "홈에 가로 스크롤이 없습니다", String(home.overflow));
   check(pageErrors.length === 0, "홈에서 처리되지 않은 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
-  await evaluate(`localStorage.setItem("sap-weather-cache-v4", JSON.stringify({
+  await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),
     items: [
-      { name: "하노이", temp: 24, code: 2, high: 28, low: 20, precip: 30 }
+      { name: "하노이", temp: 24, code: 2, high: 28, low: 20, precip: 30 },
+      { name: "타이응우옌(SEVT)", temp: 22, code: 2, high: 26, low: 18, precip: 40 }
     ]
   }))`);
   await navigate("index.html", 400);
@@ -216,7 +217,8 @@ try {
   })`);
   check(!homeWeather.picker && homeWeather.label.includes("하노이")
     && /^-?\d+°$/.test(homeWeather.main)
-    && homeWeather.sub.includes("강수") && !homeWeather.card.includes("천안"),
+    && homeWeather.sub.includes("강수") && !homeWeather.card.includes("천안")
+    && !homeWeather.card.includes("타이응우옌"),
     "홈 브리핑은 하노이 날씨만 표시하고 지역 선택을 두지 않습니다", JSON.stringify(homeWeather));
   check(pageErrors.length === 0, "홈 하노이 날씨 표시에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
@@ -713,7 +715,13 @@ try {
       todayMorningPrecip: 30, todayAfternoonPrecip: 40, tomorrowMorningPrecip: 35, tomorrowAfternoonPrecip: 55,
       morning: 23, afternoon: 27, hours: hourly("Asia/Ho_Chi_Minh")
     });
-    localStorage.setItem("sap-weather-cache-v4", JSON.stringify({ savedAt: Date.now(), items: base }));
+    base.push({
+      name: "타이응우옌(SEVT)", lat: 21.4342, lon: 105.8962, temp: 22, code: 2, high: 26, low: 18, precip: 40,
+      tomorrowHigh: 27, tomorrowLow: 19, tomorrowPrecip: 50,
+      todayMorningPrecip: 35, todayAfternoonPrecip: 45, tomorrowMorningPrecip: 40, tomorrowAfternoonPrecip: 60,
+      morning: 21, afternoon: 25
+    });
+    localStorage.setItem("sap-weather-cache-v5", JSON.stringify({ savedAt: Date.now(), items: base }));
   })()`);
   await navigate("news.html", 500);
   const weatherPage = await evaluate(`({
@@ -729,14 +737,15 @@ try {
     koreanText: /천안|서울|부산|대구|인천|광주|대전/.test(document.querySelector("main").textContent),
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
-  check(weatherPage.cards.length === 1 && weatherPage.cards[0] === "하노이"
+  check(weatherPage.cards.length === 2
+    && weatherPage.cards[0] === "하노이" && weatherPage.cards[1] === "타이응우옌(SEVT)"
     && weatherPage.hanoiHours === 24 && weatherPage.hanoiVisible
     && !weatherPage.oldHourly && !weatherPage.oldDate
     && weatherPage.advice.includes("하노이") && !weatherPage.advice.includes("천안")
     && weatherPage.date.length > 5 && weatherPage.status.includes("ICT")
-    && weatherPage.mapLabel.includes("하노이") && !weatherPage.koreanText
-    && weatherPage.overflow <= 1,
-    "날씨 페이지는 하노이 날씨·24시간 예보·하노이 중심 지도만 표시합니다", JSON.stringify(weatherPage));
+    && weatherPage.mapLabel.includes("하노이") && weatherPage.mapLabel.includes("타이응우옌(SEVT)")
+    && !weatherPage.koreanText && weatherPage.overflow <= 1,
+    "날씨 페이지는 하노이·타이응우옌(SEVT) 날씨와 두 지역 지도를 표시합니다", JSON.stringify(weatherPage));
   check(pageErrors.length === 0, "날씨 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await evaluate(`localStorage.setItem("sap-stocks-cache", JSON.stringify({

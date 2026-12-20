@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="하노이의 오늘 날씨와 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 하노이 중심 지도와 함께 보여줍니다.">
+<meta name="description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/news.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 날씨">
-<meta property="og:description" content="하노이의 오늘 날씨와 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 하노이 중심 지도와 함께 보여줍니다.">
+<meta property="og:description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/news.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -32,14 +32,14 @@
     <div class="eyebrow">WEATHER</div>
     <h1>날씨</h1>
     <p>현재 하노이 시각: <time id="weather-hanoi-date">확인 중...</time> ICT</p>
-    <p>하노이의 오늘 날씨와 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
+    <p>하노이와 타이응우옌(SEVT)의 오늘 날씨와 하노이의 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
 
     <section class="weather-panel" aria-label="오늘의 날씨">
       <div class="weather-head">
         <h2 class="weather-heading">오늘의 날씨</h2>
         <span id="weather-status" class="weather-status" role="status" aria-live="polite">날씨를 불러오는 중입니다...</span>
       </div>
-      <div id="weather-map" class="weather-map" aria-label="하노이 중심 날씨 지도"></div>
+      <div id="weather-map" class="weather-map" aria-label="하노이·타이응우옌(SEVT) 날씨 지도"></div>
       <div id="weather-grid" class="weather-grid" hidden></div>
       <div id="weather-hourly" class="weather-hourly" hidden>
         <div class="weather-hourly-block">
@@ -62,9 +62,12 @@
     const statusEl = document.getElementById("weather-status");
     const hanoiDateEl = document.getElementById("weather-hanoi-date");
     const hanoiStripEl = document.getElementById("weather-hanoi-hourly-strip");
-    const CACHE_KEY = "sap-weather-cache-v4";
+    const CACHE_KEY = "sap-weather-cache-v5";
     const WEATHER_REFRESH_INTERVAL = 30 * 60 * 1000;
     const HANOI = { name: "하노이", lat: 21.0278, lon: 105.8342 };
+    const THAI_NGUYEN = { name: "타이응우옌(SEVT)", pinName: "타이응우옌", lat: 21.4342, lon: 105.8962 };
+    const LOCATIONS = [HANOI, THAI_NGUYEN];
+    const LOCATION_BY_NAME = new Map(LOCATIONS.map(city => [city.name, city]));
 
     const WMO = {
       0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림",
@@ -153,9 +156,9 @@
     }
 
     function render(items) {
-      const hanoiItems = items.filter(item => item?.name === HANOI.name);
-      gridEl.replaceChildren(...hanoiItems.map(card));
-      const hanoi = hanoiItems[0];
+      const visibleItems = items.filter(item => LOCATION_BY_NAME.has(item?.name));
+      gridEl.replaceChildren(...visibleItems.map(card));
+      const hanoi = visibleItems.find(item => item.name === HANOI.name);
       if (!hanoi) return;
       const advice = document.getElementById("weather-advice");
       const outfit = temp => temp === null ? "기온 정보를 확인할 수 없습니다." : temp <= 5 ? "두꺼운 코트나 패딩, 보온 내의를 추천합니다." : temp <= 12 ? "자켓이나 가벼운 코트와 긴팔 옷이 좋습니다." : temp <= 20 ? "가디건·자켓과 긴팔 또는 얇은 겹쳐 입기를 추천합니다." : temp <= 27 ? "얇은 긴팔이나 반팔과 가벼운 겉옷을 추천합니다." : "반팔과 통풍이 잘되는 얇은 옷을 추천합니다.";
@@ -208,7 +211,7 @@
     function ensureMap() {
       if (map) return map;
       if (!window.L || !mapEl) return null;
-      map = L.map(mapEl, { scrollWheelZoom: false }).setView([HANOI.lat, HANOI.lon], 12);
+      map = L.map(mapEl, { scrollWheelZoom: false }).setView([21.231, 105.865], 10);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -220,40 +223,51 @@
     function renderMap(items) {
       if (!ensureMap()) return false;
       markerLayer.clearLayers();
-      const hanoi = items.find(item => item?.name === HANOI.name);
-      if (!hanoi) return true;
-      const lat = Number.isFinite(hanoi.lat) ? hanoi.lat : HANOI.lat;
-      const lon = Number.isFinite(hanoi.lon) ? hanoi.lon : HANOI.lon;
-      const rain = Number.isFinite(hanoi.precip)
-        ? `<span class="weather-pin-meta">강수 ${hanoi.precip}%</span>`
-        : "";
-      const icon = L.divIcon({
-        className: "weather-pin-wrap",
-        html: `<span class="weather-pin"><span class="weather-pin-city">${escapeHtml(hanoi.name)}</span>`
-          + `<span class="weather-pin-temp">${hanoi.temp}°</span>${rain}</span>`,
-        iconSize: [76, 58],
-        iconAnchor: [38, 58],
+      const points = [];
+      items.forEach(item => {
+        const city = LOCATION_BY_NAME.get(item?.name);
+        if (!city) return;
+        const lat = Number.isFinite(item.lat) ? item.lat : city.lat;
+        const lon = Number.isFinite(item.lon) ? item.lon : city.lon;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+        const rain = Number.isFinite(item.precip)
+          ? `<span class="weather-pin-meta">강수 ${item.precip}%</span>`
+          : "";
+        const icon = L.divIcon({
+          className: "weather-pin-wrap",
+          html: `<span class="weather-pin"><span class="weather-pin-city">${escapeHtml(city.pinName || item.name)}</span>`
+            + `<span class="weather-pin-temp">${item.temp}°</span>${rain}</span>`,
+          iconSize: [76, 58],
+          iconAnchor: [38, 58],
+        });
+        const detail = [`최고 ${item.high}° · 최저 ${item.low}°`];
+        if (Number.isFinite(item.precip)) detail.push(`강수확률 ${item.precip}%`);
+        if (Number.isFinite(item.morning) || Number.isFinite(item.afternoon)) {
+          detail.push(`오전 ${fmtTemp(item.morning)} · 오후 ${fmtTemp(item.afternoon)}`);
+        }
+        L.marker([lat, lon], { icon }).addTo(markerLayer).bindPopup(
+          `<b>${escapeHtml(item.name)}</b><br>${escapeHtml(wmo(item.code))} · ${item.temp}°<br>`
+          + detail.join("<br>")
+        );
+        points.push([lat, lon]);
       });
-      const detail = [`최고 ${hanoi.high}° · 최저 ${hanoi.low}°`];
-      if (Number.isFinite(hanoi.precip)) detail.push(`강수확률 ${hanoi.precip}%`);
-      if (Number.isFinite(hanoi.morning) || Number.isFinite(hanoi.afternoon)) {
-        detail.push(`오전 ${fmtTemp(hanoi.morning)} · 오후 ${fmtTemp(hanoi.afternoon)}`);
+      if (points.length === 1) {
+        map.setView(points[0], 12, { animate: false });
+      } else if (points.length > 1) {
+        map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 11, animate: false });
       }
-      map.setView([lat, lon], 12, { animate: false });
-      L.marker([lat, lon], { icon }).addTo(markerLayer).bindPopup(
-        `<b>${escapeHtml(hanoi.name)}</b><br>${escapeHtml(wmo(hanoi.code))} · ${hanoi.temp}°<br>`
-        + detail.join("<br>")
-      );
       return true;
     }
 
     function show(items) {
-      const hanoiItems = Array.isArray(items) ? items.filter(item => item?.name === HANOI.name) : [];
-      latestItems = hanoiItems;
-      render(hanoiItems);
-      if (window.L && hanoiItems.length) renderMap(hanoiItems);
-      gridEl.hidden = hanoiItems.length === 0;
-      renderHourly(hanoiItems);
+      const visibleItems = Array.isArray(items)
+        ? items.filter(item => LOCATION_BY_NAME.has(item?.name))
+        : [];
+      latestItems = visibleItems;
+      render(visibleItems);
+      if (window.L && visibleItems.length) renderMap(visibleItems);
+      gridEl.hidden = visibleItems.length === 0;
+      renderHourly(visibleItems);
     }
 
     document.getElementById("weather-map-script").addEventListener("load", () => {
@@ -338,7 +352,7 @@
         tomorrowAfternoonPrecip: periodPrecip(entry, 1, 12, 18),
         morning: roundValue(hourValue(entry, 9, "temperature_2m")),
         afternoon: roundValue(hourValue(entry, 15, "temperature_2m")),
-        hours: Array.isArray(entry.hourly?.time)
+        hours: city.name === HANOI.name && Array.isArray(entry.hourly?.time)
           ? entry.hourly.time.map((iso, i) => ({
               iso,
               h: Number(iso.slice(11, 13)),
@@ -378,7 +392,7 @@
         statusEl.textContent = "날씨를 불러오는 중입니다...";
       }
       try {
-        const items = await fetchForecast([HANOI], "Asia/Ho_Chi_Minh");
+        const items = await fetchForecast(LOCATIONS, "Asia/Ho_Chi_Minh");
         if (!items.length) throw new Error("날씨 정보를 불러오지 못했습니다.");
         show(items);
         writeCache(items);
