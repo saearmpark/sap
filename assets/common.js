@@ -5,8 +5,7 @@
     { href: "index.html", label: "홈" },
     { label: "소식", items: [
       { href: "news.html", label: "날씨" },
-      { href: "stocks.html", label: "투자" },
-      { href: "hotel.html", label: "호텔" }
+      { href: "stocks.html", label: "투자" }
     ] },
     { label: "학습", items: [
       {
@@ -42,7 +41,8 @@
       { href: "apps.html", label: "공용 도구" }
     ] },
     { label: "출장", items: [
-      { href: "vehicle.html", label: "차량 기록" }
+      { href: "vehicle.html", label: "차량 기록" },
+      { href: "hotel.html", label: "호텔" }
     ] },
     { label: "계정", items: [
       { href: "calendar.html", label: "일정" },
