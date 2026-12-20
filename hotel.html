@@ -30,6 +30,9 @@
   .hotel-fact.email strong { font-size: 12.5px; line-height: 1.55; }
   .hotel-fact.email a { color: inherit; text-decoration: none; }
   .hotel-fact.email a:hover { text-decoration: underline; text-underline-offset: 2px; }
+  .hotel-quick-links { display:flex; flex-wrap:wrap; gap:8px; margin:-8px 0 18px; }
+  .hotel-quick-links a { display:inline-flex; align-items:center; min-height:40px; padding:8px 13px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--ink); font-size:13px; font-weight:600; text-decoration:none; }
+  .hotel-quick-links a:hover { border-color:var(--accent); text-decoration:underline; text-underline-offset:2px; }
   .hotel-accordion { margin: 0 0 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); scroll-margin-top: 18px; }
   .hotel-accordion > summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 17px 20px; border-radius: 11px; cursor: pointer; list-style: none; color: var(--ink); font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
   .hotel-accordion > summary::-webkit-details-marker { display: none; }
@@ -108,6 +111,13 @@
       <div class="hotel-fact"><span>CHECK-OUT</span><strong>12:00까지</strong></div>
       <div class="hotel-fact email"><span>RESERVATIONS</span><strong><a href="mailto:reservations@hanoi.shillamonogram.com">reservations@<wbr>hanoi.shillamonogram.com</a></strong></div>
     </div>
+    <nav class="hotel-quick-links" aria-label="호텔 빠른 연락 및 안내">
+      <a href="tel:+842473010100">호텔 전화 +84 24 7301 0100</a>
+      <a href="mailto:reservations@hanoi.shillamonogram.com">예약 이메일</a>
+      <a href="https://www.google.com/maps/search/?api=1&amp;query=Shilla+Monogram+Hanoi+Westlake" target="_blank" rel="noopener">지도에서 위치 보기</a>
+      <a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/index.do" target="_blank" rel="noopener">호텔 공식 사이트</a>
+    </nav>
+    <p class="hotel-note">식당·수영장 운영시간, 메뉴와 요금은 변경될 수 있습니다. 출발 전 공식 안내를 확인하거나 호텔로 문의하세요.</p>
 
     <details id="about" class="hotel-accordion" name="hotel-accordion" open>
       <summary><h2>호텔 소개</h2></summary>
@@ -131,14 +141,14 @@
             <p>약 700㎡ 규모의 그랜드 볼룸은 극장식 620명, 연회 400명, 칵테일 최대 700명을 수용하며 행사 규모에 따라 분할할 수 있습니다. 프리펑션 공간, 회의실, 야외 공간과 연계해 기업 행사와 연회를 진행할 수 있습니다.</p>
           </div>
         </div>
-        <p class="hotel-note">이 페이지는 호텔 공식 서비스 디렉터리와 인터넷에 공개된 보도·후기를 2026년 12월 기준으로 정리했습니다. 운영 시간과 요금, 규정은 호텔 사정에 따라 달라질 수 있습니다.</p>
+        <p class="hotel-note">호텔 기본 정보는 공식 안내를 기준으로 정리했습니다. 운영 시간과 요금, 규정은 호텔 사정에 따라 달라질 수 있으니 예약·방문 전 공식 안내를 확인하세요.</p>
       </div>
     </details>
 
     <details id="web" class="hotel-accordion" name="hotel-accordion">
       <summary><h2>인터넷 정보</h2></summary>
       <div class="hotel-accordion-body">
-        <p>언론 보도, 예약 플랫폼 후기, 여행 블로그 등 인터넷에 공개된 내용을 모아 정리했습니다. 일부 수치와 후기 점수는 2026년 12월 19일 확인 기준이며 변동될 수 있습니다.</p>
+        <p>언론 보도, 예약 플랫폼 후기, 여행 블로그 등 공개 자료를 참고용으로 정리했습니다. 후기 수와 평점은 표본이 적고 수시로 바뀌므로, 아래 내용이 최근 투숙 경험을 대표한다고 단정할 수 없습니다.</p>
         <div class="hotel-grid">
           <div class="hotel-card">
             <h3>개관·브랜드 소식</h3>
@@ -153,8 +163,8 @@
             <ul>
               <li><strong>2층</strong> 로비 · 다이닝 M · 패스트리 M</li>
               <li><strong>3층</strong> JINJI(한식) · HASUNGO(중식)</li>
-              <li><strong>4층</strong> 스파 · 키즈라운지(무료)</li>
-              <li><strong>5층</strong> 실내 수영장(수심 1.2m·월풀) · 피트니스 · 남녀 사우나</li>
+              <li><strong>4층</strong> 스파. 키즈 공간은 공식 층별 안내에서 확인되지 않아 이용 가능 여부와 위치를 호텔에 문의하세요.</li>
+              <li><strong>5층</strong> 실내 수영장(수심 1.2m·자쿠지) · 피트니스. 사우나 등 추가 시설은 현장 운영 여부를 문의하세요.</li>
               <li><strong>35층</strong> Bar M · 모노그램 라운지(스위트 투숙객 전용) · 야외 인피니티풀(수심 1.45m)</li>
             </ul>
           </div>
@@ -164,7 +174,7 @@
           </div>
           <div class="hotel-card">
             <h3>인터넷 후기 요약</h3>
-            <p>Trip.com 기준 2026년 12월 현재 투숙객 14건의 평균 평점은 9.0/10이며, 위치 8.0, 어메니티·서비스·청결은 각각 9.3입니다. 신축다운 청결함과 현대적인 시설, 친절하고 영어 응대가 가능한 직원, 한식과 베트남식이 포함된 조식, 5층 실내 수영장·사우나·피트니스, 35층 서호 전망과 노을, 아이 동반 시 키즈라운지·수영장이 좋았다는 의견이 많습니다. 반면 주변 공사와 미완성 인프라, 중심지와의 거리, 일부 기간 야외 수영장을 이용하지 못했다는 점은 아쉬운 점으로 언급됩니다.</p>
+            <p>공개된 투숙 후기에서는 객실 청결도와 시설, 직원 응대, 조식과 수영장 전망을 좋게 평가한 사례가 있습니다. 주변 공사와 도심 이동 거리, 야외 시설의 운영 여부를 언급한 후기도 있어 방문 시점에 따라 경험이 달라질 수 있습니다. 후기는 참고용으로만 보고 최신 운영 정보는 호텔 공식 안내에서 확인하세요.</p>
           </div>
           <div class="hotel-card">
             <h3>다이닝·라운지 규모</h3>
@@ -175,7 +185,7 @@
             <ul>
               <li>서호 전망을 원하면 고층 객실을 요청하고, 공사 소음에 민감하다면 예약 전에 주변 공사 상황과 조용한 객실 배정 가능 여부를 확인하세요.</li>
               <li>JINJI·HASUNGO·Bar M과 프라이빗룸은 미리 예약하는 편이 좋습니다. 레스토랑 예약과 메뉴 문의는 객실 전화 0번이나 컨시어지를 이용하세요.</li>
-              <li>야외 인피니티풀은 날씨와 시기에 따라 운영이 달라질 수 있으니 당일 운영 여부를 확인하세요. 아이 동반 시에는 4층 무료 키즈라운지와 5층 실내 수영장이 유용합니다.</li>
+              <li>야외 인피니티풀은 날씨와 시기에 따라 운영이 달라질 수 있으니 당일 운영 여부를 확인하세요. 아이 동반 시 키즈 시설의 운영 여부·위치·연령 제한을 호텔에 먼저 문의하세요.</li>
               <li>올드 쿼터·호안끼엠 호수 관광은 차량으로 10~20분 내외가 걸리므로 이동 시간을 넉넉히 잡고, 공항 이동은 약 25분 기준으로 여유 있게 출발하세요.</li>
             </ul>
           </div>
@@ -183,12 +193,25 @@
         <div class="hotel-sources">
           <h3>참고한 인터넷 자료</h3>
           <ul>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/introduction/about.do" target="_blank" rel="noopener">호텔 공식 소개·층별 안내</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/inquires/contactUs.do" target="_blank" rel="noopener">호텔 공식 연락처·업장 문의</a></li>
+            <li><a href="https://www.shillahotels.com/en/shillamonogram/hanoi/introduction/location.do" target="_blank" rel="noopener">호텔 공식 길찾기·픽업 안내</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/dining/restaurant/diningM.do" target="_blank" rel="noopener">Dining M 공식 운영시간·문의</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/dining/restaurant/jinji.do" target="_blank" rel="noopener">JINJI 공식 운영시간·문의</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/dining/restaurant/hasungo.do" target="_blank" rel="noopener">HASUNGO 공식 운영시간·문의</a></li>
+            <li><a href="https://www.shillahotels.com/en/shillamonogram/hanoi/dining/loungeBar/barM.do" target="_blank" rel="noopener">Bar M 공식 운영시간·문의</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/facilities/monogramLounge.do" target="_blank" rel="noopener">모노그램 라운지 공식 이용 안내</a></li>
+            <li><a href="https://www.shillahotels.com/en/shillamonogram/hanoi/facilities/indoorPool.do" target="_blank" rel="noopener">실내 수영장 공식 운영시간·안전 안내</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/facilities/outdoorPool.do" target="_blank" rel="noopener">야외 수영장 공식 운영시간·이용 규정</a></li>
+            <li><a href="https://www2.shillahotels.com/ko/shillamonogram/hanoi/facilities/fitness.do" target="_blank" rel="noopener">피트니스 공식 이용시간·연령 안내</a></li>
+            <li><a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/accommodation/deluxe.do" target="_blank" rel="noopener">공식 객실·인룸 다이닝 안내</a></li>
+            <li><a href="https://www.shillahotels.com/static/servicedirectory/hanoi/index.html" target="_blank" rel="noopener">공식 서비스 디렉터리·이용 규정</a></li>
             <li><a href="https://vietnam.vn/en/shilla-monogram-hanoi-westlake-chinh-thuc-mo-cua-don-khach" target="_blank" rel="noopener">Vietnam.vn / VietNamNet</a> — 2026.11.26, 개관·시설·다이닝·연회장 소개</li>
             <li><a href="https://goodmorningvietnam.co.kr/news/article.html?no=84732" target="_blank" rel="noopener">Good Morning Vietnam</a> — 2026.11.20, 개관·브랜드·객실·다이닝·MICE</li>
             <li><a href="https://larevuedeshotels.com/en/shilla-monogram-hanoi-west-lake-opening-23-october-2026-319-rooms" target="_blank" rel="noopener">La Revue des Hotels</a> — 2026.9.20, 객실 구성·면적·수영장·연회장 수치</li>
             <li><a href="https://spiritedasia.com/2026/11/shilla-monogram-hanoi-westlake-opens" target="_blank" rel="noopener">Spirited Asia</a> — 2026.11.12, 스타레이크 입지와 주변 여행 정보</li>
-            <li><a href="https://ae.trip.com/hotels/hanoi-hotel-detail-134686974/shilla-monogram-hanoi-westlake-hotel/review.html" target="_blank" rel="noopener">Trip.com 투숙객 후기</a> — 2026.12.19 확인, 평점과 후기 요약</li>
-            <li><a href="https://m.blog.naver.com/j342162/224450945277" target="_blank" rel="noopener">네이버 블로그 '민꿀'</a> — 2026.10.23, 키즈라운지·수영장·객실·층별 시설 후기</li>
+            <li><a href="https://ae.trip.com/hotels/hanoi-hotel-detail-134686974/shilla-monogram-hanoi-westlake-hotel/review.html" target="_blank" rel="noopener">Trip.com 투숙객 후기</a> — 후기 내용 참고용</li>
+            <li><a href="https://m.blog.naver.com/j342162/224450945277" target="_blank" rel="noopener">네이버 블로그 '민꿀'</a> — 2026.10.23, 수영장·객실·층별 시설 후기(비공식 자료)</li>
           </ul>
           <p>위 내용은 공개된 인터넷 자료를 요약한 것으로 호텔 공식 정보와 다르거나 변경될 수 있습니다. 예약·이용 전 공식 채널에서 최신 정보를 확인하세요.</p>
         </div>
@@ -213,7 +236,7 @@
           <div class="hotel-card">
             <span class="hotel-meta">3F</span>
             <h3>진지 <span style="font-family:var(--mono);font-size:12px;color:var(--ink-soft)">JINJI</span></h3>
-            <p>한식당입니다. 2026년 12월 오픈 소식이 전해졌으며, 공개된 공식 디렉터리 기준 저녁에 운영합니다. 64석과 6개의 프라이빗 다이닝룸을 갖췄습니다.</p>
+            <p>호텔 공식 안내 기준 운영 중인 한식당입니다. 3층에 있으며 64석과 프라이빗 다이닝룸 6개를 갖췄습니다. 운영시간은 17:30–22:00이고 예약·문의는 호텔 대표번호로 할 수 있습니다.</p>
             <ul class="hotel-hours">
               <li><span>운영 시간</span><strong>17:30–22:00</strong></li>
             </ul>
@@ -265,9 +288,9 @@
             <ul class="hotel-hours"><li><span>운영 시간</span><strong>06:00–23:00</strong></li></ul>
           </div>
           <div class="hotel-card">
-            <span class="hotel-meta">4F · 무료</span>
+            <span class="hotel-meta">이용 전 문의</span>
             <h3>키즈라운지</h3>
-            <p>볼풀, 계단식 클라이밍 벽, 놀이 테이블, 책 공간을 갖춘 어린이 공간입니다. 입장 시 보호자 이름·연락처·예상 픽업 시간을 기록하며, 운영 방식은 현장 안내를 확인하세요.</p>
+            <p>공식 호텔 층별 안내에서 위치와 운영 정보를 확인할 수 없습니다. 키즈 시설이 필요하면 운영 여부, 위치, 이용료와 연령 제한을 호텔에 먼저 문의하세요.</p>
           </div>
           <div class="hotel-card">
             <span class="hotel-meta">5F · 24H</span>
@@ -276,10 +299,9 @@
             <ul class="hotel-hours"><li><span>운영 시간</span><strong>24시간</strong></li></ul>
           </div>
           <div class="hotel-card">
-            <span class="hotel-meta">5F</span>
+            <span class="hotel-meta">이용 전 문의</span>
             <h3>사우나</h3>
-            <p>남녀가 분리된 건식 사우나와 욕탕을 갖춘 공간입니다. 따뜻한 온기로 몸과 마음의 긴장을 부드럽게 풀어 줍니다.</p>
-            <ul class="hotel-hours"><li><span>운영 시간</span><strong>06:00–23:00</strong></li></ul>
+            <p>호텔 공식 시설 안내에서 위치와 운영 정보를 확인할 수 없습니다. 이용 가능 여부와 위치·운영시간을 호텔에 문의하세요.</p>
           </div>
           <div class="hotel-card">
             <span class="hotel-meta">4F</span>
@@ -475,7 +497,7 @@
       </div>
     </details>
 
-    <p class="hotel-source">자료 출처: <a href="https://www.shillahotels.com/static/servicedirectory/hanoi/index.html" target="_blank" rel="noopener">Shilla Hotels Hanoi Service Directory</a>와 본문 ‘인터넷 정보’에 정리한 공개 보도·후기 · 2026년 12월 19일 확인. 운영 시간·요금·규정은 호텔 사정에 따라 변경될 수 있으므로 방문 전 공식 안내를 확인하세요.</p>
+    <p class="hotel-source">자료 확인일: 2026년 12월 20일. 호텔 기본 정보와 업장 운영시간은 위 공식 페이지 링크를 우선 참고했고, 여행·후기 내용은 공개된 비공식 자료를 참고용으로 요약했습니다. 운영 시간·요금·규정은 변경될 수 있으므로 방문 전 호텔 공식 안내를 확인하세요.</p>
   </main>
 </div>
 <script>
