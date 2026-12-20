@@ -667,6 +667,34 @@ try {
     check(pageErrors.length === 0, `${page}에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
   }
 
+  await navigate("learn.html?app=translator", 700);
+  const translatorReady = await evaluate(`({
+    visible: !document.getElementById("app-translator").hidden,
+    inputLanguage: Boolean(document.getElementById("translator-input-language")),
+    memory: Boolean(document.getElementById("translator-memory-form")),
+    photo: Boolean(document.getElementById("translator-photo-button"))
+  })`);
+  check(translatorReady.visible && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo,
+    "한·베 번역기에 직접 입력 언어와 표현 보정이 있고 사진 OCR은 없습니다", JSON.stringify(translatorReady));
+  await evaluate(`(() => {
+    const input = document.getElementById("translator-input");
+    input.value = "Xin chào";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    document.querySelector("#app-translator .translator-personal").open = true;
+    document.getElementById("translator-memory-source").value = "Xin chào";
+    document.getElementById("translator-memory-target").value = "안녕하세요, 스모크";
+    document.getElementById("translator-memory-form").requestSubmit();
+  })()`);
+  await sleep(800);
+  const translatorMemory = await evaluate(`({
+    output: document.getElementById("translator-ko-output").textContent,
+    status: document.getElementById("translator-status").textContent,
+    saved: [...document.querySelectorAll("#translator-memory-list li")].some(item => item.textContent.includes("안녕하세요, 스모크"))
+  })`);
+  check(translatorMemory.output === "안녕하세요, 스모크" && translatorMemory.status.includes("저장한 표현 보정") && translatorMemory.saved,
+    "저장한 표현 보정이 번역 결과에 우선 적용됩니다", JSON.stringify(translatorMemory));
+  check(pageErrors.length === 0, "한·베 번역기 표현 보정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({
     heading: document.querySelector("h1")?.textContent || "",
@@ -697,6 +725,23 @@ try {
   check(vehicleSaved.count === "1" && vehicleSaved.total === "25 km" && vehicleSaved.summary.includes("07:00 → 09:00")
     && vehicleSaved.customLocation && !vehicleSaved.printControl,
     "차량 기록에서 5개 항목과 새 위치를 저장하고 인쇄 기능이 없습니다", JSON.stringify(vehicleSaved));
+  const vehicleGuest = await evaluate(`({
+    segmentActions: document.querySelectorAll("#vehicle-segments button").length,
+    historyDeletes: [...document.querySelectorAll("#vehicle-records button")].filter(button => button.textContent === "삭제").length,
+    importHidden: document.getElementById("vehicle-import-json").closest("label").hidden
+  })`);
+  check(vehicleGuest.segmentActions === 0 && vehicleGuest.historyDeletes === 0 && vehicleGuest.importHidden,
+    "비관리자는 차량 기록을 수정·삭제하거나 복원할 수 없습니다", JSON.stringify(vehicleGuest));
+  await evaluate(`localStorage.setItem("sap-user", JSON.stringify({ id: "smoke-admin", username: "smoke-admin", displayName: "스모크 관리자", isAdmin: true }))`);
+  await navigate("vehicle.html", 700);
+  await evaluate(`document.getElementById("vehicle-date").value = "2001-01-01"; document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }))`);
+  const vehicleAdmin = await evaluate(`({
+    actions: document.querySelectorAll("#vehicle-segments button").length,
+    historyDeletes: [...document.querySelectorAll("#vehicle-records button")].filter(button => button.textContent === "삭제").length,
+    importHidden: document.getElementById("vehicle-import-json").closest("label").hidden
+  })`);
+  check(vehicleAdmin.actions === 2 && vehicleAdmin.historyDeletes === 1 && !vehicleAdmin.importHidden,
+    "관리자는 차량 기록을 수정·삭제하고 백업을 복원할 수 있습니다", JSON.stringify(vehicleAdmin));
   await evaluate(`document.querySelector("#vehicle-segments button").click()`);
   await evaluate(`document.getElementById("vehicle-from").value = "차고지"; document.getElementById("vehicle-segment-form").requestSubmit()`);
   const vehicleEdited = await evaluate(`({
@@ -714,6 +759,7 @@ try {
   check(vehiclePersisted.count === "1" && vehiclePersisted.summary.includes("차고지 → 검수동") && vehiclePersisted.history.includes("2001. 01. 01"),
     "날짜를 이동해도 저장 기록이 유지됩니다", JSON.stringify(vehiclePersisted));
   check(pageErrors.length === 0, "차량 기록 사용 중 스크립트 오류가 없습니다", pageErrors.join(" | "));
+  await evaluate(`localStorage.removeItem("sap-user"); localStorage.removeItem("sap-access-token");`);
 
   for (const page of ["english.html", "vietnamese.html"]) {
     await navigate(page, 600);
