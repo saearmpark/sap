@@ -3477,15 +3477,6 @@
         if (!translated) throw new Error("빈 번역 결과");
         return translated;
       }
-      async function translateWithMyMemory(text, source, target) {
-        const query = encodeURIComponent(text);
-        const pair = encodeURIComponent(`${source}|${target}`);
-        const url = `https://api.mymemory.translated.net/get?q=${query}&langpair=${pair}`;
-        const data = await fetchJson(url, 5000);
-        const translated = String(data?.responseData?.translatedText || "").trim();
-        if (!translated || /MYMEMORY WARNING/i.test(translated)) throw new Error("번역 한도 초과");
-        return translated;
-      }
       async function translateNow(text, source) {
         clearTimeout(translateTimer);
         const clean = String(text || "").trim().slice(0, 500);
@@ -3517,12 +3508,10 @@
             try {
               translated = await translateWithGoogle(clean, source, target);
             } catch {
-              try {
-                translated = await translateWithMyMemory(clean, source, target);
-              } catch {
-                translated = offlineTranslate(clean, source, target);
-                engine = "offline";
-              }
+              // A low-confidence community-memory result can be more misleading
+              // than a clear failure. Use only a known offline phrase as fallback.
+              translated = offlineTranslate(clean, source, target);
+              engine = "offline";
             }
           }
         }

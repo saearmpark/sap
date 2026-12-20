@@ -695,6 +695,14 @@ try {
     "저장한 표현 보정이 번역 결과에 우선 적용됩니다", JSON.stringify(translatorMemory));
   check(pageErrors.length === 0, "한·베 번역기 표현 보정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
+  await navigate("learn.html?app=translator-en", 500);
+  const translatorEnReady = await evaluate(`({
+    visible: !document.getElementById("app-translator-en").hidden,
+    input: Boolean(document.getElementById("translator-en-input"))
+  })`);
+  check(translatorEnReady.visible && translatorEnReady.input, "한·영 번역기가 정상적으로 열립니다", JSON.stringify(translatorEnReady));
+  check(pageErrors.length === 0, "한·영 번역기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({
     heading: document.querySelector("h1")?.textContent || "",
