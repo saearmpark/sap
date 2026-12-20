@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-74">
+<link rel="stylesheet" href="assets/style.css?v=labels-75">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-74"></script>
-<script src="assets/auth.js?v=labels-74"></script>
+<script src="assets/common.js?v=labels-75"></script>
+<script src="assets/auth.js?v=labels-75"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -81,6 +81,7 @@
       { key: "vietnamese", label: "베트남어" },
       { key: "manual", label: "웹제작절차" },
       { key: "apps", label: "공용자료" },
+      { key: "vehicle", label: "출장" },
       { key: "news", label: "날씨·투자·호텔" },
       { key: "board", label: "게시판" },
       { key: "file", label: "자료실" },
@@ -179,6 +180,12 @@
           title: "호텔 — 신라모노그램 하노이 웨스트레이크",
           text: "하노이 호텔 2026년 개관 319실 객실 42㎡ 스타레이크 소개 인터넷 정보 후기 트립닷컴 다이닝 M 진지 하선고 패스트리 바 M 조식 점심 저녁 운영 시간 체크인 체크아웃 15시 12시 인룸 다이닝 인피니티풀 수영장 키즈라운지 피트니스 스파 사우나 웰니스 컨시어지 공항 이동 환전 여행 가이드 서호 올드 쿼터 호안끼엠 호수 문묘 호텔 규정 비상 안전 예약",
           href: "hotel.html"
+        });
+        staticIndex.push({
+          key: "vehicle",
+          title: "베트남 출장 회사 차량 이동 기록",
+          text: "차량 기록 종이 양식 출발지 도착지 이동 거리 도착 시각 기사님 차고지 빈 차 이동 대기 장소 서명 확인 인쇄 CSV 백업",
+          href: "vehicle.html"
         });
         staticIndex.push({
           key: "account",
@@ -417,6 +424,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-74"></script>
+<script src="assets/theme.js?v=labels-75"></script>
 </body>
 </html>

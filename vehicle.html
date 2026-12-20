@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="베트남 출장 중 회사 차량의 출발 위치와 시간, 도착 위치와 시간, 이동 거리를 날짜별로 저장하는 도우미입니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/vehicle.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 베트남 출장 차량 기록">
+<meta property="og:description" content="회사 차량의 출발·도착 위치와 시간, 이동 거리를 날짜별로 기록하세요.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/vehicle.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest-vehicle.webmanifest">
+<title>사피엔스 — 베트남 출장 차량 기록</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-75">
+<style>
+  .vehicle-lead { max-width:760px; color:var(--ink-soft); line-height:1.7; }
+  .vehicle-notice { margin:14px 0; padding:12px 14px; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--ink-soft); font-size:13px; line-height:1.65; }
+  .vehicle-toolbar, .vehicle-form, .vehicle-actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
+  .vehicle-toolbar { margin:18px 0; }
+  .vehicle-form { margin:12px 0; }
+  .vehicle-field { display:grid; gap:5px; flex:1 1 170px; min-width:0; }
+  .vehicle-field label, .vehicle-check { color:var(--ink-soft); font-size:13px; }
+  .vehicle-field input, .vehicle-field select { width:100%; min-height:42px; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg); color:var(--ink); font:inherit; }
+  .vehicle-card { margin:14px 0; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .vehicle-card h2 { margin:0 0 10px; font-size:18px; }
+  .vehicle-kpis { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
+  .vehicle-kpi { min-width:145px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+  .vehicle-kpi span { display:block; color:var(--ink-soft); font-size:12px; }
+  .vehicle-kpi strong { display:block; margin-top:3px; font-size:21px; }
+  .vehicle-segments { display:grid; gap:8px; margin:0; padding:0; list-style:none; }
+  .vehicle-segment { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px 12px; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+  .vehicle-segment-main { min-width:0; }
+  .vehicle-segment-title { font-weight:700; overflow-wrap:anywhere; }
+  .vehicle-segment-meta { margin-top:4px; color:var(--ink-soft); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+  .vehicle-segment button, .vehicle-record button { align-self:center; padding:5px 9px; }
+  .vehicle-actions { margin-top:14px; }
+  .vehicle-check { display:flex; align-items:center; gap:8px; margin:14px 0 2px; }
+  .vehicle-status { min-height:1.4em; margin:10px 0 0; color:var(--ink-soft); font-size:13px; }
+  .vehicle-records { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+  .vehicle-record { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px; border:1px solid var(--border); border-radius:8px; }
+  .vehicle-record span { flex:1; min-width:180px; }
+  .vehicle-help { color:var(--ink-soft); font-size:13px; line-height:1.65; }
+  @media (max-width:600px) {
+    .vehicle-card { padding:13px; }
+    .vehicle-field { flex-basis:100%; }
+    .vehicle-toolbar .vehicle-field { flex:1 1 150px; }
+    .vehicle-segment { grid-template-columns:minmax(0,1fr) auto; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar"><nav class="nav-group" data-nav></nav></aside>
+  <main class="main">
+    <div class="eyebrow">VIETNAM BUSINESS TRIP</div>
+    <h1>회사 차량 이동 기록</h1>
+    <p class="vehicle-lead">출발 위치·시간, 도착 위치·시간, 이동 거리만 날짜별로 기록해 회사 종이 양식 작성에 참고하세요.</p>
+    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다.</div>
+
+    <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
+      <h2 id="vehicle-day-heading">이동 기록 날짜</h2>
+      <div class="vehicle-toolbar">
+        <div class="vehicle-field"><label for="vehicle-date">날짜</label><input id="vehicle-date" type="date"></div>
+        <div class="vehicle-actions">
+          <button id="vehicle-today" type="button">오늘</button>
+        </div>
+      </div>
+      <div class="vehicle-kpis">
+        <div class="vehicle-kpi"><span>이동 구간</span><strong id="vehicle-segment-count">0</strong></div>
+        <div class="vehicle-kpi"><span>기록 거리 합계</span><strong id="vehicle-total-km">0 km</strong></div>
+      </div>
+      <form id="vehicle-segment-form">
+        <div class="vehicle-form">
+          <div class="vehicle-field"><label for="vehicle-from">출발 위치</label><input id="vehicle-from" type="text" maxlength="120" list="vehicle-place-options" placeholder="목록 선택 또는 직접 입력" required></div>
+          <div class="vehicle-field"><label for="vehicle-start-time">시작 시간</label><input id="vehicle-start-time" type="time" required></div>
+          <div class="vehicle-field"><label for="vehicle-to">도착 위치</label><input id="vehicle-to" type="text" maxlength="120" list="vehicle-place-options" placeholder="목록 선택 또는 직접 입력" required></div>
+          <div class="vehicle-field"><label for="vehicle-end-time">도착 시간</label><input id="vehicle-end-time" type="time" required></div>
+          <div class="vehicle-field"><label for="vehicle-distance">이동 거리 (km)</label><input id="vehicle-distance" type="number" min="0" max="999999" step="0.1" inputmode="decimal" placeholder="거리 입력" required></div>
+        </div>
+        <datalist id="vehicle-place-options">
+          <option value="신라모노그램 하노이"></option>
+          <option value="SEVT 타이응우옌"></option>
+          <option value="차고지"></option>
+          <option value="대기 장소"></option>
+        </datalist>
+        <div class="vehicle-actions"><button type="submit">이 구간 기록</button></div>
+      </form>
+      <p class="vehicle-help">차고지 이동·대기·공장 검수도 각각 기록할 수 있습니다. 위치를 잘못 골랐다면 기록의 수정 버튼을 누르고 바꾸세요. 새 위치를 직접 입력하면 다음부터 선택 목록에 저장됩니다.</p>
+      <h2>오늘의 구간</h2>
+      <ol id="vehicle-segments" class="vehicle-segments"></ol>
+      <div class="vehicle-actions"><button id="vehicle-edit-cancel" type="button" hidden>수정 취소</button></div>
+      <p id="vehicle-status" class="vehicle-status" role="status" aria-live="polite">기록은 이 기기의 브라우저에 자동 저장됩니다.</p>
+    </section>
+
+    <section class="vehicle-card" aria-labelledby="vehicle-history-heading">
+      <h2 id="vehicle-history-heading">저장한 날짜</h2>
+      <div class="vehicle-actions">
+        <button id="vehicle-export-csv" type="button">CSV 내보내기</button>
+        <button id="vehicle-export-json" type="button">백업 파일 저장</button>
+        <label class="vehicle-field" style="flex:0 1 280px"><span class="app-muted">백업 복원</span><input id="vehicle-import-json" type="file" accept="application/json,.json"></label>
+      </div>
+      <ul id="vehicle-records" class="vehicle-records"></ul>
+      <p class="vehicle-help">기록은 날짜별로 이 기기의 브라우저에 자동 저장되며, 앱에서 자동 삭제하지 않습니다. 브라우저 데이터 삭제나 기기 변경에 대비해 백업 파일을 저장해 두세요.</p>
+    </section>
+  </main>
+</div>
+<script src="assets/common.js?v=labels-75"></script>
+<script src="assets/auth.js?v=labels-75"></script>
+<script src="assets/theme.js?v=labels-75"></script>
+<script>
+(() => {
+  const KEY = "sap-vietnam-vehicle-log-v1";
+  const dateInput = document.getElementById("vehicle-date");
+  const form = document.getElementById("vehicle-segment-form");
+  const segmentsList = document.getElementById("vehicle-segments");
+  const recordsList = document.getElementById("vehicle-records");
+  const cancelEdit = document.getElementById("vehicle-edit-cancel");
+  const submitButton = form.querySelector('button[type="submit"]');
+  const status = document.getElementById("vehicle-status");
+  const controls = {
+    from: document.getElementById("vehicle-from"), to: document.getElementById("vehicle-to"), distance: document.getElementById("vehicle-distance"),
+    startTime: document.getElementById("vehicle-start-time"), endTime: document.getElementById("vehicle-end-time"),
+  };
+  let records = readRecords();
+  let locations = readLocations();
+  let active = { date: today(), segments: [] };
+  let editingId = "";
+
+  function today() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+  function readLocations() {
+    try {
+      const value = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]");
+      return Array.isArray(value) ? [...new Set(["신라모노그램 하노이", "SEVT 타이응우옌", "공장 검수 장소", ...value].filter(item => typeof item === "string" && item.trim()))] : ["신라모노그램 하노이", "SEVT 타이응우옌", "공장 검수 장소"];
+    } catch { return ["신라모노그램 하노이", "SEVT 타이응우옌", "공장 검수 장소"]; }
+  }
+  function readRecords() {
+    try {
+      const value = JSON.parse(localStorage.getItem(KEY) || "[]");
+      return Array.isArray(value) ? value.filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Array.isArray(item.segments)) : [];
+    } catch { return []; }
+  }
+  function saveRecords() { localStorage.setItem(KEY, JSON.stringify(records)); renderHistory(); }
+  function formatDate(value) { return value.replaceAll("-", ". "); }
+  function segmentDistance(item) { return Number(item.distance) || 0; }
+  function distance(record) { return record.segments.reduce((sum, item) => sum + segmentDistance(item), 0); }
+  function formatKm(value) { return `${value.toLocaleString("ko-KR", { maximumFractionDigits: 1 })} km`; }
+  function id() { return crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+  function saveActive(message = "현재 날짜 기록을 저장했습니다.") {
+    const index = records.findIndex(item => item.date === active.date);
+    if (!active.segments.length) { if (index >= 0) records.splice(index, 1); }
+    else if (index >= 0) records[index] = active;
+    else records.push(active);
+    records.sort((a, b) => b.date.localeCompare(a.date));
+    saveRecords();
+    status.textContent = message;
+  }
+  function clearEdit() {
+    editingId = "";
+    form.reset();
+    submitButton.textContent = "이동 기록 저장";
+    cancelEdit.hidden = true;
+  }
+  function beginEdit(segment) {
+    editingId = segment.id;
+    controls.from.value = segment.from || "";
+    controls.startTime.value = segment.startTime || "";
+    controls.to.value = segment.to || "";
+    controls.endTime.value = segment.endTime || "";
+    controls.distance.value = segment.distance ?? "";
+    submitButton.textContent = "수정 내용 저장";
+    cancelEdit.hidden = false;
+    form.scrollIntoView({ behavior: "smooth", block: "center" });
+    controls.from.focus();
+  }
+  function rememberLocation(value) {
+    const normalized = value.trim();
+    if (!normalized || locations.some(item => item.toLocaleLowerCase() === normalized.toLocaleLowerCase())) return;
+    locations.push(normalized);
+    localStorage.setItem("sap-vietnam-vehicle-locations-v1", JSON.stringify(locations));
+    const list = document.getElementById("vehicle-place-options");
+    const option = document.createElement("option"); option.value = normalized; list.append(option);
+  }
+  function fillLocations() {
+    const list = document.getElementById("vehicle-place-options");
+    list.replaceChildren();
+    locations.forEach(value => { const option = document.createElement("option"); option.value = value; list.append(option); });
+  }
+  function renderActive() {
+    segmentsList.replaceChildren();
+    active.segments.forEach((segment, index) => {
+      const row = document.createElement("li"); row.className = "vehicle-segment";
+      const main = document.createElement("div"); main.className = "vehicle-segment-main";
+      const title = document.createElement("div"); title.className = "vehicle-segment-title";
+      title.textContent = `${index + 1}. ${segment.from} → ${segment.to}`;
+      const meta = document.createElement("div"); meta.className = "vehicle-segment-meta";
+      meta.textContent = `${segment.startTime} → ${segment.endTime} · ${formatKm(segmentDistance(segment))}`;
+      const edit = document.createElement("button"); edit.type = "button"; edit.textContent = "수정";
+      edit.setAttribute("aria-label", `${index + 1}번 이동 기록 수정`);
+      edit.addEventListener("click", () => beginEdit(segment));
+      main.append(title, meta); row.append(main, edit); segmentsList.append(row);
+    });
+    if (!active.segments.length) { const empty = document.createElement("li"); empty.className = "vehicle-help"; empty.textContent = "아직 기록한 구간이 없습니다."; segmentsList.append(empty); }
+    document.getElementById("vehicle-segment-count").textContent = String(active.segments.length);
+    document.getElementById("vehicle-total-km").textContent = formatKm(distance(active));
+  }
+  function loadDate(value) {
+    const found = records.find(item => item.date === value);
+    active = found ? JSON.parse(JSON.stringify(found)) : { date: value, segments: [] };
+    clearEdit();
+    dateInput.value = value; renderActive();
+    status.textContent = found ? `${formatDate(value)} 기록을 열었습니다.` : `${formatDate(value)} 새 기록을 시작합니다.`;
+  }
+  function renderHistory() {
+    recordsList.replaceChildren();
+    [...records].sort((a, b) => b.date.localeCompare(a.date)).forEach(record => {
+      const row = document.createElement("li"); row.className = "vehicle-record";
+      const info = document.createElement("span"); info.textContent = `${formatDate(record.date)} · ${record.segments.length}건 · ${formatKm(distance(record))}`;
+      const open = document.createElement("button"); open.type = "button"; open.textContent = "열기"; open.addEventListener("click", () => loadDate(record.date));
+      row.append(info, open); recordsList.append(row);
+    });
+    if (!records.length) { const empty = document.createElement("li"); empty.className = "vehicle-help"; empty.textContent = "저장된 날짜가 없습니다."; recordsList.append(empty); }
+  }
+  function download(name, content, type) {
+    const blob = new Blob([content], { type }); const url = URL.createObjectURL(blob);
+    const link = document.createElement("a"); link.href = url; link.download = name; link.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function csvCell(value) { return `"${String(value ?? "").replaceAll('"', '""')}"`; }
+
+  fillLocations();
+  dateInput.value = today(); renderActive(); renderHistory();
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    const segment = {
+      id: editingId || id(), from: controls.from.value.trim(), startTime: controls.startTime.value,
+      to: controls.to.value.trim(), endTime: controls.endTime.value, distance: Number(controls.distance.value),
+    };
+    if (!segment.from || !segment.to || !segment.startTime || !segment.endTime || !Number.isFinite(segment.distance) || segment.distance < 0) return;
+    if (editingId) {
+      const index = active.segments.findIndex(item => item.id === editingId);
+      if (index >= 0) active.segments[index] = segment;
+      saveActive("이동 기록을 수정했습니다.");
+    } else {
+      active.segments.push(segment);
+      saveActive("이동 기록을 저장했습니다.");
+    }
+    rememberLocation(segment.from); rememberLocation(segment.to);
+    clearEdit(); renderActive(); controls.from.focus();
+  });
+  dateInput.addEventListener("change", () => loadDate(dateInput.value || today()));
+  document.getElementById("vehicle-today").addEventListener("click", () => loadDate(today()));
+  cancelEdit.addEventListener("click", () => { clearEdit(); status.textContent = "수정을 취소했습니다."; });
+  document.getElementById("vehicle-export-csv").addEventListener("click", () => {
+    const rows = [["날짜", "순서", "출발 위치", "시작 시간", "도착 위치", "도착 시간", "이동거리_km"]];
+    records.forEach(record => record.segments.forEach((segment, index) => rows.push([record.date, index + 1, segment.from, segment.startTime, segment.to, segment.endTime, segmentDistance(segment)])));
+    download("베트남-회사차량-이동기록.csv", "\uFEFF" + rows.map(row => row.map(csvCell).join(",")).join("\r\n"), "text/csv;charset=utf-8");
+  });
+  document.getElementById("vehicle-export-json").addEventListener("click", () => download("베트남-회사차량-기록-백업.json", JSON.stringify({ version: 3, locations, records }, null, 2), "application/json;charset=utf-8"));
+  document.getElementById("vehicle-import-json").addEventListener("change", async event => {
+    const file = event.target.files?.[0]; if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || ![2, 3].includes(data.version) || !Array.isArray(data.records)) throw new Error("형식이 맞지 않습니다.");
+      const valid = data.records.filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Array.isArray(item.segments) && item.segments.length <= 10);
+      if (!confirm(`${valid.length}개 날짜의 기록을 현재 저장 내용과 합칠까요? 같은 날짜는 백업 내용으로 바뀝니다.`)) return;
+      const byDate = new Map(records.map(item => [item.date, item])); valid.forEach(item => byDate.set(item.date, item));
+      records = [...byDate.values()].sort((a, b) => b.date.localeCompare(a.date));
+      if (Array.isArray(data.locations)) {
+        locations = [...new Set([...locations, ...data.locations.filter(item => typeof item === "string" && item.trim())])];
+        localStorage.setItem("sap-vietnam-vehicle-locations-v1", JSON.stringify(locations)); fillLocations();
+      }
+      saveRecords(); loadDate(active.date); status.textContent = "백업 기록을 복원했습니다.";
+    } catch (error) { status.textContent = `백업을 불러오지 못했습니다: ${error.message}`; }
+    finally { event.target.value = ""; }
+  });
+})();
+</script>
+</body>
+</html>

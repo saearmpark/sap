@@ -12,6 +12,7 @@ reading.html
 english.html
 vietnamese.html
 translator.html
+vehicle.html
 game.html
 board.html
 notice.html

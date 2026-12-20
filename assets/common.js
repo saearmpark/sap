@@ -41,6 +41,9 @@
       { href: "files.html", label: "자료실" },
       { href: "apps.html", label: "공용 도구" }
     ] },
+    { label: "출장", items: [
+      { href: "vehicle.html", label: "차량 기록" }
+    ] },
     { label: "계정", items: [
       { href: "calendar.html", label: "일정" },
       { href: "notifications.html", label: "알림" },

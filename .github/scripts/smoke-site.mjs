@@ -667,6 +667,54 @@ try {
     check(pageErrors.length === 0, `${page}에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
   }
 
+  await navigate("vehicle.html", 700);
+  const vehicleReady = await evaluate(`({
+    heading: document.querySelector("h1")?.textContent || "",
+    fields: ["vehicle-from", "vehicle-start-time", "vehicle-to", "vehicle-end-time", "vehicle-distance"].every(id => Boolean(document.getElementById(id))),
+    manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "",
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.manifest.includes("manifest-vehicle"),
+    "차량 기록 페이지에 간소화 항목과 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
+  check(vehicleReady.overflow <= 1, "차량 기록 페이지에 가로 스크롤이 없습니다", String(vehicleReady.overflow));
+  await evaluate(`(() => {
+    document.getElementById("vehicle-date").value = "2001-01-01";
+    document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }));
+    const values = {
+      "vehicle-from": "숙소", "vehicle-start-time": "07:00", "vehicle-to": "검수동",
+      "vehicle-end-time": "09:00", "vehicle-distance": "25"
+    };
+    Object.entries(values).forEach(([id, value]) => { document.getElementById(id).value = value; });
+    document.getElementById("vehicle-segment-form").requestSubmit();
+  })()`);
+  const vehicleSaved = await evaluate(`({
+    count: document.getElementById("vehicle-segment-count").textContent,
+    total: document.getElementById("vehicle-total-km").textContent,
+    summary: document.querySelector("#vehicle-segments li")?.textContent || "",
+    customLocation: [...document.querySelectorAll("#vehicle-place-options option")].some(option => option.value === "검수동"),
+    printControl: Boolean(document.getElementById("vehicle-print-button"))
+  })`);
+  check(vehicleSaved.count === "1" && vehicleSaved.total === "25 km" && vehicleSaved.summary.includes("07:00 → 09:00")
+    && vehicleSaved.customLocation && !vehicleSaved.printControl,
+    "차량 기록에서 5개 항목과 새 위치를 저장하고 인쇄 기능이 없습니다", JSON.stringify(vehicleSaved));
+  await evaluate(`document.querySelector("#vehicle-segments button").click()`);
+  await evaluate(`document.getElementById("vehicle-from").value = "차고지"; document.getElementById("vehicle-segment-form").requestSubmit()`);
+  const vehicleEdited = await evaluate(`({
+    count: document.getElementById("vehicle-segment-count").textContent,
+    summary: document.querySelector("#vehicle-segments li")?.textContent || ""
+  })`);
+  check(vehicleEdited.count === "1" && vehicleEdited.summary.includes("차고지 → 검수동"),
+    "저장한 위치를 수정해도 해당 구간만 갱신됩니다", JSON.stringify(vehicleEdited));
+  await evaluate(`document.getElementById("vehicle-date").value = "2001-01-02"; document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true })); document.getElementById("vehicle-date").value = "2001-01-01"; document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }));`);
+  const vehiclePersisted = await evaluate(`({
+    count: document.getElementById("vehicle-segment-count").textContent,
+    summary: document.querySelector("#vehicle-segments li")?.textContent || "",
+    history: document.querySelector("#vehicle-records li")?.textContent || ""
+  })`);
+  check(vehiclePersisted.count === "1" && vehiclePersisted.summary.includes("차고지 → 검수동") && vehiclePersisted.history.includes("2001. 01. 01"),
+    "날짜를 이동해도 저장 기록이 유지됩니다", JSON.stringify(vehiclePersisted));
+  check(pageErrors.length === 0, "차량 기록 사용 중 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   for (const page of ["english.html", "vietnamese.html"]) {
     await navigate(page, 600);
     const speechLang = page === "english.html" ? "en-US" : "vi-VN";
@@ -797,6 +845,15 @@ try {
   })`);
   check(mobileLearning.overflow <= 1 && mobileLearning.missions === 3,
     "모바일 학습 페이지에 가로 스크롤이 없고 오늘의 미션이 보입니다", JSON.stringify(mobileLearning));
+  await navigate("vehicle.html", 700);
+  const mobileVehicle = await evaluate(`({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    form: Boolean(document.getElementById("vehicle-segment-form")),
+    submitVisible: Boolean(document.querySelector("#vehicle-segment-form button[type=submit]")?.getClientRects().length)
+  })`);
+  check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.submitVisible,
+    "모바일 차량 기록에서 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+  check(pageErrors.length === 0, "모바일 차량 기록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   check(pageErrors.length === 0, "모바일 홈에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {
   console.error(error);
