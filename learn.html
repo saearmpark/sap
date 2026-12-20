@@ -67,6 +67,12 @@
   .translator-lang button[aria-pressed="true"] { outline:2px solid var(--ink); outline-offset:-2px; font-weight:700; }
   .translator-mic[aria-pressed="true"] { outline:2px solid #d93025; outline-offset:2px; }
   .translator-label { display:block; margin:12px 0 6px; }
+  .translator-personal { margin:12px 0; padding:12px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+  .translator-personal summary { cursor:pointer; font-weight:600; }
+  .translator-personal-list { display:grid; gap:6px; margin:10px 0 0; padding:0; list-style:none; }
+  .translator-personal-list li { display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:6px; background:var(--surface); font-size:13px; }
+  .translator-personal-list li span { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .translator-personal-list button { flex:none; padding:3px 8px; }
   .app-panel .translator-input { min-height:84px; }
   .translator-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:12px 0; }
   .translator-result { margin:0; padding:14px; border:1px solid var(--border); border-radius:8px; background:var(--bg); min-height:112px; }
@@ -270,6 +276,25 @@
       <p id="translator-status" class="app-muted" role="status" aria-live="polite">마이크 버튼을 누르고 말하세요. 마이크 권한을 허용해야 합니다.</p>
       <label class="app-muted translator-label" for="translator-input">들은 말 또는 직접 입력</label>
       <textarea id="translator-input" class="translator-input" maxlength="500" placeholder="말한 내용이 여기에 표시됩니다. 직접 입력해도 번역됩니다."></textarea>
+      <div class="app-form">
+        <label class="app-muted" for="translator-input-language">직접 입력 언어</label>
+        <select id="translator-input-language" aria-label="직접 입력한 문장의 언어">
+          <option value="auto">자동 감지</option>
+          <option value="ko">한국어</option>
+          <option value="vi">Tiếng Việt</option>
+        </select>
+      </div>
+      <details class="translator-personal">
+        <summary>내 표현 보정 저장</summary>
+        <p class="app-muted">현재 문장과 번역을 불러와 결과를 고쳐 저장할 수 있습니다. 같은 문장은 저장한 번역을 우선 사용하며, 내용은 이 브라우저에만 저장됩니다.</p>
+        <form id="translator-memory-form" class="app-form">
+          <input id="translator-memory-source" type="text" maxlength="500" placeholder="입력 문장" aria-label="보정할 입력 문장" required>
+          <input id="translator-memory-target" type="text" maxlength="500" placeholder="원하는 번역" aria-label="저장할 번역" required>
+          <button type="submit">저장</button>
+        </form>
+        <ul id="translator-memory-list" class="translator-personal-list"></ul>
+        <p id="translator-memory-status" class="app-muted" role="status" aria-live="polite"></p>
+      </details>
       <div class="translator-grid">
         <article class="translator-result" aria-labelledby="translator-ko-title">
           <h4 id="translator-ko-title">한국어 해석</h4>
@@ -1043,6 +1068,12 @@
     // APP_CODE_START: translator
     const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
     const translatorInput = document.getElementById("translator-input");
+    const translatorInputLanguage = document.getElementById("translator-input-language");
+    const translatorMemoryForm = document.getElementById("translator-memory-form");
+    const translatorMemorySource = document.getElementById("translator-memory-source");
+    const translatorMemoryTarget = document.getElementById("translator-memory-target");
+    const translatorMemoryList = document.getElementById("translator-memory-list");
+    const translatorMemoryStatus = document.getElementById("translator-memory-status");
     const translatorStatus = document.getElementById("translator-status");
     const translatorMic = document.getElementById("translator-mic");
     const translatorClear = document.getElementById("translator-clear");
@@ -1059,6 +1090,9 @@
     const speech = window.SapSpeech;
     const ttsSupported = Boolean(speech && speech.supported);
     const translatorPlaceholder = "말하거나 입력하면 여기에 표시됩니다.";
+    const TRANSLATOR_MEMORY_KEY = "sap-app-translator-memory-v1";
+    let translatorMemory = storage.read(TRANSLATOR_MEMORY_KEY, []);
+    if (!Array.isArray(translatorMemory)) translatorMemory = [];
     function browserMajorVersion() {
       const brands = navigator.userAgentData && Array.isArray(navigator.userAgentData.brands)
         ? navigator.userAgentData.brands
@@ -1184,6 +1218,73 @@
     function detectLanguage(text) {
       return scriptLanguage(text) || listenLang;
     }
+    function getInputLanguage(text) {
+      return translatorInputLanguage.value === "auto" ? detectLanguage(text) : translatorInputLanguage.value;
+    }
+    function findSavedTranslation(text, source) {
+      const key = normalizePhrase(text);
+      return translatorMemory.find(item => item.sourceLang === source && normalizePhrase(item.source) === key);
+    }
+    function renderTranslatorMemory() {
+      translatorMemoryList.replaceChildren();
+      translatorMemory.forEach((item, index) => {
+        const row = document.createElement("li");
+        const content = document.createElement("span");
+        content.textContent = `${item.source} → ${item.target}`;
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "삭제";
+        remove.setAttribute("aria-label", `저장한 표현 ${item.source} 삭제`);
+        remove.addEventListener("click", () => {
+          translatorMemory.splice(index, 1);
+          storage.write(TRANSLATOR_MEMORY_KEY, translatorMemory);
+          translatorMemoryStatus.textContent = "저장한 표현을 삭제했습니다.";
+          renderTranslatorMemory();
+        });
+        row.append(content, remove);
+        translatorMemoryList.append(row);
+      });
+      if (!translatorMemory.length) {
+        const empty = document.createElement("li");
+        empty.textContent = "저장한 표현이 없습니다.";
+        translatorMemoryList.append(empty);
+      }
+    }
+    translatorInputLanguage.value = storage.read("sap-app-translator-input-language", "auto");
+    if (!["auto", "ko", "vi"].includes(translatorInputLanguage.value)) translatorInputLanguage.value = "auto";
+    translatorInputLanguage.addEventListener("change", () => {
+      storage.write("sap-app-translator-input-language", translatorInputLanguage.value);
+      if (translatorInput.value.trim()) translatorInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    document.querySelector("#app-translator .translator-personal").addEventListener("toggle", event => {
+      if (!event.currentTarget.open || !translatorInput.value.trim()) return;
+      const source = getInputLanguage(translatorInput.value);
+      const target = source === "ko" ? "vi" : "ko";
+      translatorMemorySource.value = translatorInput.value.trim();
+      const current = translatorOutputs[target];
+      if (current.textContent && !current.classList.contains("is-placeholder") && !current.classList.contains("is-interim") && !current.classList.contains("is-error")) {
+        translatorMemoryTarget.value = current.textContent.trim();
+      }
+    });
+    translatorMemoryForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const source = translatorMemorySource.value.trim();
+      const target = translatorMemoryTarget.value.trim();
+      if (!source || !target) return;
+      const sourceLang = getInputLanguage(source);
+      const entry = { sourceLang, source, target };
+      const existing = translatorMemory.findIndex(item => item.sourceLang === sourceLang && normalizePhrase(item.source) === normalizePhrase(source));
+      if (existing >= 0) translatorMemory.splice(existing, 1);
+      translatorMemory.unshift(entry);
+      translatorMemory = translatorMemory.slice(0, 100);
+      storage.write(TRANSLATOR_MEMORY_KEY, translatorMemory);
+      translatorMemoryForm.reset();
+      translatorMemoryStatus.textContent = "표현을 저장했습니다. 같은 문장은 저장한 번역을 사용합니다.";
+      renderTranslatorMemory();
+      if (normalizePhrase(translatorInput.value) === normalizePhrase(source)) translatorInput.dispatchEvent(new Event("input", { bubbles: true }));
+      translatorMemorySource.focus();
+    });
+    renderTranslatorMemory();
     const KOREAN_ENDING_HINTS = [
       "습니다", "합니다", "하세요", "해요", "예요", "이에요", "이에", "이야", "었", "았", "겠", "세요",
       "주세요", "니까", "는데", "지만", "어요", "아요", "네요", "죠", "인데", "거예요", "할게요", "할래요",
@@ -1996,7 +2097,11 @@
       }
       let translated = "";
       let engine = "online";
-      if (navigator.onLine === false) {
+      const saved = findSavedTranslation(clean, source);
+      if (saved) {
+        translated = saved.target;
+        engine = "personal";
+      } else if (navigator.onLine === false) {
         translated = offlineTranslate(clean, source, target);
         engine = "offline";
       } else {
@@ -2027,6 +2132,8 @@
       } else {
         translatorStatus.textContent = engine === "offline"
           ? "인터넷 번역에 연결하지 못해 기본 표현 사전에서 번역했습니다."
+          : engine === "personal"
+            ? "내가 저장한 표현 보정을 적용했습니다."
           : "한국어와 베트남어 해석을 표시했습니다.";
       }
     }
@@ -2421,7 +2528,7 @@
         translatorStatus.textContent = translatorDefaultStatus;
         return;
       }
-      const source = detectLanguage(text);
+      const source = getInputLanguage(text);
       const target = source === "ko" ? "vi" : "ko";
       setOutputText(translatorOutputs[source], text);
       setOutputText(translatorOutputs[target], "번역 중…", "is-interim");
