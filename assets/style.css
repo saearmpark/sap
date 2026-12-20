@@ -1859,7 +1859,7 @@ textarea:focus-visible {
   .mission-xp { display: none; }
 }
 
-/* 홈 오늘 브리핑 날씨 지역 선택 */
+/* 홈 오늘 브리핑 */
 .briefing-head { flex-wrap: wrap; }
 .briefing-tools {
   display: flex;
@@ -1867,21 +1867,6 @@ textarea:focus-visible {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 8px;
-}
-.brief-weather-picker {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--ink-soft);
-  font-size: 12px;
-}
-.brief-weather-picker select {
-  padding: 4px 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--ink);
-  font: inherit;
 }
 
 /* 투자정보: 원 ↔ 베트남동 환산 */

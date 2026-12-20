@@ -200,41 +200,25 @@ try {
   check(home.overflow <= 1, "홈에 가로 스크롤이 없습니다", String(home.overflow));
   check(pageErrors.length === 0, "홈에서 처리되지 않은 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
-  await evaluate(`localStorage.setItem("sap-weather-cache-v3", JSON.stringify({
+  await evaluate(`localStorage.setItem("sap-weather-cache-v4", JSON.stringify({
     savedAt: Date.now(),
     items: [
-      { name: "천안", temp: 3, code: 1, high: 7, low: -2, precip: 10 },
       { name: "하노이", temp: 24, code: 2, high: 28, low: 20, precip: 30 }
     ]
   }))`);
   await navigate("index.html", 400);
-  await evaluate(`(() => {
-    const select = document.getElementById("brief-weather-city");
-    select.value = "hanoi";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  })()`);
   const homeWeather = await evaluate(`({
-    options: [...document.querySelectorAll("#brief-weather-city option")].map(option => option.value),
-    city: document.getElementById("brief-weather-city").value,
+    picker: Boolean(document.getElementById("brief-weather-city")),
     label: document.getElementById("brief-weather-label").textContent,
     main: document.querySelector("#brief-weather [data-brief-main]").textContent,
     sub: document.querySelector("#brief-weather [data-brief-sub]").textContent,
-    saved: localStorage.getItem("sap-brief-weather-city")
+    card: document.getElementById("brief-weather").textContent
   })`);
-  check(homeWeather.options.join(",") === "cheonan,hanoi" && homeWeather.city === "hanoi"
-    && homeWeather.label.includes("하노이") && /^-?\d+°$/.test(homeWeather.main)
-    && homeWeather.sub.includes("강수") && homeWeather.saved === "hanoi",
-    "홈 브리핑에서 천안·하노이 날씨를 선택하고 저장합니다", JSON.stringify(homeWeather));
-  await navigate("index.html", 400);
-  const homeWeatherReload = await evaluate(`({
-    city: document.getElementById("brief-weather-city").value,
-    label: document.getElementById("brief-weather-label").textContent,
-    main: document.querySelector("#brief-weather [data-brief-main]").textContent
-  })`);
-  check(homeWeatherReload.city === "hanoi" && homeWeatherReload.label.includes("하노이")
-    && /^-?\d+°$/.test(homeWeatherReload.main),
-    "선택한 홈 날씨 지역이 새로고침 후에도 유지됩니다", JSON.stringify(homeWeatherReload));
-  check(pageErrors.length === 0, "홈 날씨 지역 선택에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+  check(!homeWeather.picker && homeWeather.label.includes("하노이")
+    && /^-?\d+°$/.test(homeWeather.main)
+    && homeWeather.sub.includes("강수") && !homeWeather.card.includes("천안"),
+    "홈 브리핑은 하노이 날씨만 표시하고 지역 선택을 두지 않습니다", JSON.stringify(homeWeather));
+  check(pageErrors.length === 0, "홈 하노이 날씨 표시에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("game.html", 800);
   const gameMenu = await evaluate(`({
@@ -715,38 +699,44 @@ try {
         return { iso: current.date + "T" + hour + ":00", h: Number(hour), t: 22 + (index % 4), p: (index * 7) % 100 };
       });
     };
-    const base = [["서울", 3], ["부산", 8], ["대구", 9], ["인천", 2], ["광주", 7], ["대전", 5], ["천안", 4]]
-      .map(([name, temp], index) => ({
-        name, lat: 37.5 - index * 0.3, lon: 127 + index * 0.2,
-        temp, code: 1, high: temp + 3, low: temp - 4, precip: 20,
-        tomorrowHigh: temp + 4, tomorrowLow: temp - 3, tomorrowPrecip: 40,
-        todayMorningPrecip: 20, todayAfternoonPrecip: 30, tomorrowMorningPrecip: 30, tomorrowAfternoonPrecip: 50,
-        morning: temp, afternoon: temp + 2
-      }));
-    base.find(item => item.name === "천안").hours = hourly("Asia/Seoul");
+    const base = [["천안", 4]].map(([name, temp], index) => ({
+      name, lat: 36.8151, lon: 127.1139,
+      temp, code: 1, high: temp + 3, low: temp - 4, precip: 20,
+      tomorrowHigh: temp + 4, tomorrowLow: temp - 3, tomorrowPrecip: 40,
+      todayMorningPrecip: 20, todayAfternoonPrecip: 30, tomorrowMorningPrecip: 30, tomorrowAfternoonPrecip: 50,
+      morning: temp, afternoon: temp + 2
+    }));
+    base[0].hours = hourly("Asia/Seoul");
     base.push({
       name: "하노이", lat: 21.0278, lon: 105.8342, temp: 24, code: 2, high: 28, low: 20, precip: 35,
       tomorrowHigh: 29, tomorrowLow: 21, tomorrowPrecip: 45,
       todayMorningPrecip: 30, todayAfternoonPrecip: 40, tomorrowMorningPrecip: 35, tomorrowAfternoonPrecip: 55,
       morning: 23, afternoon: 27, hours: hourly("Asia/Ho_Chi_Minh")
     });
-    localStorage.setItem("sap-weather-cache-v3", JSON.stringify({ savedAt: Date.now(), items: base }));
+    localStorage.setItem("sap-weather-cache-v4", JSON.stringify({ savedAt: Date.now(), items: base }));
   })()`);
   await navigate("news.html", 500);
   const weatherPage = await evaluate(`({
     cards: [...document.querySelectorAll("#weather-grid .weather-city")].map(el => el.textContent),
-    cheonanHours: document.querySelectorAll("#weather-hourly-strip .weather-hour").length,
     hanoiHours: document.querySelectorAll("#weather-hanoi-hourly-strip .weather-hour").length,
     hanoiVisible: document.getElementById("weather-hanoi-hourly-strip").closest(".weather-hourly-block").hidden === false,
+    oldHourly: Boolean(document.getElementById("weather-hourly-strip")),
+    oldDate: Boolean(document.getElementById("weather-current-date")),
     advice: document.getElementById("weather-advice").textContent,
-    dates: [document.getElementById("weather-current-date").textContent, document.getElementById("weather-hanoi-date").textContent],
+    date: document.getElementById("weather-hanoi-date").textContent,
+    status: document.getElementById("weather-status").textContent,
+    mapLabel: document.getElementById("weather-map").getAttribute("aria-label"),
+    koreanText: /천안|서울|부산|대구|인천|광주|대전/.test(document.querySelector("main").textContent),
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
-  check(weatherPage.cards.length === 8 && weatherPage.cards.includes("하노이")
-    && weatherPage.cheonanHours === 24 && weatherPage.hanoiHours === 24 && weatherPage.hanoiVisible
-    && weatherPage.advice.includes("하노이") && weatherPage.advice.includes("천안")
-    && weatherPage.dates.every(text => text.length > 5) && weatherPage.overflow <= 1,
-    "날씨 페이지에 하노이 날씨와 천안·하노이 24시간 예보가 표시됩니다", JSON.stringify(weatherPage));
+  check(weatherPage.cards.length === 1 && weatherPage.cards[0] === "하노이"
+    && weatherPage.hanoiHours === 24 && weatherPage.hanoiVisible
+    && !weatherPage.oldHourly && !weatherPage.oldDate
+    && weatherPage.advice.includes("하노이") && !weatherPage.advice.includes("천안")
+    && weatherPage.date.length > 5 && weatherPage.status.includes("ICT")
+    && weatherPage.mapLabel.includes("하노이") && !weatherPage.koreanText
+    && weatherPage.overflow <= 1,
+    "날씨 페이지는 하노이 날씨·24시간 예보·하노이 중심 지도만 표시합니다", JSON.stringify(weatherPage));
   check(pageErrors.length === 0, "날씨 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await evaluate(`localStorage.setItem("sap-stocks-cache", JSON.stringify({
