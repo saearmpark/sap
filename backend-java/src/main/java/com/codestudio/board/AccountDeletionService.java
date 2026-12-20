@@ -24,6 +24,7 @@ public class AccountDeletionService {
     private final ReadingBookRepository readingBooks;
     private final ReadingBookContentRepository readingContents;
     private final ReadingBookmarkRepository readingBookmarks;
+    private final UserDataRepository userData;
 
     public AccountDeletionService(
             UserAccountRepository users,
@@ -38,7 +39,8 @@ public class AccountDeletionService {
             GameScoreRepository gameScores,
             ReadingBookRepository readingBooks,
             ReadingBookContentRepository readingContents,
-            ReadingBookmarkRepository readingBookmarks) {
+            ReadingBookmarkRepository readingBookmarks,
+            UserDataRepository userData) {
         this.users = users;
         this.sessions = sessions;
         this.passwordEncoder = passwordEncoder;
@@ -52,6 +54,7 @@ public class AccountDeletionService {
         this.readingBooks = readingBooks;
         this.readingContents = readingContents;
         this.readingBookmarks = readingBookmarks;
+        this.userData = userData;
     }
 
     @Transactional
@@ -82,6 +85,7 @@ public class AccountDeletionService {
         }
         readingBookmarks.deleteAllByOwnerId(userId);
         readingBooks.deleteAllByOwnerId(userId);
+        userData.deleteAllByOwnerId(userId);
         sessions.deleteAllByUserId(userId);
         users.delete(user);
     }

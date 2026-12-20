@@ -1858,3 +1858,74 @@ textarea:focus-visible {
   .missions-streak { align-self: flex-start; }
   .mission-xp { display: none; }
 }
+
+/* 홈 오늘 브리핑 날씨 지역 선택 */
+.briefing-head { flex-wrap: wrap; }
+.briefing-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.brief-weather-picker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+.brief-weather-picker select {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+/* 투자정보: 원 ↔ 베트남동 환산 */
+.vnd-converter {
+  margin: 16px 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.vnd-converter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-bottom: 10px;
+}
+.vnd-converter-head h2 { margin: 0; font-size: 16px; }
+.vnd-converter-rate { margin: 0; color: var(--ink-soft); font-size: 12px; }
+.vnd-converter-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: end;
+  gap: 8px 10px;
+}
+.vnd-converter-field { display: grid; gap: 4px; min-width: 0; }
+.vnd-converter-field label { color: var(--ink-soft); font-size: 12px; }
+.vnd-converter-field input {
+  width: 100%;
+  min-height: 40px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+}
+.vnd-converter-swap { padding-bottom: 9px; color: var(--ink-soft); font-size: 14px; }
+.vnd-converter-note { margin: 8px 0 0; color: var(--ink-soft); font-size: 12px; }
+
+@media (max-width: 640px) {
+  .briefing-tools { justify-content: flex-start; }
+  .vnd-converter-fields { grid-template-columns: 1fr; }
+  .vnd-converter-swap { display: none; }
+}

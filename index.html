@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 홈</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-76">
+<link rel="stylesheet" href="assets/style.css?v=labels-77">
 </head>
 <body>
 <div class="layout">
@@ -35,11 +35,19 @@
           <div class="eyebrow">TODAY</div>
           <h2 id="briefing-title">오늘 브리핑</h2>
         </div>
-        <span id="briefing-status" class="briefing-status" role="status" aria-live="polite">정보를 불러오는 중입니다...</span>
+        <div class="briefing-tools">
+          <label class="brief-weather-picker" for="brief-weather-city">날씨 지역
+            <select id="brief-weather-city">
+              <option value="cheonan">천안</option>
+              <option value="hanoi">하노이</option>
+            </select>
+          </label>
+          <span id="briefing-status" class="briefing-status" role="status" aria-live="polite">정보를 불러오는 중입니다...</span>
+        </div>
       </div>
       <div class="briefing-grid">
         <a class="brief-card" href="news.html" id="brief-weather">
-          <span class="brief-label">WEATHER · 천안</span>
+          <span class="brief-label" id="brief-weather-label">WEATHER · 천안</span>
           <span class="brief-main" data-brief-main>불러오는 중...</span>
           <span class="brief-sub" data-brief-sub>오늘 날씨를 확인합니다.</span>
         </a>
@@ -98,18 +106,24 @@
     </div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-76"></script>
-<script src="assets/auth.js?v=labels-76"></script>
-<script src="assets/missions.js?v=labels-76"></script>
+<script src="assets/common.js?v=labels-77"></script>
+<script src="assets/auth.js?v=labels-77"></script>
+<script src="assets/missions.js?v=labels-77"></script>
 <script>
   (() => {
     const API = window.SAPCommon.API_ROOT;
     const { localDate, addDays, addMonths, withTimeout } = window.SAPCommon;
     const statusEl = document.getElementById("briefing-status");
-    const WEATHER_CACHE_KEY = "sap-weather-cache-v2";
+    const WEATHER_CACHE_KEY = "sap-weather-cache-v3";
+    const WEATHER_CITY_KEY = "sap-brief-weather-city";
+    const WEATHER_CITIES = {
+      cheonan: { name: "천안", lat: 36.8151, lon: 127.1139, timeZone: "Asia/Seoul" },
+      hanoi: { name: "하노이", lat: 21.0278, lon: 105.8342, timeZone: "Asia/Ho_Chi_Minh" }
+    };
     const STOCKS_CACHE_KEY = "sap-stocks-cache";
     const WATCHLIST_KEY = "sap-stock-watchlist";
     const DEFAULT_WATCHLIST = ["005930", "000660", "069500"];
+    const weatherCitySelect = document.getElementById("brief-weather-city");
     const STUDY_HISTORY_KEYS = [
       { key: "sap-english-opic-history-v1", label: "영어" },
       { key: "sap-vietnamese-opic-history-v1", label: "베트남어" }
@@ -165,7 +179,16 @@
       return WEATHER_TEXT[code] || "흐림";
     }
 
-    function renderWeather(item) {
+    function readBriefWeatherCity() {
+      try {
+        const saved = localStorage.getItem(WEATHER_CITY_KEY);
+        return saved && WEATHER_CITIES[saved] ? saved : "cheonan";
+      } catch {
+        return "cheonan";
+      }
+    }
+
+    function renderWeather(item, city) {
       const current = Number.isFinite(item.temp) ? `${Math.round(item.temp)}°` : "-";
       const parts = [weatherName(item.code)];
       if (Number.isFinite(item.high) && Number.isFinite(item.low)) {
@@ -174,6 +197,8 @@
       if (Number.isFinite(item.precip)) parts.push(`강수 ${Math.round(item.precip)}%`);
       setText("brief-weather", "[data-brief-main]", current);
       setText("brief-weather", "[data-brief-sub]", parts.join(" · "));
+      const label = document.getElementById("brief-weather-label");
+      if (label) label.textContent = `WEATHER · ${city.name}`;
     }
 
     function renderMarket(quotes) {
@@ -243,37 +268,50 @@
       });
     }
 
+    let weatherRequest = 0;
+
     async function loadWeather() {
+      const cityKey = readBriefWeatherCity();
+      const city = WEATHER_CITIES[cityKey];
+      if (weatherCitySelect) weatherCitySelect.value = cityKey;
+      const requestId = ++weatherRequest;
       const cached = parseCache(WEATHER_CACHE_KEY);
-      const cachedCheonan = Array.isArray(cached?.items)
-        ? cached.items.find(item => item.name === "천안")
+      const cachedCity = Array.isArray(cached?.items)
+        ? cached.items.find(item => item.name === city.name)
         : null;
-      if (cachedCheonan) renderWeather(cachedCheonan);
+      if (cachedCity) renderWeather(cachedCity, city);
       try {
         const url = "https://api.open-meteo.com/v1/forecast"
-          + "?latitude=36.8151&longitude=127.1139"
+          + `?latitude=${city.lat}&longitude=${city.lon}`
           + "&current=temperature_2m,weather_code"
           + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-          + "&timezone=Asia%2FSeoul&forecast_days=1";
+          + `&timezone=${encodeURIComponent(city.timeZone)}&forecast_days=1`;
         const response = await withTimeout(fetch(url, { cache: "no-store" }), 8000);
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const data = await response.json();
+        if (requestId !== weatherRequest) return false;
         renderWeather({
           temp: data.current?.temperature_2m,
           code: data.current?.weather_code,
           high: data.daily?.temperature_2m_max?.[0],
           low: data.daily?.temperature_2m_min?.[0],
           precip: data.daily?.precipitation_probability_max?.[0]
-        });
+        }, city);
         return true;
       } catch {
-        if (!cachedCheonan) {
+        if (requestId === weatherRequest && !cachedCity) {
           setText("brief-weather", "[data-brief-main]", "--");
           setText("brief-weather", "[data-brief-sub]", "날씨를 불러오지 못했습니다.");
         }
         return false;
       }
     }
+
+    weatherCitySelect?.addEventListener("change", () => {
+      const cityKey = WEATHER_CITIES[weatherCitySelect.value] ? weatherCitySelect.value : "cheonan";
+      try { localStorage.setItem(WEATHER_CITY_KEY, cityKey); } catch {}
+      loadWeather();
+    });
 
     async function loadMarket() {
       const cached = parseCache(STOCKS_CACHE_KEY);
@@ -368,6 +406,6 @@
     });
   })();
 </script>
-<script src="assets/theme.js?v=labels-76"></script>
+<script src="assets/theme.js?v=labels-77"></script>
 </body>
 </html>

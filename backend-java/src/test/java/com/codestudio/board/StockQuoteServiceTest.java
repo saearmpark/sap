@@ -102,6 +102,49 @@ class StockQuoteServiceTest {
     }
 
     @Test
+    void parsesVietnameseDongExchangeRate() throws Exception {
+        Map<String, Map<String, Object>> collected = new LinkedHashMap<>();
+
+        StockQuoteService.collectFxFrom(mapper.readTree("""
+                {"exchangeInfo":{
+                  "reutersCode":"FX_VNDKRW",
+                  "name":"베트남 VND",
+                  "closePrice":"5.17",
+                  "fluctuations":"0.02",
+                  "fluctuationsRatio":"0.39",
+                  "fluctuationsType":{"code":"2"}
+                }}
+                """), "FX_VNDKRW", collected);
+
+        Map<String, Object> row = collected.get("FX_VNDKRW");
+        assertNotNull(row);
+        assertEquals("VND/KRW", row.get("symbol"));
+        assertEquals("환율", row.get("group"));
+        assertEquals(5.17, row.get("price"));
+        assertEquals(0.02, row.get("change"));
+        assertEquals(0.39, row.get("changePercent"));
+    }
+
+    @Test
+    void appliesNegativeSignToFallingExchangeRate() throws Exception {
+        Map<String, Map<String, Object>> collected = new LinkedHashMap<>();
+
+        StockQuoteService.collectFxFrom(mapper.readTree("""
+                {"exchangeInfo":{
+                  "closePrice":"5.10",
+                  "fluctuations":"0.05",
+                  "fluctuationsRatio":"0.97",
+                  "fluctuationsType":{"code":"5"}
+                }}
+                """), "FX_VNDKRW", collected);
+
+        Map<String, Object> row = collected.get("FX_VNDKRW");
+        assertNotNull(row);
+        assertEquals(-0.05, row.get("change"));
+        assertEquals(-0.97, row.get("changePercent"));
+    }
+
+    @Test
     void marksResultPartialWhenAQuoteTaskFails() {
         AtomicBoolean partial = new AtomicBoolean(false);
         StockQuoteService.task(() -> {

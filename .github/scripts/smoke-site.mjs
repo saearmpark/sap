@@ -171,6 +171,13 @@ try {
 
   await send("Page.enable");
   await send("Runtime.enable");
+  await send("Network.enable");
+  await send("Network.setBlockedURLs", {
+    urls: [
+      "*://board-backend-nngx.onrender.com/*",
+      "*://api.open-meteo.com/*"
+    ]
+  });
   on("Runtime.exceptionThrown", (params) => {
     const text = params.exceptionDetails?.exception?.description || params.exceptionDetails?.text || "unknown";
     pageErrors.push(text);
@@ -192,6 +199,42 @@ try {
   check(home.description.length > 20, "홈에 검색 설명 메타데이터가 있습니다");
   check(home.overflow <= 1, "홈에 가로 스크롤이 없습니다", String(home.overflow));
   check(pageErrors.length === 0, "홈에서 처리되지 않은 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`localStorage.setItem("sap-weather-cache-v3", JSON.stringify({
+    savedAt: Date.now(),
+    items: [
+      { name: "천안", temp: 3, code: 1, high: 7, low: -2, precip: 10 },
+      { name: "하노이", temp: 24, code: 2, high: 28, low: 20, precip: 30 }
+    ]
+  }))`);
+  await navigate("index.html", 400);
+  await evaluate(`(() => {
+    const select = document.getElementById("brief-weather-city");
+    select.value = "hanoi";
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  const homeWeather = await evaluate(`({
+    options: [...document.querySelectorAll("#brief-weather-city option")].map(option => option.value),
+    city: document.getElementById("brief-weather-city").value,
+    label: document.getElementById("brief-weather-label").textContent,
+    main: document.querySelector("#brief-weather [data-brief-main]").textContent,
+    sub: document.querySelector("#brief-weather [data-brief-sub]").textContent,
+    saved: localStorage.getItem("sap-brief-weather-city")
+  })`);
+  check(homeWeather.options.join(",") === "cheonan,hanoi" && homeWeather.city === "hanoi"
+    && homeWeather.label.includes("하노이") && /^-?\d+°$/.test(homeWeather.main)
+    && homeWeather.sub.includes("강수") && homeWeather.saved === "hanoi",
+    "홈 브리핑에서 천안·하노이 날씨를 선택하고 저장합니다", JSON.stringify(homeWeather));
+  await navigate("index.html", 400);
+  const homeWeatherReload = await evaluate(`({
+    city: document.getElementById("brief-weather-city").value,
+    label: document.getElementById("brief-weather-label").textContent,
+    main: document.querySelector("#brief-weather [data-brief-main]").textContent
+  })`);
+  check(homeWeatherReload.city === "hanoi" && homeWeatherReload.label.includes("하노이")
+    && /^-?\d+°$/.test(homeWeatherReload.main),
+    "선택한 홈 날씨 지역이 새로고침 후에도 유지됩니다", JSON.stringify(homeWeatherReload));
+  check(pageErrors.length === 0, "홈 날씨 지역 선택에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("game.html", 800);
   const gameMenu = await evaluate(`({
@@ -657,6 +700,81 @@ try {
   check(search.navLinks >= 10, "검색 페이지 사이드바가 렌더링됩니다");
   check(pageErrors.length === 0, "검색 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
+  await evaluate(`(() => {
+    const now = new Date();
+    const zoneNow = (timeZone) => {
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+        timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hour12: false
+      }).formatToParts(now).filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+      return { date: parts.year + "-" + parts.month + "-" + parts.day, hour: Number(parts.hour) % 24 };
+    };
+    const hourly = (timeZone) => {
+      const current = zoneNow(timeZone);
+      return Array.from({ length: 24 }, (_, index) => {
+        const hour = String((current.hour + index) % 24).padStart(2, "0");
+        return { iso: current.date + "T" + hour + ":00", h: Number(hour), t: 22 + (index % 4), p: (index * 7) % 100 };
+      });
+    };
+    const base = [["서울", 3], ["부산", 8], ["대구", 9], ["인천", 2], ["광주", 7], ["대전", 5], ["천안", 4]]
+      .map(([name, temp], index) => ({
+        name, lat: 37.5 - index * 0.3, lon: 127 + index * 0.2,
+        temp, code: 1, high: temp + 3, low: temp - 4, precip: 20,
+        tomorrowHigh: temp + 4, tomorrowLow: temp - 3, tomorrowPrecip: 40,
+        todayMorningPrecip: 20, todayAfternoonPrecip: 30, tomorrowMorningPrecip: 30, tomorrowAfternoonPrecip: 50,
+        morning: temp, afternoon: temp + 2
+      }));
+    base.find(item => item.name === "천안").hours = hourly("Asia/Seoul");
+    base.push({
+      name: "하노이", lat: 21.0278, lon: 105.8342, temp: 24, code: 2, high: 28, low: 20, precip: 35,
+      tomorrowHigh: 29, tomorrowLow: 21, tomorrowPrecip: 45,
+      todayMorningPrecip: 30, todayAfternoonPrecip: 40, tomorrowMorningPrecip: 35, tomorrowAfternoonPrecip: 55,
+      morning: 23, afternoon: 27, hours: hourly("Asia/Ho_Chi_Minh")
+    });
+    localStorage.setItem("sap-weather-cache-v3", JSON.stringify({ savedAt: Date.now(), items: base }));
+  })()`);
+  await navigate("news.html", 500);
+  const weatherPage = await evaluate(`({
+    cards: [...document.querySelectorAll("#weather-grid .weather-city")].map(el => el.textContent),
+    cheonanHours: document.querySelectorAll("#weather-hourly-strip .weather-hour").length,
+    hanoiHours: document.querySelectorAll("#weather-hanoi-hourly-strip .weather-hour").length,
+    hanoiVisible: document.getElementById("weather-hanoi-hourly-strip").closest(".weather-hourly-block").hidden === false,
+    advice: document.getElementById("weather-advice").textContent,
+    dates: [document.getElementById("weather-current-date").textContent, document.getElementById("weather-hanoi-date").textContent],
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(weatherPage.cards.length === 8 && weatherPage.cards.includes("하노이")
+    && weatherPage.cheonanHours === 24 && weatherPage.hanoiHours === 24 && weatherPage.hanoiVisible
+    && weatherPage.advice.includes("하노이") && weatherPage.advice.includes("천안")
+    && weatherPage.dates.every(text => text.length > 5) && weatherPage.overflow <= 1,
+    "날씨 페이지에 하노이 날씨와 천안·하노이 24시간 예보가 표시됩니다", JSON.stringify(weatherPage));
+  check(pageErrors.length === 0, "날씨 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`localStorage.setItem("sap-stocks-cache", JSON.stringify({
+    updatedAt: Date.now(),
+    quotes: [
+      { symbol: "VND/KRW", name: "베트남동 (100동)", group: "환율", price: 5.5, change: 0.02, changePercent: 0.36, currency: "KRW", session: "regular", marketState: "open" },
+      { symbol: "005930", name: "삼성전자", group: "국내", price: 70000, change: 500, changePercent: 0.72, currency: "KRW", session: "regular", marketState: "open" }
+    ]
+  }))`);
+  await navigate("stocks.html", 500);
+  const stocksConverter = await evaluate(`({
+    rate: document.getElementById("vnd-converter-rate").textContent,
+    krw: document.getElementById("krw-amount").value,
+    card: Boolean(document.getElementById("stock-VND/KRW")),
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(stocksConverter.rate.includes("5.5") && stocksConverter.rate.includes("1,000 VND = 55원")
+    && stocksConverter.krw === "5500" && stocksConverter.card && stocksConverter.overflow <= 1,
+    "투자정보에 베트남동 환율 카드와 원 환산 계산기가 표시됩니다", JSON.stringify(stocksConverter));
+  await evaluate(`(() => {
+    const krw = document.getElementById("krw-amount");
+    krw.value = "11000";
+    krw.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  const stocksReverse = await evaluate(`document.getElementById("vnd-amount").value`);
+  check(stocksReverse === "200000", "원화 입력으로 베트남동 금액을 역산합니다", stocksReverse);
+  check(pageErrors.length === 0, "투자정보 환산 계산기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   for (const page of ["manual.html", "english.html", "vietnamese.html", "calendar.html"]) {
     await navigate(page, 600);
     const info = await evaluate(`({
@@ -694,6 +812,131 @@ try {
   check(translatorMemory.output === "안녕하세요, 스모크" && translatorMemory.status.includes("저장한 표현 보정") && translatorMemory.saved,
     "저장한 표현 보정이 번역 결과에 우선 적용됩니다", JSON.stringify(translatorMemory));
   check(pageErrors.length === 0, "한·베 번역기 표현 보정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`localStorage.setItem("sap-app-translator-memory-v1", JSON.stringify([
+    null, "bad",
+    { sourceLang: "fr", source: "Bonjour", target: "안녕" },
+    { sourceLang: "vi", source: "", target: "빈 문장" },
+    { sourceLang: "vi", source: "Xin chào", target: "" },
+    { sourceLang: "vi", source: "Cảm ơn", target: "감사합니다, 스모크", updatedAt: Date.now() },
+    { sourceLang: "vi", source: "Cảm ơn", target: "중복 항목", updatedAt: Date.now() }
+  ]))`);
+  await navigate("learn.html?app=translator", 600);
+  const translatorSanitized = await evaluate(`(() => {
+    const stored = JSON.parse(localStorage.getItem("sap-app-translator-memory-v1") || "[]");
+    return {
+      stored,
+      items: [...document.querySelectorAll("#translator-memory-list li")].map(el => el.textContent)
+    };
+  })()`);
+  check(translatorSanitized.stored.length === 1 && translatorSanitized.stored[0].source === "Cảm ơn"
+    && translatorSanitized.stored[0].target === "감사합니다, 스모크"
+    && translatorSanitized.items.length === 1 && translatorSanitized.items[0].includes("감사합니다, 스모크"),
+    "형식이 잘못된 번역 표현 보정은 걸러내고 유효한 항목만 유지합니다", JSON.stringify(translatorSanitized));
+
+  await evaluate(`(() => {
+    window.__downloads = [];
+    const originalCreate = URL.createObjectURL.bind(URL);
+    const originalClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = blob => {
+      const url = originalCreate(blob);
+      window.__downloads.push({ blob, name: "" });
+      return url;
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      const last = window.__downloads[window.__downloads.length - 1];
+      if (last) last.name = this.download;
+    };
+    document.getElementById("translator-memory-export").click();
+    URL.createObjectURL = originalCreate;
+    HTMLAnchorElement.prototype.click = originalClick;
+  })()`);
+  const translatorBackup = await evaluate(`(async () => {
+    const item = window.__downloads[window.__downloads.length - 1];
+    const text = item ? await item.blob.text() : "";
+    return {
+      name: item?.name || "",
+      status: document.getElementById("translator-memory-status").textContent,
+      parsed: text ? JSON.parse(text) : null
+    };
+  })()`);
+  check(translatorBackup.name === "한베-표현-보정-백업.json" && translatorBackup.parsed?.version === 1
+    && translatorBackup.parsed?.entries?.length === 1
+    && translatorBackup.parsed.entries[0].target === "감사합니다, 스모크"
+    && translatorBackup.status.includes("JSON 파일로 백업"),
+    "번역 표현 보정을 JSON 파일로 백업합니다",
+    JSON.stringify({ name: translatorBackup.name, status: translatorBackup.status, entries: translatorBackup.parsed?.entries?.length }));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("translator-memory-import");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([
+      JSON.stringify({ version: 1, entries: [
+        { sourceLang: "ko", source: "감사합니다", target: "Cảm ơn nhiều" },
+        { sourceLang: "fr", source: "Merci", target: "고마워" }
+      ] })
+    ], "backup.json", { type: "application/json" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await sleep(250);
+  const translatorRestore = await evaluate(`(() => {
+    const stored = JSON.parse(localStorage.getItem("sap-app-translator-memory-v1") || "[]");
+    const input = document.getElementById("translator-input");
+    input.value = "감사합니다";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    return {
+      stored,
+      status: document.getElementById("translator-memory-status").textContent,
+      list: [...document.querySelectorAll("#translator-memory-list li")].map(el => el.textContent)
+    };
+  })()`);
+  await sleep(700);
+  const translatorRestoredOutput = await evaluate(`document.getElementById("translator-vi-output").textContent`);
+  check(translatorRestore.stored.length === 2
+    && translatorRestore.stored.some(item => item.source === "감사합니다" && item.target === "Cảm ơn nhiều")
+    && translatorRestore.status.includes("백업에서 복원")
+    && translatorRestore.list.some(text => text.includes("Cảm ơn nhiều"))
+    && translatorRestoredOutput === "Cảm ơn nhiều",
+    "번역 표현 보정 JSON 백업을 복원하고 저장한 번역을 적용합니다",
+    JSON.stringify({ ...translatorRestore, output: translatorRestoredOutput }));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("translator-memory-import");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([
+      JSON.stringify({ version: 1, entries: [{ sourceLang: "fr", source: "Merci", target: "고마워" }] })
+    ], "invalid.json", { type: "application/json" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  await sleep(250);
+  const translatorInvalidImport = await evaluate(`({
+    status: document.getElementById("translator-memory-status").textContent,
+    count: JSON.parse(localStorage.getItem("sap-app-translator-memory-v1") || "[]").length
+  })`);
+  check(translatorInvalidImport.status.includes("백업을 불러오지 못했습니다") && translatorInvalidImport.count === 2,
+    "복원할 표현이 없는 JSON 파일은 기존 표현을 유지하고 안내합니다", JSON.stringify(translatorInvalidImport));
+
+  const translatorGuestSync = await evaluate(`(() => {
+    const status = document.getElementById("translator-memory-sync-status");
+    const initial = status.textContent;
+    document.getElementById("translator-memory-sync").click();
+    return { initial, after: status.textContent };
+  })()`);
+  check(translatorGuestSync.initial.includes("로그인하면") && translatorGuestSync.after.includes("로그인 후 계정 동기화"),
+    "로그인하지 않으면 번역 표현 동기화가 안내만 표시합니다", JSON.stringify(translatorGuestSync));
+
+  await evaluate(`localStorage.setItem("sap-user", JSON.stringify({ id: "smoke-admin", username: "smoke-admin", displayName: "스모크 관리자", isAdmin: true })); localStorage.setItem("sap-access-token", "smoke-token");`);
+  await navigate("learn.html?app=translator", 800);
+  const translatorOfflineSync = await evaluate(`({
+    status: document.getElementById("translator-memory-sync-status").textContent,
+    stored: JSON.parse(localStorage.getItem("sap-app-translator-memory-v1") || "[]").length
+  })`);
+  check(translatorOfflineSync.status.includes("계정 동기화에 실패했습니다") && translatorOfflineSync.stored === 2,
+    "연결이 끊겨도 번역 표현 동기화가 실패 안내를 표시하고 로컬 표현을 유지합니다", JSON.stringify(translatorOfflineSync));
+  check(pageErrors.length === 0, "한·베 번역기 백업·동기화 실패 처리에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+  await evaluate(`localStorage.removeItem("sap-user"); localStorage.removeItem("sap-access-token");`);
 
   await navigate("learn.html?app=translator-en", 500);
   const translatorEnReady = await evaluate(`({
@@ -740,6 +983,14 @@ try {
   })`);
   check(vehicleGuest.segmentActions === 0 && vehicleGuest.historyDeletes === 0 && vehicleGuest.importHidden,
     "비관리자는 차량 기록을 수정·삭제하거나 복원할 수 없습니다", JSON.stringify(vehicleGuest));
+  const vehicleGuestSync = await evaluate(`(() => {
+    const status = document.getElementById("vehicle-sync-status");
+    const initial = status.textContent;
+    document.getElementById("vehicle-sync-now").click();
+    return { initial, after: status.textContent };
+  })()`);
+  check(vehicleGuestSync.initial.includes("로그인하면") && vehicleGuestSync.after.includes("로그인 후 계정 동기화"),
+    "로그인하지 않으면 차량 기록 동기화가 안내만 표시합니다", JSON.stringify(vehicleGuestSync));
   await evaluate(`localStorage.setItem("sap-user", JSON.stringify({ id: "smoke-admin", username: "smoke-admin", displayName: "스모크 관리자", isAdmin: true }))`);
   await navigate("vehicle.html", 700);
   await evaluate(`document.getElementById("vehicle-date").value = "2001-01-01"; document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }))`);
@@ -766,7 +1017,98 @@ try {
   })`);
   check(vehiclePersisted.count === "1" && vehiclePersisted.summary.includes("차고지 → 검수동") && vehiclePersisted.history.includes("2001. 01. 01"),
     "날짜를 이동해도 저장 기록이 유지됩니다", JSON.stringify(vehiclePersisted));
-  check(pageErrors.length === 0, "차량 기록 사용 중 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`(() => {
+    const month = document.getElementById("vehicle-month");
+    month.value = "2001-01";
+    month.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  const vehicleMonthly = await evaluate(`({
+    days: document.getElementById("vehicle-month-days").textContent,
+    segments: document.getElementById("vehicle-month-segments").textContent,
+    km: document.getElementById("vehicle-month-km").textContent,
+    summary: document.getElementById("vehicle-month-summary").textContent
+  })`);
+  check(vehicleMonthly.days === "1일" && vehicleMonthly.segments === "1" && vehicleMonthly.km === "25 km"
+    && vehicleMonthly.summary.includes("01.01"),
+    "차량 기록 월별 요약이 선택한 달의 기록을 집계합니다", JSON.stringify(vehicleMonthly));
+
+  await evaluate(`(() => {
+    window.__downloads = [];
+    const originalCreate = URL.createObjectURL.bind(URL);
+    const originalClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = blob => {
+      const url = originalCreate(blob);
+      window.__downloads.push({ blob, name: "", url });
+      return url;
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      const last = window.__downloads[window.__downloads.length - 1];
+      if (last) last.name = this.download;
+    };
+    document.getElementById("vehicle-export-month-csv").click();
+    URL.createObjectURL = originalCreate;
+    HTMLAnchorElement.prototype.click = originalClick;
+  })()`);
+  const vehicleCsv = await evaluate(`(async () => {
+    const item = window.__downloads[window.__downloads.length - 1];
+    return { name: item?.name || "", text: item ? await item.blob.text() : "" };
+  })()`);
+  check(vehicleCsv.name === "베트남-회사차량-이동기록-2001-01.csv"
+    && vehicleCsv.text.includes("날짜") && vehicleCsv.text.includes("2001-01-01")
+    && vehicleCsv.text.includes("차고지") && vehicleCsv.text.includes("검수동")
+    && !vehicleCsv.text.includes("2001-01-02"),
+    "차량 기록을 선택한 달의 CSV 파일로 내보냅니다", JSON.stringify({ name: vehicleCsv.name, preview: vehicleCsv.text.slice(0, 160) }));
+
+  await evaluate(`document.getElementById("vehicle-preset-in").click()`);
+  await evaluate(`document.getElementById("vehicle-preset-out").click()`);
+  const vehiclePreset = await evaluate(`(() => {
+    const now = new Date();
+    const today = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0");
+    const month = document.getElementById("vehicle-month");
+    month.value = today.slice(0, 7);
+    month.dispatchEvent(new Event("change", { bubbles: true }));
+    const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
+    const todayRecord = records.find(item => item.date === today);
+    return {
+      today,
+      date: document.getElementById("vehicle-date").value,
+      count: document.getElementById("vehicle-segment-count").textContent,
+      titles: [...document.querySelectorAll("#vehicle-segments .vehicle-segment-title")].map(el => el.textContent),
+      stored: todayRecord?.segments || [],
+      monthDays: document.getElementById("vehicle-month-days").textContent,
+      monthSegments: document.getElementById("vehicle-month-segments").textContent,
+      monthKm: document.getElementById("vehicle-month-km").textContent
+    };
+  })()`);
+  check(vehiclePreset.date === vehiclePreset.today && vehiclePreset.count === "2"
+    && vehiclePreset.titles.some(title => title.includes("신라모노그램 하노이 → SEVT 타이응우옌"))
+    && vehiclePreset.titles.some(title => title.includes("SEVT 타이응우옌 → 신라모노그램 하노이"))
+    && vehiclePreset.stored.length === 2
+    && vehiclePreset.stored.every(item => /^\d{2}:\d{2}$/.test(item.startTime) && item.startTime === item.endTime
+      && item.from && item.to && item.distance === null)
+    && vehiclePreset.monthDays === "1일" && vehiclePreset.monthSegments === "2" && vehiclePreset.monthKm === "0 km",
+    "출근·퇴근 빠른 기록이 오늘 날짜에 현재 시각으로 두 구간을 추가합니다", JSON.stringify(vehiclePreset));
+
+  const vehicleNowTime = await evaluate(`(() => {
+    const input = document.getElementById("vehicle-start-time");
+    input.value = "";
+    document.querySelector('[data-now-target="vehicle-start-time"]').click();
+    return input.value;
+  })()`);
+  check(/^\d{2}:\d{2}$/.test(vehicleNowTime), "현재 시각 버튼이 시간 입력을 채웁니다", vehicleNowTime);
+
+  await evaluate(`localStorage.setItem("sap-access-token", "smoke-token")`);
+  await navigate("vehicle.html", 700);
+  const vehicleOfflineSync = await evaluate(`({
+    status: document.getElementById("vehicle-sync-status").textContent,
+    stored: JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]").length,
+    segments: document.getElementById("vehicle-segment-count").textContent
+  })`);
+  check(vehicleOfflineSync.status.includes("계정 동기화에 실패했습니다") && vehicleOfflineSync.stored >= 2
+    && vehicleOfflineSync.segments === "2",
+    "연결이 끊겨도 차량 기록 동기화가 실패 안내를 표시하고 로컬 기록을 유지합니다", JSON.stringify(vehicleOfflineSync));
+  check(pageErrors.length === 0, "차량 기록 사용·동기화 실패에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   await evaluate(`localStorage.removeItem("sap-user"); localStorage.removeItem("sap-access-token");`);
 
   for (const page of ["english.html", "vietnamese.html"]) {

@@ -41,7 +41,7 @@
       { href: "apps.html", label: "공용 도구" }
     ] },
     { label: "출장", items: [
-      { href: "vehicle.html", label: "차량 기록" },
+      { href: "vehicle.html", label: "출퇴근 기록" },
       { href: "hotel.html", label: "호텔" }
     ] },
     { label: "계정", items: [
@@ -147,6 +147,32 @@
       document.dispatchEvent(new CustomEvent("sap:hidden-apps-changed", { detail: { hidden: [...next] } }));
     }
     return [...next];
+  }
+
+  async function fetchUserData(key) {
+    if (!window.SAPAuth?.getToken?.()) return null;
+    const response = await window.SAPAuth.apiFetch(`${API_ROOT}/user-data/${encodeURIComponent(key)}`, {
+      suppressAuthRedirect: true,
+      cache: "no-store"
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const body = await response.json();
+    if (!body || typeof body !== "object") return null;
+    return { data: body.data, updatedAt: Number(body.updatedAt) || 0 };
+  }
+
+  async function saveUserData(key, data) {
+    if (!window.SAPAuth?.getToken?.()) return null;
+    const response = await window.SAPAuth.apiFetch(`${API_ROOT}/user-data/${encodeURIComponent(key)}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      suppressAuthRedirect: true
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const body = await response.json();
+    return { updatedAt: Number(body?.updatedAt) || Date.now() };
   }
 
   async function refreshNavSettings({ force = false } = {}) {
@@ -627,10 +653,10 @@
 
   window.SAPCommon = {
     API_ROOT, addDays, addMonths, appItems: () => APP_ITEMS.map(item => ({ ...item })), applyHiddenApps, applyHiddenNav,
-    buildNotificationItems, clearNotificationState, escapeHtml, expandOccurrences, fetchWithTimeout,
+    buildNotificationItems, clearNotificationState, escapeHtml, expandOccurrences, fetchUserData, fetchWithTimeout,
     hiddenAppKeys: () => [...hiddenAppKeys], hiddenNavKeys: () => [...hiddenNavKeys], localDate, markNotificationSynced,
     navItems, notificationUnreadCount, readCache, refreshNavSettings, refreshNotificationCache, relTime, renderSidebar,
-    sortNotificationItems, updateNotificationBadge, withTimeout, writeCache
+    saveUserData, sortNotificationItems, updateNotificationBadge, withTimeout, writeCache
   };
   ensureSkipLink();
   renderSidebar();

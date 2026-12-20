@@ -36,7 +36,7 @@ public class StockQuoteService {
     private static final String NAVER_KR_URL =
             "https://polling.finance.naver.com/api/realtime/domestic/stock/005930,000660,402340,069500";
     private static final String NAVER_FX_URL = "https://api.stock.naver.com/marketindex/exchange/";
-    private static final List<String> FX_CODES = List.of("FX_USDKRW");
+    private static final List<String> FX_CODES = List.of("FX_USDKRW", "FX_VNDKRW");
     private static final String UPBIT_URL =
             "https://api.upbit.com/v1/ticker?markets=KRW-BTC";
 
@@ -47,7 +47,7 @@ public class StockQuoteService {
     private static final List<String> ORDER = List.of(
             "005930", "000660", "402340", "069500",
             "NVDA", "AAPL", "GOOGL", "SPY", "QQQ",
-            "FX_USDKRW",
+            "FX_USDKRW", "FX_VNDKRW",
             "BTC",
             "GLD", "CL.F");
 
@@ -64,6 +64,7 @@ public class StockQuoteService {
         INFO.put("QQQ", new Info("나스닥 100 ETF", "QQQ", "미국", "USD"));
 
         INFO.put("FX_USDKRW", new Info("원/달러", "USD/KRW", "환율", "KRW"));
+        INFO.put("FX_VNDKRW", new Info("베트남동 (100동)", "VND/KRW", "환율", "KRW"));
 
         INFO.put("BTC", new Info("비트코인", "BTC", "코인", "KRW"));
 
@@ -231,28 +232,31 @@ public class StockQuoteService {
 
     private void collectFx(Map<String, Map<String, Object>> collected) {
         for (String fxCode : FX_CODES) {
-            JsonNode root = get(NAVER_FX_URL + fxCode);
-            JsonNode exchange = root.path("exchangeInfo");
-            if (exchange.isMissingNode() || exchange.isEmpty()) {
-                continue;
-            }
-            Info info = INFO.get(fxCode);
-            if (info == null) {
-                continue;
-            }
-            double price = num(exchange.path("closePrice").asText(""));
-            double change = num(exchange.path("fluctuations").asText(""));
-            double percent = num(exchange.path("fluctuationsRatio").asText(""));
-            String sign = exchange.path("fluctuationsType").path("code").asText("");
-            if ("4".equals(sign) || "5".equals(sign)) {
-                change = -Math.abs(change);
-                percent = -Math.abs(percent);
-            } else if ("3".equals(sign)) {
-                change = 0;
-                percent = 0;
-            }
-            collected.put(fxCode, row(info, price, change, percent, "regular", "open"));
+            collectFxFrom(get(NAVER_FX_URL + fxCode), fxCode, collected);
         }
+    }
+
+    static void collectFxFrom(JsonNode root, String fxCode, Map<String, Map<String, Object>> collected) {
+        JsonNode exchange = root.path("exchangeInfo");
+        if (exchange.isMissingNode() || exchange.isEmpty()) {
+            return;
+        }
+        Info info = INFO.get(fxCode);
+        if (info == null) {
+            return;
+        }
+        double price = num(exchange.path("closePrice").asText(""));
+        double change = num(exchange.path("fluctuations").asText(""));
+        double percent = num(exchange.path("fluctuationsRatio").asText(""));
+        String sign = exchange.path("fluctuationsType").path("code").asText("");
+        if ("4".equals(sign) || "5".equals(sign)) {
+            change = -Math.abs(change);
+            percent = -Math.abs(percent);
+        } else if ("3".equals(sign)) {
+            change = 0;
+            percent = 0;
+        }
+        collected.put(fxCode, row(info, price, change, percent, "regular", "open"));
     }
 
     private JsonNode get(String url) {

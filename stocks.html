@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="국내외 주식, KODEX 200, 나스닥, 비트코인, 원/달러 환율, 금 ETF, WTI 유가와 경제 소식을 10초마다 갱신합니다.">
+<meta name="description" content="국내외 주식, KODEX 200, 나스닥, 비트코인, 원/달러·원/베트남동 환율, 금 ETF, WTI 유가와 경제 소식을 10초마다 갱신합니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/stocks.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 투자정보">
-<meta property="og:description" content="국내외 주식, KODEX 200, 나스닥, 비트코인, 원/달러 환율, 금 ETF, WTI 유가와 경제 소식을 10초마다 갱신합니다.">
+<meta property="og:description" content="국내외 주식, KODEX 200, 나스닥, 비트코인, 원/달러·원/베트남동 환율, 금 ETF, WTI 유가와 경제 소식을 10초마다 갱신합니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/stocks.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 투자정보</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-76">
+<link rel="stylesheet" href="assets/style.css?v=labels-77">
 </head>
 <body>
 <div class="layout">
@@ -29,7 +29,7 @@
   <main class="main">
     <div class="eyebrow">INVEST</div>
     <h1>투자정보</h1>
-    <p>국내·미국 시가총액 상위 종목과 대표 ETF, 원/달러 환율, 비트코인, 금 ETF, WTI 유가 시세를 10초마다 갱신합니다. 카드의 별표로 관심종목을 저장하면 홈 오늘 브리핑에도 반영됩니다. 정규장 밖의 장전·시간외 값은 배지로 구분하고, 아래에는 경제 관련 소식을 함께 보여줍니다.</p>
+    <p>국내·미국 시가총액 상위 종목과 대표 ETF, 원/달러·원/베트남동 환율, 비트코인, 금 ETF, WTI 유가 시세를 10초마다 갱신합니다. 카드의 별표로 관심종목을 저장하면 홈 오늘 브리핑에도 반영됩니다. 정규장 밖의 장전·시간외 값은 배지로 구분하고, 아래에는 경제 관련 소식을 함께 보여줍니다.</p>
 
     <section class="stock-watchlist" aria-labelledby="stock-watchlist-title">
       <div class="stock-watchlist-head">
@@ -40,6 +40,26 @@
     </section>
 
     <p id="stocks-status" class="stocks-status" role="status" aria-live="polite">시세를 불러오는 중입니다...</p>
+
+    <section class="vnd-converter" aria-labelledby="vnd-converter-title">
+      <div class="vnd-converter-head">
+        <h2 id="vnd-converter-title">베트남동 ↔ 원 환산</h2>
+        <p id="vnd-converter-rate" class="vnd-converter-rate">환율을 불러오는 중입니다...</p>
+      </div>
+      <div class="vnd-converter-fields">
+        <div class="vnd-converter-field">
+          <label for="vnd-amount">베트남동 (VND)</label>
+          <input id="vnd-amount" type="number" min="0" step="1" inputmode="numeric" value="100000">
+        </div>
+        <div class="vnd-converter-swap" aria-hidden="true">↔</div>
+        <div class="vnd-converter-field">
+          <label for="krw-amount">대한민국 원 (KRW)</label>
+          <input id="krw-amount" type="number" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+      <p class="vnd-converter-note">하나은행 고시 100동 기준 환율로 계산한 참고 금액입니다. 실제 환전·결제 금액과 다를 수 있습니다.</p>
+    </section>
+
     <div id="stocks-list" class="stocks-list"></div>
 
     <section class="investment-news" aria-label="경제 소식">
@@ -49,9 +69,9 @@
     </section>
   </main>
 </div>
-<script src="assets/common.js?v=labels-76"></script>
-<script src="assets/auth.js?v=labels-76"></script>
-<script src="assets/feed.js?v=labels-76"></script>
+<script src="assets/common.js?v=labels-77"></script>
+<script src="assets/auth.js?v=labels-77"></script>
+<script src="assets/feed.js?v=labels-77"></script>
 <script>
   (() => {
     const API = window.SAPCommon.API_ROOT;
@@ -63,6 +83,10 @@
     const DEFAULT_WATCHLIST = ["005930", "000660", "069500"];
     const watchlistListEl = document.getElementById("stock-watchlist-list");
     const watchlistStatusEl = document.getElementById("stock-watchlist-status");
+    const vndAmountEl = document.getElementById("vnd-amount");
+    const krwAmountEl = document.getElementById("krw-amount");
+    const vndRateEl = document.getElementById("vnd-converter-rate");
+    let vndRatePer100 = null;
     let lastSignature = "";
     let lastQuotes = [];
     let watchlist = readWatchlist();
@@ -167,6 +191,43 @@
       watchlistStatusEl.textContent = `${items.length}개`;
     }
 
+    function updateConverterRate(quotes) {
+      const quote = Array.isArray(quotes) ? quotes.find(item => item.symbol === "VND/KRW") : null;
+      const price = Number(quote?.price);
+      if (!Number.isFinite(price) || price <= 0) {
+        if (vndRatePer100 === null && vndRateEl) vndRateEl.textContent = "베트남동 환율 정보를 불러오지 못했습니다.";
+        return;
+      }
+      vndRatePer100 = price;
+      if (vndRateEl) {
+        const rateText = price.toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+        const thousand = Math.round(price * 10).toLocaleString("ko-KR");
+        vndRateEl.textContent = `100 VND = ${rateText}원 · 1,000 VND = ${thousand}원`;
+      }
+      convertFromVnd();
+    }
+
+    function convertFromVnd() {
+      if (vndRatePer100 === null) return;
+      const raw = vndAmountEl.value.trim();
+      if (raw === "") { krwAmountEl.value = ""; return; }
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0) { krwAmountEl.value = ""; return; }
+      krwAmountEl.value = String(Math.round(value * vndRatePer100 / 100));
+    }
+
+    function convertFromKrw() {
+      if (vndRatePer100 === null) return;
+      const raw = krwAmountEl.value.trim();
+      if (raw === "") { vndAmountEl.value = ""; return; }
+      const value = Number(raw);
+      if (!Number.isFinite(value) || value < 0) { vndAmountEl.value = ""; return; }
+      vndAmountEl.value = String(Math.round(value * 100 / vndRatePer100));
+    }
+
+    vndAmountEl?.addEventListener("input", convertFromVnd);
+    krwAmountEl?.addEventListener("input", convertFromKrw);
+
     function formatPrice(value, currency) {
       if (!Number.isFinite(value)) return "-";
       if (currency === "KRW") {
@@ -270,6 +331,7 @@
       });
       listEl.replaceChildren(...nodes);
       renderWatchlist(quotes);
+      updateConverterRate(quotes);
     }
 
     const FETCH_TIMEOUT_MS = 90000;
@@ -301,6 +363,7 @@
         writeQuoteCache(quotes, data.updatedAt);
       } catch (error) {
         const cached = readQuoteCache();
+        if (vndRatePer100 === null && vndRateEl) vndRateEl.textContent = "베트남동 환율 정보를 불러오지 못했습니다.";
         statusEl.textContent = cached
           ? `서버 연결이 느립니다. 저장된 시세 · 업데이트 ${formatUpdatedAt(cached.updatedAt)} (${window.SAPCommon.relTime(cached.updatedAt)})`
           : "시세 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.";
@@ -340,6 +403,6 @@
     noun: "경제 소식",
   });
 </script>
-<script src="assets/theme.js?v=labels-76"></script>
+<script src="assets/theme.js?v=labels-77"></script>
 </body>
 </html>

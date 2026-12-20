@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-76">
+<link rel="stylesheet" href="assets/style.css?v=labels-77">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-76"></script>
-<script src="assets/auth.js?v=labels-76"></script>
+<script src="assets/common.js?v=labels-77"></script>
+<script src="assets/auth.js?v=labels-77"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -81,7 +81,7 @@
       { key: "vietnamese", label: "베트남어" },
       { key: "manual", label: "웹제작절차" },
       { key: "apps", label: "공용자료" },
-      { key: "vehicle", label: "출장" },
+      { key: "vehicle", label: "출퇴근·출장" },
       { key: "news", label: "날씨·투자·호텔" },
       { key: "board", label: "게시판" },
       { key: "file", label: "자료실" },
@@ -166,13 +166,13 @@
         staticIndex.push({
           key: "news",
           title: "날씨",
-          text: "서울 부산 대구 인천 광주 대전 천안 현재 날씨 기온 최고 최저 강수확률 천안 시간대별 24시간 예상",
+          text: "서울 부산 대구 인천 광주 대전 천안 하노이 현재 날씨 기온 최고 최저 강수확률 천안 하노이 시간대별 24시간 예상 한국 시간 베트남 시간",
           href: "news.html"
         });
         staticIndex.push({
           key: "news",
           title: "투자정보",
-          text: "국내외 주식 시세 · 코스피 나스닥 엔비디아 애플 · 비트코인 코인 · 원달러 환율 · 금리 · 금 ETF · WTI 유가",
+          text: "국내외 주식 시세 · 코스피 나스닥 엔비디아 애플 · 비트코인 코인 · 원달러 환율 · 베트남동 원 환율 환산 계산기 VND KRW · 금리 · 금 ETF · WTI 유가",
           href: "stocks.html"
         });
         staticIndex.push({
@@ -183,8 +183,8 @@
         });
         staticIndex.push({
           key: "vehicle",
-          title: "베트남 출장 회사 차량 이동 기록",
-          text: "차량 기록 종이 양식 출발지 도착지 이동 거리 도착 시각 기사님 차고지 빈 차 이동 대기 장소 서명 확인 인쇄 CSV 백업",
+          title: "출퇴근·차량 이동 기록",
+          text: "출근 퇴근 차량 기록 회사 차량 신라모노그램 하노이 SEVT 타이응우옌 빠른 기록 출발지 도착지 이동 거리 도착 시각 차고지 월별 요약 CSV 백업 계정 동기화",
           href: "vehicle.html"
         });
         staticIndex.push({
@@ -211,7 +211,7 @@
         staticIndex.push({
           key: "learn",
           title: "한·베 말 번역기 앱 설치",
-          text: "안드로이드 앱 설치 PWA 홈 화면 추가 한국어 베트남어 음성 번역 직접 입력 언어 표현 보정 오프라인 기본 표현",
+          text: "안드로이드 앱 설치 PWA 홈 화면 추가 한국어 베트남어 음성 번역 직접 입력 언어 표현 보정 JSON 백업 복원 계정 동기화 오프라인 기본 표현",
           href: "translator.html"
         });
 
@@ -424,6 +424,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-76"></script>
+<script src="assets/theme.js?v=labels-77"></script>
 </body>
 </html>

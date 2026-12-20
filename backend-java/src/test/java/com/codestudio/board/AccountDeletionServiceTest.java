@@ -29,11 +29,12 @@ class AccountDeletionServiceTest {
     private final ReadingBookRepository readingBooks = mock(ReadingBookRepository.class);
     private final ReadingBookContentRepository readingContents = mock(ReadingBookContentRepository.class);
     private final ReadingBookmarkRepository readingBookmarks = mock(ReadingBookmarkRepository.class);
+    private final UserDataRepository userData = mock(UserDataRepository.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
     private AccountDeletionService service() {
         return new AccountDeletionService(users, sessions, encoder, posts, comments, files,
-                drawings, events, chatMessages, gameScores, readingBooks, readingContents, readingBookmarks);
+                drawings, events, chatMessages, gameScores, readingBooks, readingContents, readingBookmarks, userData);
     }
 
     @Test
@@ -56,6 +57,7 @@ class AccountDeletionServiceTest {
         verify(gameScores).deleteAllByUserId(1L);
         verify(readingBookmarks).deleteAllByOwnerId(1L);
         verify(readingBooks).deleteAllByOwnerId(1L);
+        verify(userData).deleteAllByOwnerId(1L);
         verify(sessions).deleteAllByUserId(1L);
         verify(users).delete(user);
         verifyNoInteractions(readingContents);
@@ -85,6 +87,6 @@ class AccountDeletionServiceTest {
 
         verify(users, never()).delete(user);
         verifyNoInteractions(posts, comments, files, drawings, events, chatMessages, gameScores, sessions,
-                readingBooks, readingContents, readingBookmarks);
+                readingBooks, readingContents, readingBookmarks, userData);
     }
 }

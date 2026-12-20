@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="서울·부산·대구·인천·광주·대전·천안의 오늘 날씨와 천안 24시간 시간대별 강수확률·기온을 보여줍니다.">
+<meta name="description" content="서울·부산·대구·인천·광주·대전·천안과 하노이의 오늘 날씨, 천안·하노이 24시간 시간대별 강수확률·기온을 보여줍니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/news.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 날씨">
-<meta property="og:description" content="서울·부산·대구·인천·광주·대전·천안의 오늘 날씨와 천안 24시간 시간대별 강수확률·기온을 보여줍니다.">
+<meta property="og:description" content="서울·부산·대구·인천·광주·대전·천안과 하노이의 오늘 날씨, 천안·하노이 24시간 시간대별 강수확률·기온을 보여줍니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/news.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,9 +19,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 날씨</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-76">
+<link rel="stylesheet" href="assets/style.css?v=labels-77">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<style>.weather-advice{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.weather-advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.weather-advice-card{padding:12px;border-radius:8px;background:var(--bg)}.weather-advice-card strong{display:block;margin-bottom:5px}</style>
+<style>.weather-advice{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.weather-advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.weather-advice-card{padding:12px;border-radius:8px;background:var(--bg)}.weather-advice-card strong{display:block;margin-bottom:5px}.weather-hourly-block+.weather-hourly-block{margin-top:14px}</style>
 </head>
 <body>
 <div class="layout">
@@ -31,8 +31,8 @@
   <main class="main">
     <div class="eyebrow">WEATHER</div>
     <h1>날씨</h1>
-    <p>현재 날짜·시각: <time id="weather-current-date">확인 중...</time> KST</p>
-    <p>대한민국 주요 도시의 오늘 날씨와 천안의 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
+    <p>현재 날짜·시각: <time id="weather-current-date">확인 중...</time> KST · 하노이 <time id="weather-hanoi-date">확인 중...</time> ICT</p>
+    <p>대한민국 주요 도시와 하노이의 오늘 날씨, 천안·하노이의 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
 
     <section class="weather-panel" aria-label="오늘의 날씨">
       <div class="weather-head">
@@ -42,15 +42,21 @@
       <div id="weather-map" class="weather-map" aria-label="대한민국 도시별 날씨 지도"></div>
       <div id="weather-grid" class="weather-grid" hidden></div>
       <div id="weather-hourly" class="weather-hourly" hidden>
-        <h3 class="weather-hourly-title">천안 시간대별 예상 · 현재부터 24시간</h3>
-        <div id="weather-hourly-strip" class="weather-hourly-strip"></div>
+        <div class="weather-hourly-block">
+          <h3 class="weather-hourly-title">천안 시간대별 예상 · 현재부터 24시간</h3>
+          <div id="weather-hourly-strip" class="weather-hourly-strip"></div>
+        </div>
+        <div class="weather-hourly-block">
+          <h3 class="weather-hourly-title">하노이 시간대별 예상 · 현지 시각 기준 24시간</h3>
+          <div id="weather-hanoi-hourly-strip" class="weather-hourly-strip"></div>
+        </div>
       </div>
       <section id="weather-advice" class="weather-advice" aria-label="오늘과 내일 날씨 생활 추천"><h2>오늘·내일 옷차림과 우산</h2><p>날씨 정보를 불러오면 옷차림과 우산 추천을 표시합니다.</p></section>
     </section>
   </main>
 </div>
-<script src="assets/common.js?v=labels-76"></script>
-<script src="assets/auth.js?v=labels-76"></script>
+<script src="assets/common.js?v=labels-77"></script>
+<script src="assets/auth.js?v=labels-77"></script>
 <script id="weather-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
   (() => {
@@ -60,9 +66,11 @@
     const stripEl = document.getElementById("weather-hourly-strip");
     const statusEl = document.getElementById("weather-status");
     const currentDateEl = document.getElementById("weather-current-date");
-    const CACHE_KEY = "sap-weather-cache-v2";
+    const hanoiDateEl = document.getElementById("weather-hanoi-date");
+    const hanoiStripEl = document.getElementById("weather-hanoi-hourly-strip");
+    const CACHE_KEY = "sap-weather-cache-v3";
     const WEATHER_REFRESH_INTERVAL = 30 * 60 * 1000;
-    const CITIES = [
+    const KOREAN_CITIES = [
       { name: "서울", lat: 37.5665, lon: 126.9780 },
       { name: "부산", lat: 35.1796, lon: 129.0756 },
       { name: "대구", lat: 35.8714, lon: 128.6014 },
@@ -71,6 +79,7 @@
       { name: "대전", lat: 36.3504, lon: 127.3845 },
       { name: "천안", lat: 36.8151, lon: 127.1139 },
     ];
+    const HANOI = { name: "하노이", lat: 21.0278, lon: 105.8342 };
 
     const WMO = {
       0: "맑음", 1: "대체로 맑음", 2: "구름 조금", 3: "흐림",
@@ -108,11 +117,9 @@
       return `${formatted} KST`;
     }
 
-    function updateCurrentDate() {
-      const now = new Date();
-      currentDateEl.dateTime = now.toISOString();
-      currentDateEl.textContent = new Intl.DateTimeFormat("ko-KR", {
-        timeZone: "Asia/Seoul",
+    function formatZoneTime(date, timeZone) {
+      return new Intl.DateTimeFormat("ko-KR", {
+        timeZone,
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -120,7 +127,15 @@
         hour: "2-digit",
         minute: "2-digit",
         hourCycle: "h23",
-      }).format(now);
+      }).format(date);
+    }
+
+    function updateCurrentDate() {
+      const now = new Date();
+      currentDateEl.dateTime = now.toISOString();
+      currentDateEl.textContent = formatZoneTime(now, "Asia/Seoul");
+      hanoiDateEl.dateTime = now.toISOString();
+      hanoiDateEl.textContent = formatZoneTime(now, "Asia/Ho_Chi_Minh");
     }
 
     function card(item) {
@@ -156,13 +171,21 @@
 
     function render(items) {
       gridEl.replaceChildren(...items.map(card));
-      const base = items.find(item => item.name === "천안") || items[0];
-      if (!base) return;
+      const cheonan = items.find(item => item.name === "천안");
+      const hanoi = items.find(item => item.name === "하노이");
+      if (!cheonan && !hanoi) return;
       const advice = document.getElementById("weather-advice");
       const outfit = temp => temp === null ? "기온 정보를 확인할 수 없습니다." : temp <= 5 ? "두꺼운 코트나 패딩, 보온 내의를 추천합니다." : temp <= 12 ? "자켓이나 가벼운 코트와 긴팔 옷이 좋습니다." : temp <= 20 ? "가디건·자켓과 긴팔 또는 얇은 겹쳐 입기를 추천합니다." : temp <= 27 ? "얇은 긴팔이나 반팔과 가벼운 겉옷을 추천합니다." : "반팔과 통풍이 잘되는 얇은 옷을 추천합니다.";
       const umbrella = precip => precip >= 60 ? "우산을 챙기는 것이 좋습니다." : precip >= 30 ? "작은 우산을 준비하면 안심할 수 있습니다." : "우산 없이 외출해도 괜찮겠습니다.";
       const rainText = (morning, afternoon, fallback) => `오전 ${morning ?? "-"}% · 오후 ${afternoon ?? "-"}% (하루 최대 ${fallback ?? "-"}%)`;
-      advice.innerHTML = `<h2>오늘·내일 옷차림과 우산</h2><div class="weather-advice-grid"><div class="weather-advice-card"><strong>오늘 · 천안 기준 ${base.low}~${base.high}°</strong><div>${outfit(base.high)}</div><div>${umbrella(base.precip ?? 0)}</div><div>강수확률 ${rainText(base.todayMorningPrecip, base.todayAfternoonPrecip, base.precip)}</div></div><div class="weather-advice-card"><strong>내일 · 천안 기준 ${base.tomorrowLow}~${base.tomorrowHigh}°</strong><div>${outfit(base.tomorrowHigh)}</div><div>${umbrella(base.tomorrowPrecip ?? 0)}</div><div>강수확률 ${rainText(base.tomorrowMorningPrecip, base.tomorrowAfternoonPrecip, base.tomorrowPrecip)}</div></div></div>`;
+      const cards = [cheonan, hanoi].filter(Boolean).flatMap(item => {
+        const label = item.name === "하노이" ? "하노이" : "천안";
+        return [
+          `<div class="weather-advice-card"><strong>오늘 · ${label} 기준 ${item.low}~${item.high}°</strong><div>${outfit(item.high)}</div><div>${umbrella(item.precip ?? 0)}</div><div>강수확률 ${rainText(item.todayMorningPrecip, item.todayAfternoonPrecip, item.precip)}</div></div>`,
+          `<div class="weather-advice-card"><strong>내일 · ${label} 기준 ${item.tomorrowLow}~${item.tomorrowHigh}°</strong><div>${outfit(item.tomorrowHigh)}</div><div>${umbrella(item.tomorrowPrecip ?? 0)}</div><div>강수확률 ${rainText(item.tomorrowMorningPrecip, item.tomorrowAfternoonPrecip, item.tomorrowPrecip)}</div></div>`
+        ];
+      });
+      advice.innerHTML = `<h2>오늘·내일 옷차림과 우산</h2><div class="weather-advice-grid">${cards.join("")}</div>`;
       advice.hidden = false;
     }
 
@@ -218,7 +241,7 @@
       if (!ensureMap()) return false;
       markerLayer.clearLayers();
       items.forEach((item, index) => {
-        const city = CITIES[index];
+        const city = KOREAN_CITIES.find(entry => entry.name === item.name) || KOREAN_CITIES[index];
         const lat = Number.isFinite(item.lat) ? item.lat : city?.lat;
         const lon = Number.isFinite(item.lon) ? item.lon : city?.lon;
         if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
@@ -248,11 +271,9 @@
     function show(items) {
       latestItems = items;
       render(items);
-      if (window.L && renderMap(items)) {
-        gridEl.hidden = true;
-      } else {
-        gridEl.hidden = false;
-      }
+      const koreanItems = items.filter(item => KOREAN_CITIES.some(city => city.name === item.name));
+      if (window.L && koreanItems.length) renderMap(koreanItems);
+      gridEl.hidden = false;
       renderHourly(items);
     }
 
@@ -260,10 +281,10 @@
       if (latestItems.length) show(latestItems);
     });
 
-    function seoulNow() {
+    function nowIn(timeZone) {
       try {
         const values = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-          timeZone: "Asia/Seoul",
+          timeZone,
           year: "numeric", month: "2-digit", day: "2-digit",
           hour: "2-digit", hour12: false,
         }).formatToParts(new Date())
@@ -297,19 +318,73 @@
       return el;
     }
 
-    function renderHourly(items) {
-      const cheonan = items.find((item) => item.name === "천안");
-      const hours = cheonan && Array.isArray(cheonan.hours) ? cheonan.hours : null;
+    function renderHourlyBlock(item, stripEl, timeZone) {
+      const block = stripEl?.closest(".weather-hourly-block");
+      const hours = item && Array.isArray(item.hours) ? item.hours : null;
       const timed = hours ? hours.filter((hour) => typeof hour.iso === "string") : [];
       if (!timed.length) {
-        hourlyEl.hidden = true;
-        return;
+        if (block) block.hidden = true;
+        return false;
       }
-      const now = seoulNow();
+      const now = nowIn(timeZone);
       const start = timed.findIndex((hour) => hour.iso >= now.key);
       const visible = start >= 0 ? timed.slice(start, start + 24) : timed.slice(-24);
       stripEl.replaceChildren(...visible.map((hour) => hourChip(hour, hour.iso === now.key, now.date)));
-      hourlyEl.hidden = false;
+      if (block) block.hidden = false;
+      return true;
+    }
+
+    function renderHourly(items) {
+      const cheonanShown = renderHourlyBlock(items.find((item) => item.name === "천안"), stripEl, "Asia/Seoul");
+      const hanoiShown = renderHourlyBlock(items.find((item) => item.name === "하노이"), hanoiStripEl, "Asia/Ho_Chi_Minh");
+      hourlyEl.hidden = !(cheonanShown || hanoiShown);
+    }
+
+    function mapForecast(entry, cities, index) {
+      const city = cities[index] || {};
+      return {
+        name: city.name || `지역 ${index + 1}`,
+        lat: city.lat,
+        lon: city.lon,
+        temp: Math.round(entry.current.temperature_2m),
+        code: entry.current.weather_code,
+        high: Math.round(entry.daily.temperature_2m_max[0]),
+        low: Math.round(entry.daily.temperature_2m_min[0]),
+        precip: roundValue(entry.daily?.precipitation_probability_max?.[0]),
+        tomorrowHigh: roundValue(entry.daily?.temperature_2m_max?.[1]),
+        tomorrowLow: roundValue(entry.daily?.temperature_2m_min?.[1]),
+        tomorrowPrecip: roundValue(entry.daily?.precipitation_probability_max?.[1]),
+        todayMorningPrecip: periodPrecip(entry, 0, 6, 11),
+        todayAfternoonPrecip: periodPrecip(entry, 0, 12, 18),
+        tomorrowMorningPrecip: periodPrecip(entry, 1, 6, 11),
+        tomorrowAfternoonPrecip: periodPrecip(entry, 1, 12, 18),
+        morning: roundValue(hourValue(entry, 9, "temperature_2m")),
+        afternoon: roundValue(hourValue(entry, 15, "temperature_2m")),
+        hours: ["천안", "하노이"].includes(city.name) && Array.isArray(entry.hourly?.time)
+          ? entry.hourly.time.map((iso, i) => ({
+              iso,
+              h: Number(iso.slice(11, 13)),
+              t: roundValue(entry.hourly.temperature_2m?.[i]),
+              p: roundValue(entry.hourly.precipitation_probability?.[i]),
+            }))
+          : undefined,
+      };
+    }
+
+    async function fetchForecast(cities, timezone) {
+      const lat = cities.map(city => city.lat).join(",");
+      const lon = cities.map(city => city.lon).join(",");
+      const url = "https://api.open-meteo.com/v1/forecast"
+        + `?latitude=${lat}&longitude=${lon}`
+        + "&current=temperature_2m,weather_code"
+        + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
+        + "&hourly=temperature_2m,precipitation_probability"
+        + `&timezone=${encodeURIComponent(timezone)}&forecast_days=2`;
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const list = Array.isArray(data) ? data : [data];
+      return list.map((entry, index) => mapForecast(entry, cities, index));
     }
 
     async function load() {
@@ -325,48 +400,19 @@
         statusEl.textContent = "날씨를 불러오는 중입니다...";
       }
       try {
-        const lat = CITIES.map(city => city.lat).join(",");
-        const lon = CITIES.map(city => city.lon).join(",");
-        const url = "https://api.open-meteo.com/v1/forecast"
-          + `?latitude=${lat}&longitude=${lon}`
-          + "&current=temperature_2m,weather_code"
-          + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max"
-          + "&hourly=temperature_2m,precipitation_probability"
-          + "&timezone=Asia%2FSeoul&forecast_days=2";
-        const response = await fetch(url, { cache: "no-store" });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const data = await response.json();
-        const list = Array.isArray(data) ? data : [data];
-        const items = list.map((entry, index) => ({
-          name: CITIES[index]?.name || `지역 ${index + 1}`,
-          lat: CITIES[index]?.lat,
-          lon: CITIES[index]?.lon,
-          temp: Math.round(entry.current.temperature_2m),
-          code: entry.current.weather_code,
-          high: Math.round(entry.daily.temperature_2m_max[0]),
-          low: Math.round(entry.daily.temperature_2m_min[0]),
-          precip: roundValue(entry.daily?.precipitation_probability_max?.[0]),
-          tomorrowHigh: roundValue(entry.daily?.temperature_2m_max?.[1]),
-          tomorrowLow: roundValue(entry.daily?.temperature_2m_min?.[1]),
-          tomorrowPrecip: roundValue(entry.daily?.precipitation_probability_max?.[1]),
-          todayMorningPrecip: periodPrecip(entry, 0, 6, 11),
-          todayAfternoonPrecip: periodPrecip(entry, 0, 12, 18),
-          tomorrowMorningPrecip: periodPrecip(entry, 1, 6, 11),
-          tomorrowAfternoonPrecip: periodPrecip(entry, 1, 12, 18),
-          morning: roundValue(hourValue(entry, 9, "temperature_2m")),
-          afternoon: roundValue(hourValue(entry, 15, "temperature_2m")),
-          hours: CITIES[index]?.name === "천안" && Array.isArray(entry.hourly?.time)
-            ? entry.hourly.time.map((iso, i) => ({
-                iso,
-                h: Number(iso.slice(11, 13)),
-                t: roundValue(entry.hourly.temperature_2m?.[i]),
-                p: roundValue(entry.hourly.precipitation_probability?.[i]),
-              }))
-            : undefined,
-        }));
+        const [korea, hanoi] = await Promise.allSettled([
+          fetchForecast(KOREAN_CITIES, "Asia/Seoul"),
+          fetchForecast([HANOI], "Asia/Ho_Chi_Minh"),
+        ]);
+        const items = [
+          ...(korea.status === "fulfilled" ? korea.value : []),
+          ...(hanoi.status === "fulfilled" ? hanoi.value : []),
+        ];
+        if (!items.length) throw new Error("날씨 정보를 불러오지 못했습니다.");
         show(items);
         writeCache(items);
-        statusEl.textContent = `실시간 · 업데이트 ${formatUpdatedAt(new Date())}`;
+        const partial = korea.status !== "fulfilled" || hanoi.status !== "fulfilled";
+        statusEl.textContent = `${partial ? "일부 지역 실시간" : "실시간"} · 업데이트 ${formatUpdatedAt(new Date())}`;
       } catch (error) {
         document.getElementById("weather-advice").innerHTML = "<h2>오늘·내일 옷차림과 우산</h2><p>날씨 정보를 불러오지 못해 추천을 계산할 수 없습니다. 잠시 후 새로고침해 주세요.</p>";
         statusEl.textContent = cached
@@ -380,6 +426,6 @@
     setInterval(load, WEATHER_REFRESH_INTERVAL);
   })();
 </script>
-<script src="assets/theme.js?v=labels-76"></script>
+<script src="assets/theme.js?v=labels-77"></script>
 </body>
 </html>
