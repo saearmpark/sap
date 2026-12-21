@@ -192,11 +192,16 @@ try {
     skipLink: Boolean(document.querySelector(".skip-link")),
     mainId: document.querySelector("main")?.id || "",
     description: document.querySelector('meta[name="description"]')?.content || "",
+    sourceLinks: [...document.querySelectorAll("main a")].map(link => link.href)
+      .filter(href => href.includes("open-meteo.com") || href.includes("creativecommons.org/licenses/by/4.0")),
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
   check(home.navLinks >= 10, "홈 사이드바가 렌더링됩니다", String(home.navLinks));
   check(home.skipLink && home.mainId === "main-content", "본문 바로가기 링크와 main id가 있습니다");
   check(home.description.length > 20, "홈에 검색 설명 메타데이터가 있습니다");
+  check(home.sourceLinks.some(href => href.includes("open-meteo.com"))
+    && home.sourceLinks.some(href => href.includes("creativecommons.org/licenses/by/4.0")),
+    "홈 날씨에 Open-Meteo와 CC BY 4.0 출처 링크가 있습니다", JSON.stringify(home.sourceLinks));
   check(home.overflow <= 1, "홈에 가로 스크롤이 없습니다", String(home.overflow));
   check(pageErrors.length === 0, "홈에서 처리되지 않은 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
@@ -665,12 +670,24 @@ try {
   for (const gameId of gameIds) {
     const before = pageErrors.length;
     await evaluate(`document.querySelector('.game-list-item[data-target="${gameId}"]').click()`);
-    await sleep(300);
-    const state = await evaluate(`({
-      visible: !document.getElementById("${gameId}").hidden,
-      registered: Boolean(window.gamePanels?.["${gameId}"])
+    const state = await evaluate(`new Promise((resolve) => {
+      const started = performance.now();
+      const check = () => {
+        const panel = document.getElementById("${gameId}");
+        const visible = Boolean(panel && !panel.hidden);
+        const registered = Boolean(window.gamePanels?.["${gameId}"]);
+        const loadFailed = Boolean(panel?.querySelector("[data-game-load-error]"));
+        if ((visible && registered) || loadFailed || performance.now() - started >= 2500) {
+          resolve({ visible, registered, loadFailed });
+          return;
+        }
+        setTimeout(check, 50);
+      };
+      check();
     })`);
-    if (!state.visible || !state.registered || pageErrors.length > before) brokenGames.push(gameId);
+    if (!state.visible || !state.registered || state.loadFailed || pageErrors.length > before) {
+      brokenGames.push(gameId);
+    }
     await evaluate(`document.querySelector(".game-panel:not([hidden]) .game-back")?.click()`);
     await sleep(150);
   }
@@ -734,6 +751,8 @@ try {
     date: document.getElementById("weather-hanoi-date").textContent,
     status: document.getElementById("weather-status").textContent,
     mapLabel: document.getElementById("weather-map").getAttribute("aria-label"),
+    sourceLinks: [...document.querySelectorAll("main a")].map(link => link.href)
+      .filter(href => href.includes("open-meteo.com") || href.includes("creativecommons.org/licenses/by/4.0")),
     koreanText: /천안|서울|부산|대구|인천|광주|대전/.test(document.querySelector("main").textContent),
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
@@ -746,6 +765,9 @@ try {
     && weatherPage.mapLabel.includes("하노이") && weatherPage.mapLabel.includes("타이응우옌(SEVT)")
     && !weatherPage.koreanText && weatherPage.overflow <= 1,
     "날씨 페이지는 하노이·타이응우옌(SEVT) 날씨와 두 지역 지도를 표시합니다", JSON.stringify(weatherPage));
+  check(weatherPage.sourceLinks.some(href => href.includes("open-meteo.com"))
+    && weatherPage.sourceLinks.some(href => href.includes("creativecommons.org/licenses/by/4.0")),
+    "날씨 페이지에 Open-Meteo와 CC BY 4.0 출처 링크가 있습니다", JSON.stringify(weatherPage.sourceLinks));
   check(pageErrors.length === 0, "날씨 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await evaluate(`localStorage.setItem("sap-stocks-cache", JSON.stringify({
