@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치를 지도에서 고르거나 장소를 검색해 선택하고 이동 거리와 도착 시간을 자동 계산해 날짜별 기록·월별 요약·CSV·백업·계정 동기화로 정리하는 도우미입니다.">
+<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치를 지도에서 고르거나 베트남 전역에서 장소를 검색해 선택하고 이동 거리와 도착 시간을 자동 계산해 날짜별 기록·월별 요약·CSV·백업·계정 동기화로 정리하는 도우미입니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 출퇴근·차량 이동 기록">
-<meta property="og:description" content="지도에서 출발·도착 위치를 고르거나 장소를 검색해 선택하고 회사 차량의 이동 거리와 도착 예정 시간을 자동 계산해 날짜별로 기록하세요.">
+<meta property="og:description" content="지도에서 출발·도착 위치를 고르거나 베트남 전역에서 장소를 검색해 선택하고 회사 차량의 이동 거리와 도착 예정 시간을 자동 계산해 날짜별로 기록하세요.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -108,7 +108,7 @@
   <main class="main">
     <div class="eyebrow">VIETNAM COMMUTE &amp; TRIP</div>
     <h1>출퇴근·차량 이동 기록</h1>
-    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 고르거나 장소를 검색해 선택하고 자동 계산해 날짜별로 기록한 뒤 월별로 정리하세요.</p>
+    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 고르거나 베트남 전역에서 장소를 검색해 선택하고 자동 계산해 날짜별로 기록한 뒤 월별로 정리하세요.</p>
     <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르거나 장소를 검색해 선택하면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회합니다.</div>
 
     <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
@@ -185,7 +185,7 @@
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
           <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
-          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 OpenStreetMap 검색 결과가 나타나고, 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장됩니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
+          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장됩니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
         </div>
         <div class="vehicle-actions"><button type="submit">이 구간 기록</button></div>
       </form>
@@ -250,8 +250,12 @@
   const PLACE_SEARCH_MIN_LENGTH = 2;
   const PLACE_SEARCH_DEBOUNCE_MS = 420;
   const PLACE_SEARCH_INTERVAL_MS = 1100;
-  const PLACE_SEARCH_LIMIT = 5;
+  const PLACE_SEARCH_LIMIT = 8;
   const PLACE_SUGGESTION_LIMIT = 8;
+  const NOMINATIM_SEARCH_TIMEOUT_MS = 7000;
+  const PLACE_SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
+  const VIETNAM_SEARCH_VIEWBOX = "102.1,23.5,109.6,8.3";
+  const VIETNAM_SEARCH_CENTER = { lat: 21.2, lon: 105.85 };
   const DEFAULT_ROUTE_STATUS = "출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.";
   const MAP_DEFAULT_HINT = "지도를 클릭해 출발지·도착지를 선택하거나, 위 버튼으로 바꿀 위치를 고르세요.";
   const COMMUTE_ROUTES = {
@@ -314,7 +318,8 @@
   const markers = { from: null, to: null };
   let mapState = "loading";
   let suppressFocusSuggest = false;
-  let lastPlaceSearchAt = 0;
+  let lastNominatimSearchAt = 0;
+  const placeSearchCache = new Map();
   const suggestionsUI = {
     from: {
       input: controls.from,
@@ -332,7 +337,7 @@
     },
   };
   function emptySuggestionState() {
-    return { open: false, active: -1, items: [], query: "", status: "idle", timer: 0, seq: 0 };
+    return { open: false, active: -1, items: [], query: "", status: "idle", timer: 0, seq: 0, plan: null, local: [], remote: [] };
   }
   const suggestionState = { from: emptySuggestionState(), to: emptySuggestionState() };
 
@@ -345,6 +350,9 @@
   }
   function placeKey(value) {
     return normalizedLabel(value).toLocaleLowerCase("ko-KR");
+  }
+  function latinKey(value) {
+    return normalizedLabel(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
   }
   function validCoord(value) {
     if (!value || typeof value !== "object") return null;
@@ -711,6 +719,227 @@
   function formatPlaceCoord(coord) {
     return `${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)}`;
   }
+  const HANGUL_RE = /[가-힣]/;
+  const VIETNAM_CITY_AREAS = [
+    { names: ["hà nội", "ha noi", "hanoi"], center: { lat: 21.03, lon: 105.85 }, viewbox: "105.28,21.39,106.02,20.56" },
+    { names: ["hồ chí minh", "ho chi minh", "ho chi minh city", "sài gòn", "sai gon", "saigon", "hcmc"], center: { lat: 10.78, lon: 106.7 }, viewbox: "106.36,11.16,107.03,10.35" },
+    { names: ["đà nẵng", "da nang", "danang"], center: { lat: 16.06, lon: 108.22 }, viewbox: "107.8,16.25,108.45,15.85" },
+    { names: ["hải phòng", "hai phong", "haiphong"], center: { lat: 20.86, lon: 106.68 }, viewbox: "106.4,21.1,107.1,20.65" },
+    { names: ["cần thơ", "can tho", "cantho"], center: { lat: 10.03, lon: 105.78 }, viewbox: "105.45,10.2,105.95,9.85" },
+    { names: ["huế", "hue"], center: { lat: 16.46, lon: 107.59 }, viewbox: "107.2,16.7,107.9,16.25" },
+    { names: ["nha trang"], center: { lat: 12.24, lon: 109.19 }, viewbox: "108.9,12.4,109.35,12.05" },
+    { names: ["đà lạt", "da lat", "dalat"], center: { lat: 11.94, lon: 108.44 }, viewbox: "108.2,12.1,108.65,11.75" },
+    { names: ["sa pa", "sapa"], center: { lat: 22.34, lon: 103.84 }, viewbox: "103.7,22.5,104.15,22.2" },
+    { names: ["hạ long", "ha long", "halong"], center: { lat: 20.95, lon: 107.08 }, viewbox: "106.85,21.1,107.3,20.85" },
+    { names: ["thái nguyên", "thai nguyen"], center: { lat: 21.59, lon: 105.84 }, viewbox: "105.55,21.75,106.05,21.45" },
+    { names: ["bắc ninh", "bac ninh"], center: { lat: 21.18, lon: 106.07 }, viewbox: "105.9,21.3,106.3,21.05" },
+    { names: ["bắc giang", "bac giang"], center: { lat: 21.27, lon: 106.2 }, viewbox: "105.95,21.4,106.45,21.1" },
+    { names: ["ninh bình", "ninh binh"], center: { lat: 20.25, lon: 105.97 }, viewbox: "105.6,20.45,106.3,20.05" },
+    { names: ["vũng tàu", "vung tau"], center: { lat: 10.35, lon: 107.08 }, viewbox: "106.95,10.45,107.2,10.25" },
+    { names: ["phú quốc", "phu quoc"], center: { lat: 10.22, lon: 103.96 }, viewbox: "103.7,10.45,104.15,10.0" },
+    { names: ["hội an", "hoi an"], center: { lat: 15.88, lon: 108.33 }, viewbox: "108.2,16.0,108.48,15.78" },
+  ];
+  const KOREAN_PLACE_ALIASES = new Map([
+    ["하노이대성당", "Hà Nội cathedral"], ["하노이성당", "Hà Nội cathedral"], ["성요셉성당", "Hà Nội cathedral"],
+    ["하노이성요셉성당", "Hà Nội cathedral"], ["성요셉대성당", "Hà Nội cathedral"],
+    ["호안끼엠호수", "Hoàn Kiếm lake"], ["하노이호안끼엠호수", "Hoàn Kiếm lake"], ["호안끼엠", "Hoàn Kiếm lake"],
+    ["노이바이공항", "Nội Bài airport"], ["노이바이국제공항", "Nội Bài airport"], ["하노이공항", "Hà Nội airport"],
+    ["하노이국제공항", "Nội Bài airport"], ["하노이노이바이공항", "Nội Bài airport"],
+    ["호치민영묘", "Hồ Chí Minh mausoleum"], ["호찌민영묘", "Hồ Chí Minh mausoleum"],
+    ["호치민묘소", "Hồ Chí Minh mausoleum"], ["호찌민묘소", "Hồ Chí Minh mausoleum"],
+    ["하노이호치민영묘", "Hồ Chí Minh mausoleum"], ["하노이호찌민영묘", "Hồ Chí Minh mausoleum"],
+    ["하노이문묘", "Văn Miếu"], ["문묘", "Văn Miếu"],
+    ["하노이야시장", "Hanoi night market"], ["동쑤언시장", "Chợ Đồng Xuân"], ["동쑤언", "Chợ Đồng Xuân"],
+    ["벤탄시장", "Bến Thành Market"], ["벤탄", "Bến Thành Market"],
+    ["탄손누트공항", "Tân Sơn Nhất airport"], ["떤선녓공항", "Tân Sơn Nhất airport"], ["호치민공항", "Tân Sơn Nhất airport"],
+    ["하롱베이", "Vịnh Hạ Long"], ["사파", "Sa Pa"], ["다낭", "Đà Nẵng"], ["호이안", "Hội An"], ["후에", "Huế"],
+    ["나트랑", "Nha Trang"], ["냐짱", "Nha Trang"], ["달랏", "Đà Lạt"], ["푸꾸옥", "Phú Quốc"],
+    ["하이퐁", "Hải Phòng"], ["타이응우옌", "Thái Nguyên"], ["하노이", "Hà Nội"],
+    ["호치민", "Hồ Chí Minh"], ["호찌민", "Hồ Chí Minh"], ["호치민시", "Hồ Chí Minh"],
+    ["박닌", "Bắc Ninh"], ["박장", "Bắc Giang"], ["닌빈", "Ninh Bình"], ["옌퐁", "Yên Phong"],
+    ["하남", "Hà Nam"], ["남딘", "Nam Định"], ["타이빈", "Thái Bình"], ["하이즈엉", "Hải Dương"],
+    ["흥옌", "Hưng Yên"], ["빈푹", "Vĩnh Phúc"], ["푸토", "Phú Thọ"], ["옌바이", "Yên Bái"],
+    ["라오까이", "Lào Cai"], ["선라", "Sơn La"], ["까오방", "Cao Bằng"], ["랄이", "Lạng Sơn"],
+    ["꽝닌", "Quảng Ninh"], ["탄호아", "Thanh Hóa"], ["응에안", "Nghệ An"], ["하띤", "Hà Tĩnh"],
+    ["꽝빈", "Quảng Bình"], ["꽝찌", "Quảng Trị"], ["꽝남", "Quảng Nam"], ["꽝응아이", "Quảng Ngãi"],
+    ["빈딘", "Bình Định"], ["푸옌", "Phú Yên"], ["칸호아", "Khánh Hòa"], ["닌투언", "Ninh Thuận"],
+    ["빈투언", "Bình Thuận"], ["동나이", "Đồng Nai"], ["바리아붕따우", "Bà Rịa Vũng Tàu"], ["붕따우", "Vũng Tàu"],
+    ["롱안", "Long An"], ["벤째", "Bến Tre"], ["껀터", "Cần Thơ"], ["안장", "An Giang"], ["끼엔장", "Kiên Giang"],
+    ["까마우", "Cà Mau"], ["박리에우", "Bạc Liêu"], ["속짱", "Sóc Trăng"], ["짜빈", "Trà Vinh"],
+    ["빈롱", "Vĩnh Long"], ["동탑", "Đồng Tháp"], ["하우장", "Hậu Giang"],
+  ]);
+  const KOREAN_SEARCH_TERMS = new Map([
+    ["하노이", "Hà Nội"], ["호치민", "Hồ Chí Minh"], ["호찌민", "Hồ Chí Minh"], ["호치민시", "Hồ Chí Minh"],
+    ["타이응우옌", "Thái Nguyên"], ["다낭", "Đà Nẵng"], ["호이안", "Hội An"], ["후에", "Huế"],
+    ["나트랑", "Nha Trang"], ["냐짱", "Nha Trang"], ["달랏", "Đà Lạt"], ["푸꾸옥", "Phú Quốc"],
+    ["하이퐁", "Hải Phòng"], ["사파", "Sa Pa"], ["하롱", "Hạ Long"], ["노이바이", "Nội Bài"],
+    ["호안끼엠", "Hoàn Kiếm"], ["박닌", "Bắc Ninh"], ["박장", "Bắc Giang"], ["닌빈", "Ninh Bình"], ["옌퐁", "Yên Phong"],
+    ["대성당", "cathedral"], ["성당", "church"], ["교회", "church"],
+    ["국제공항", "international airport"], ["공항", "airport"],
+    ["호수", "lake"], ["야시장", "night market"], ["재래시장", "market"], ["시장", "market"],
+    ["영묘", "mausoleum"], ["묘소", "mausoleum"], ["능", "tomb"],
+    ["문묘", "Temple of Literature"], ["왕궁", "royal palace"], ["궁", "palace"], ["광장", "square"],
+    ["기차역", "train station"], ["역", "station"], ["버스터미널", "bus station"], ["버스", "bus"], ["터미널", "terminal"],
+    ["대학교", "university"], ["대학", "university"], ["학교", "school"], ["병원", "hospital"], ["약국", "pharmacy"],
+    ["공원", "park"], ["박물관", "museum"], ["미술관", "art museum"], ["호텔", "hotel"], ["리조트", "resort"],
+    ["식당", "restaurant"], ["맛집", "restaurant"], ["음식점", "restaurant"], ["카페", "cafe"], ["커피", "coffee"],
+    ["공장", "factory"], ["산업단지", "industrial park"], ["공단", "industrial park"],
+    ["다리", "bridge"], ["강", "river"], ["산", "mountain"], ["해변", "beach"], ["바다", "sea"],
+    ["사원", "temple"], ["절", "pagoda"], ["대사관", "embassy"], ["경찰서", "police station"], ["우체국", "post office"],
+    ["은행", "bank"], ["주유소", "gas station"], ["주차장", "parking"], ["골프장", "golf course"], ["경기장", "stadium"],
+    ["백화점", "department store"], ["쇼핑몰", "shopping mall"], ["마트", "supermarket"], ["슈퍼마켓", "supermarket"],
+    ["아파트", "apartment"], ["빌딩", "building"], ["건물", "building"], ["사무소", "office"], ["회사", "company"],
+    ["근처", ""], ["주변", ""], ["위치", ""], ["어디", ""], ["좀", ""], ["검색", ""], ["알려줘", ""], ["찾아줘", ""],
+  ]);
+  const PLACE_QUERY_ALIASES = new Map([
+    ["nha tho lon ha noi", "Hà Nội cathedral"], ["nha tho lon hanoi", "Hà Nội cathedral"],
+    ["hanoi cathedral", "Hà Nội cathedral"], ["ha noi cathedral", "Hà Nội cathedral"], ["nha tho lon", "Nhà thờ Lớn"],
+    ["hoan kiem lake", "Hoàn Kiếm lake"], ["ho hoan kiem", "Hồ Hoàn Kiếm"], ["hoan kiem ho", "Hồ Hoàn Kiếm"], ["hoan kiem", "Hoàn Kiếm lake"],
+    ["san bay noi bai", "Nội Bài airport"], ["noi bai airport", "Nội Bài airport"],
+    ["hanoi airport", "Hà Nội airport"], ["ha noi airport", "Hà Nội airport"],
+    ["lang chu tich ho chi minh", "Lăng Chủ tịch Hồ Chí Minh"], ["lang ho chi minh", "Lăng Chủ tịch Hồ Chí Minh"],
+    ["ho chi minh mausoleum", "Hồ Chí Minh mausoleum"], ["hanoi mausoleum", "Hồ Chí Minh mausoleum"],
+    ["cho dong xuan", "Chợ Đồng Xuân"], ["dong xuan market", "Chợ Đồng Xuân"],
+    ["hanoi night market", "Hanoi night market"], ["night market hanoi", "Hanoi night market"],
+    ["van mieu", "Văn Miếu"], ["temple of literature", "Văn Miếu"],
+    ["ha long bay", "Vịnh Hạ Long"], ["vinh ha long", "Vịnh Hạ Long"],
+    ["sapa", "Sa Pa"], ["sa pa", "Sa Pa"], ["da nang", "Đà Nẵng"], ["danang", "Đà Nẵng"],
+    ["hoi an", "Hội An"], ["hue", "Huế"], ["nha trang", "Nha Trang"], ["da lat", "Đà Lạt"], ["dalat", "Đà Lạt"],
+    ["phu quoc", "Phú Quốc"], ["hai phong", "Hải Phòng"], ["thai nguyen", "Thái Nguyên"],
+    ["ha noi", "Hà Nội"], ["hanoi", "Hà Nội"], ["ho chi minh", "Hồ Chí Minh"], ["ho chi minh city", "Hồ Chí Minh"],
+    ["sai gon", "Hồ Chí Minh"], ["saigon", "Hồ Chí Minh"],
+    ["bac ninh", "Bắc Ninh"], ["bac giang", "Bắc Giang"], ["ninh binh", "Ninh Bình"], ["yen phong", "Yên Phong"],
+    ["can tho", "Cần Thơ"], ["vung tau", "Vũng Tàu"], ["quy nhon", "Quy Nhơn"],
+    ["thanh pho ha noi", "Hà Nội"], ["tp ha noi", "Hà Nội"],
+    ["thanh pho ho chi minh", "Hồ Chí Minh"], ["tp ho chi minh", "Hồ Chí Minh"],
+    ["thanh pho da nang", "Đà Nẵng"], ["tp da nang", "Đà Nẵng"],
+    ["thanh pho hai phong", "Hải Phòng"], ["tp hai phong", "Hải Phòng"],
+    ["thanh pho can tho", "Cần Thơ"], ["tp can tho", "Cần Thơ"],
+    ["tinh thai nguyen", "Thái Nguyên"], ["thanh pho thai nguyen", "Thái Nguyên"],
+    ["tinh bac ninh", "Bắc Ninh"], ["tinh bac giang", "Bắc Giang"], ["tinh ninh binh", "Ninh Bình"],
+  ]);
+  function cityAreaForText(text) {
+    const key = latinKey(text);
+    if (!key) return null;
+    if (/mausoleum|(?:^|\s)lang (?:chu tich )?ho chi minh(?:\s|$)/.test(key)) return null;
+    return VIETNAM_CITY_AREAS.find(area => area.names.some(name => {
+      const nameKey = latinKey(name);
+      return key === nameKey || key.startsWith(`${nameKey} `) || key.endsWith(` ${nameKey}`);
+    })) || null;
+  }
+  function splitTrailingCity(text) {
+    const words = normalizedLabel(text).split(" ").filter(Boolean);
+    if (words.length < 2) return null;
+    for (const area of VIETNAM_CITY_AREAS) {
+      const names = new Set(area.names.map(latinKey));
+      for (let count = 1; count < words.length; count += 1) {
+        if (names.has(latinKey(words.slice(-count).join(" ")))) {
+          return { area, stripped: words.slice(0, -count).join(" ") };
+        }
+      }
+    }
+    return null;
+  }
+  function translateKoreanPlaceQuery(value) {
+    const raw = normalizedLabel(value);
+    if (!raw || !HANGUL_RE.test(raw)) return "";
+    let cleaned = raw;
+    for (let i = 0; i < 3; i += 1) {
+      const next = cleaned.replace(/\s*(?:근처|주변|위치|어디|좀|알려줘|찾아줘|검색)\s*$/u, "").trim();
+      if (next === cleaned) break;
+      cleaned = next;
+    }
+    if (!cleaned) return "";
+    const compact = cleaned.replace(/\s+/g, "");
+    if (KOREAN_PLACE_ALIASES.has(compact)) return KOREAN_PLACE_ALIASES.get(compact);
+    const translated = normalizedLabel(cleaned.split(/\s+/).filter(Boolean)
+      .map(part => KOREAN_SEARCH_TERMS.has(part) ? KOREAN_SEARCH_TERMS.get(part) : part)
+      .filter(Boolean).join(" "));
+    return translated && translated !== raw ? translated : "";
+  }
+  function rewritePlaceSearchCategory(value) {
+    const query = normalizedLabel(value);
+    const airport = /^(?:sân bay|san bay)(?:\s+(?:quốc tế|quoc te))?\s+(.+)$/iu.exec(query);
+    return airport ? `${airport[1]} airport` : query;
+  }
+  function buildPlaceSearchPlan(rawQuery) {
+    const original = normalizedLabel(rawQuery);
+    const translated = translateKoreanPlaceQuery(original);
+    let base = original;
+    let alternate = "";
+    if (translated && translated !== original) {
+      if (!HANGUL_RE.test(translated)) {
+        base = translated;
+        alternate = original;
+      } else {
+        alternate = translated;
+      }
+    }
+    const alias = PLACE_QUERY_ALIASES.get(latinKey(base));
+    let canonical = false;
+    if (alias) {
+      if (latinKey(alias) !== latinKey(base)) {
+        if (!alternate) alternate = base;
+      }
+      base = alias;
+      canonical = true;
+    }
+    let viewbox = VIETNAM_SEARCH_VIEWBOX;
+    let center = VIETNAM_SEARCH_CENTER;
+    const suffix = canonical ? null : splitTrailingCity(base);
+    if (suffix) {
+      const stripped = rewritePlaceSearchCategory(suffix.stripped);
+      if (stripped && latinKey(stripped) !== latinKey(base)) {
+        if (!alternate) alternate = base;
+        base = stripped;
+      }
+      viewbox = suffix.area.viewbox;
+      center = suffix.area.center;
+    } else {
+      const area = cityAreaForText(base);
+      if (area) {
+        viewbox = area.viewbox;
+        center = area.center;
+      }
+      const rewritten = rewritePlaceSearchCategory(base);
+      if (rewritten && latinKey(rewritten) !== latinKey(base)) {
+        if (!alternate) alternate = base;
+        base = rewritten;
+      }
+    }
+    const candidates = [];
+    const seen = new Set();
+    const push = query => {
+      const value = normalizedLabel(query);
+      if (!value) return;
+      const key = `${latinKey(value)}|${viewbox}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      candidates.push({ q: value, viewbox, center });
+    };
+    push(base);
+    if (alternate) push(alternate);
+    return { original, candidates };
+  }
+  function readPlaceSearchCache(query, viewbox) {
+    const key = `${latinKey(query)}|${viewbox}`;
+    const entry = placeSearchCache.get(key);
+    if (!entry) return null;
+    if (Date.now() - entry.at > PLACE_SEARCH_CACHE_TTL_MS) {
+      placeSearchCache.delete(key);
+      return null;
+    }
+    return entry.items.map(item => ({ ...item, coord: { ...item.coord } }));
+  }
+  function writePlaceSearchCache(query, viewbox, items) {
+    const key = `${latinKey(query)}|${viewbox}`;
+    placeSearchCache.set(key, { at: Date.now(), items: items.map(item => ({ ...item, coord: { ...item.coord } })) });
+    while (placeSearchCache.size > 30) {
+      const oldest = placeSearchCache.keys().next().value;
+      if (!oldest) break;
+      placeSearchCache.delete(oldest);
+    }
+  }
   function savedPlaceEntries() {
     const entries = new Map();
     locations.forEach(label => {
@@ -738,9 +967,18 @@
   }
   function localPlaceSuggestions(query) {
     const queryKey = placeKey(query);
-    const matched = savedPlaceEntries().filter(entry => !queryKey || entry.key.includes(queryKey));
+    const queryLatin = latinKey(query);
+    const matched = savedPlaceEntries().filter(entry => {
+      if (!queryKey) return true;
+      return entry.key.includes(queryKey) || (queryLatin && latinKey(entry.name).includes(queryLatin));
+    });
     if (queryKey) {
-      const rank = entry => entry.key === queryKey ? 0 : entry.key.startsWith(queryKey) ? 1 : 2;
+      const rank = entry => {
+        const latin = latinKey(entry.name);
+        if (entry.key === queryKey || (queryLatin && latin === queryLatin)) return 0;
+        if (entry.key.startsWith(queryKey) || (queryLatin && latin.startsWith(queryLatin))) return 1;
+        return 2;
+      };
       matched.sort((first, second) => rank(first) - rank(second));
     }
     return matched.slice(0, queryKey ? 4 : 6).map(entry => ({
@@ -770,7 +1008,7 @@
         : full;
       results.push({ name, detail, tag: "지도 검색", coord, source: "search" });
     });
-    return results;
+    return results.slice(0, PLACE_SEARCH_LIMIT);
   }
   function mergeSuggestionItems(local, remote) {
     const seen = new Set();
@@ -787,8 +1025,8 @@
     if (!state.open) return "";
     if (state.status === "pending") {
       return state.items.length
-        ? "저장된 위치를 먼저 표시하고 OpenStreetMap에서 장소를 검색하는 중입니다."
-        : "OpenStreetMap에서 장소를 검색하는 중입니다...";
+        ? "저장된 위치를 먼저 표시하고 베트남 지역의 OpenStreetMap 장소를 검색하는 중입니다."
+        : "베트남 지역의 OpenStreetMap 장소를 검색하는 중입니다...";
     }
     if (state.status === "known") return "저장된 위치의 좌표로 이동 거리와 도착 시간을 계산합니다.";
     if (state.status === "short") {
@@ -801,8 +1039,8 @@
         ? "장소 검색에 연결하지 못해 저장된 위치만 표시합니다."
         : "장소를 검색하지 못했습니다. 다른 이름으로 검색하거나 지도를 클릭해 위치를 고르세요.";
     }
-    if (state.status === "empty") return "검색 결과가 없습니다. 다른 이름으로 검색하거나 지도를 클릭해 위치를 고르세요.";
-    if (state.status === "done") return "검색 결과를 선택하면 위치 이름과 좌표가 저장됩니다.";
+    if (state.status === "empty") return "베트남 지역에서 검색 결과가 없습니다. 다른 이름으로 검색하거나 지도를 클릭해 위치를 고르세요.";
+    if (state.status === "done") return "베트남 지역 검색 결과를 선택하면 위치 이름과 좌표가 저장됩니다.";
     if (!state.query) return state.items.length ? "저장된 위치를 선택하거나 장소 이름을 입력해 검색하세요." : "장소 이름을 입력해 검색하거나 지도를 클릭해 위치를 고르세요.";
     return "";
   }
@@ -865,6 +1103,9 @@
     state.items = [];
     state.query = "";
     state.status = "idle";
+    state.plan = null;
+    state.local = [];
+    state.remote = [];
     renderSuggestions(endpoint);
   }
   function closeAllSuggestions() {
@@ -892,39 +1133,104 @@
   function schedulePlaceSearch(endpoint, query, token) {
     const state = suggestionState[endpoint];
     clearTimeout(state.timer);
-    const wait = Math.max(PLACE_SEARCH_DEBOUNCE_MS, PLACE_SEARCH_INTERVAL_MS - (Date.now() - lastPlaceSearchAt));
+    const wait = Math.max(PLACE_SEARCH_DEBOUNCE_MS, PLACE_SEARCH_INTERVAL_MS - (Date.now() - lastNominatimSearchAt));
     state.timer = setTimeout(() => {
       state.timer = 0;
       if (!state.open || state.seq !== token || state.query !== query) return;
-      lastPlaceSearchAt = Date.now();
       searchPlaces(endpoint, query, token);
     }, Math.max(0, wait));
   }
+  function reserveNominatimSlot(isCurrent) {
+    const wait = Math.max(0, PLACE_SEARCH_INTERVAL_MS - (Date.now() - lastNominatimSearchAt));
+    if (wait <= 0) {
+      if (!isCurrent()) return Promise.resolve(false);
+      lastNominatimSearchAt = Date.now();
+      return Promise.resolve(true);
+    }
+    return new Promise(resolve => {
+      setTimeout(() => {
+        if (!isCurrent()) {
+          resolve(false);
+          return;
+        }
+        const remaining = PLACE_SEARCH_INTERVAL_MS - (Date.now() - lastNominatimSearchAt);
+        if (remaining > 0) {
+          reserveNominatimSlot(isCurrent).then(resolve);
+          return;
+        }
+        lastNominatimSearchAt = Date.now();
+        resolve(true);
+      }, wait);
+    });
+  }
+  function placeSearchParams(query, viewbox) {
+    return new URLSearchParams({
+      format: "jsonv2",
+      q: query,
+      addressdetails: "1",
+      limit: String(PLACE_SEARCH_LIMIT),
+      "accept-language": "ko,en,vi",
+      countrycodes: "vn",
+      dedupe: "1",
+      viewbox,
+      bounded: "0",
+    });
+  }
   async function searchPlaces(endpoint, query, token) {
     const state = suggestionState[endpoint];
-    try {
-      const params = new URLSearchParams({
-        format: "jsonv2", q: query, addressdetails: "1", limit: String(PLACE_SEARCH_LIMIT),
-        "accept-language": "ko,en,vi", viewbox: "104.5,22.0,107.0,20.2", bounded: "0",
+    const plan = buildPlaceSearchPlan(query);
+    const isCurrent = () => token === state.seq && state.open && state.query === query;
+    state.plan = plan;
+    const remote = [];
+    const seen = new Set();
+    let completed = 0;
+    let failed = false;
+    const addRemote = items => {
+      items.forEach(item => {
+        const key = placeKey(item?.name);
+        if (!key || seen.has(key) || remote.length >= PLACE_SEARCH_LIMIT) return;
+        seen.add(key);
+        remote.push(item);
       });
-      const response = await fetchJsonWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, 6000);
-      if (token !== state.seq || !state.open) return;
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const data = await response.json();
-      if (token !== state.seq || !state.open) return;
-      const local = localPlaceSuggestions(query);
-      const remote = parsePlaceSearchResults(data, query);
-      state.items = mergeSuggestionItems(local, remote);
-      state.status = state.items.length ? "done" : "empty";
-      state.active = -1;
-      renderSuggestions(endpoint);
-    } catch {
-      if (token !== state.seq || !state.open) return;
-      state.items = localPlaceSuggestions(query);
-      state.status = "error";
-      state.active = -1;
-      renderSuggestions(endpoint);
+    };
+    for (const candidate of plan.candidates) {
+      if (!isCurrent()) return;
+      const cached = readPlaceSearchCache(candidate.q, candidate.viewbox);
+      if (cached) {
+        completed += 1;
+        addRemote(cached);
+        if (remote.length) break;
+        continue;
+      }
+      const reserved = await reserveNominatimSlot(isCurrent);
+      if (!reserved || !isCurrent()) return;
+      let data = null;
+      try {
+        const params = placeSearchParams(candidate.q, candidate.viewbox);
+        const response = await fetchJsonWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, NOMINATIM_SEARCH_TIMEOUT_MS);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        data = await response.json();
+      } catch {
+        if (!isCurrent()) return;
+        failed = true;
+        break;
+      }
+      if (!isCurrent()) return;
+      const items = parsePlaceSearchResults(data, candidate.q);
+      writePlaceSearchCache(candidate.q, candidate.viewbox, items);
+      completed += 1;
+      addRemote(items);
+      if (remote.length) break;
     }
+    if (!isCurrent()) return;
+    const local = localPlaceSuggestions(query);
+    state.local = local;
+    state.remote = remote;
+    state.items = mergeSuggestionItems(local, remote);
+    if (state.items.length) state.status = failed && !remote.length ? "error" : "done";
+    else state.status = failed || !completed ? "error" : "empty";
+    state.active = -1;
+    renderSuggestions(endpoint);
   }
   function openSuggestions(endpoint) {
     const ui = suggestionsUI[endpoint];
@@ -940,7 +1246,10 @@
     state.open = true;
     state.query = query;
     state.active = -1;
-    state.items = localPlaceSuggestions(query);
+    state.plan = null;
+    state.local = localPlaceSuggestions(query);
+    state.remote = [];
+    state.items = state.local;
     state.status = "idle";
     const queryKey = placeKey(query);
     if (!query) {

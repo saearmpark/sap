@@ -1102,11 +1102,25 @@ try {
   await evaluate(`(() => {
     window.__vehicleSearchRealFetch = window.fetch.bind(window);
     window.__vehicleSearchCalls = [];
+    window.__vehicleSearchRequests = [];
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input?.url || "";
       if (url.includes("nominatim.openstreetmap.org/search")) {
-        const query = new URL(url).searchParams.get("q") || "";
+        const parsed = new URL(url);
+        const query = parsed.searchParams.get("q") || "";
         window.__vehicleSearchCalls.push(query);
+        window.__vehicleSearchRequests.push({ q: query, params: Object.fromEntries(parsed.searchParams.entries()) });
+        const json = data => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+        if (query === "Văn Miếu") return json([]);
+        if (query === "Temple of Literature") {
+          return json([{ lat: "21.0275", lon: "105.8355", name: "Văn Miếu", display_name: "Văn Miếu, Phố Quốc Tử Giám, Hà Nội, Việt Nam", address: { road: "Phố Quốc Tử Giám", suburb: "Văn Miếu" } }]);
+        }
+        if (query.toLowerCase().includes("cathedral")) {
+          return json([{ lat: "21.02858", lon: "105.85247", name: "성 요셉 성당", display_name: "성 요셉 성당, Phố Nhà Thờ, Phường Hàng Trống, Quận Hoàn Kiếm, Hà Nội, Việt Nam", address: { road: "Phố Nhà Thờ", suburb: "Hàng Trống" } }]);
+        }
+        if (query.toLowerCase().includes("airport")) {
+          return json([{ lat: "21.2212", lon: "105.8072", name: "노이바이국제공항", display_name: "노이바이국제공항, Võ Văn Kiệt, Nội Bài, Hà Nội, Việt Nam", address: { road: "Võ Văn Kiệt", suburb: "Nội Bài" } }]);
+        }
         const data = query.includes("Nhà thờ")
           ? [
               { lat: "21.02858", lon: "105.85247", name: "Nhà thờ Lớn Hà Nội", display_name: "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ, Phường Hàng Trống, Quận Hoàn Kiếm, Hà Nội, Việt Nam", address: { road: "Phố Nhà Thờ", suburb: "Hàng Trống" } },
@@ -1115,7 +1129,7 @@ try {
           : [
               { lat: "21.0362", lon: "105.8346", name: "Lăng Chủ tịch Hồ Chí Minh", display_name: "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập, Quận Ba Đình, Hà Nội, Việt Nam", address: { road: "Phố Độc Lập", suburb: "Đội Cấn" } }
             ];
-        return Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+        return json(data);
       }
       if (url.includes("router.project-osrm.org")) {
         window.__vehicleSearchCalls.push("osrm");
@@ -1268,10 +1282,126 @@ try {
     && vehicleSearchPicked.options.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
     && vehicleSearchPicked.osrmCalls >= 1,
     "검색 결과를 선택하면 좌표를 저장하고 도로 경로로 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleSearchPicked));
+
+  const vehicleSearchRequestParams = await evaluate(`(() => {
+    const requests = window.__vehicleSearchRequests || [];
+    return {
+      church: requests.find(item => item.q === "Nhà thờ") || null,
+      lang: requests.find(item => item.q === "Lăng") || null
+    };
+  })()`);
+  check(vehicleSearchRequestParams.church?.params?.countrycodes === "vn"
+    && vehicleSearchRequestParams.church?.params?.dedupe === "1"
+    && vehicleSearchRequestParams.church?.params?.bounded === "0"
+    && vehicleSearchRequestParams.church?.params?.viewbox === "102.1,23.5,109.6,8.3"
+    && vehicleSearchRequestParams.lang?.params?.countrycodes === "vn",
+    "장소 검색은 베트남 전역으로 제한하고 국가 필터와 중복 제거를 적용합니다", JSON.stringify(vehicleSearchRequestParams));
+
   await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.focus();
+    input.value = "하노이 대성당";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleKoreanSearch = {};
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    vehicleKoreanSearch = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        request: (window.__vehicleSearchRequests || []).find(item => item.q === "Hà Nội cathedral") || null
+      };
+    })()`);
+    if (vehicleKoreanSearch.names.length && vehicleKoreanSearch.request) break;
+    await sleep(100);
+  }
+  check(vehicleKoreanSearch.names[0]?.startsWith("성 요셉 성당")
+    && vehicleKoreanSearch.request?.params?.countrycodes === "vn"
+    && vehicleKoreanSearch.request?.params?.dedupe === "1"
+    && vehicleKoreanSearch.request?.params?.viewbox === "105.28,21.39,106.02,20.56"
+    && vehicleKoreanSearch.note.includes("검색 결과를 선택하면"),
+    "한국어 장소 이름을 베트남어·영어 검색어로 바꿔 하노이 지역 결과를 찾습니다", JSON.stringify(vehicleKoreanSearch));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.value = "San bay Noi Bai";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleAirportSearch = {};
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    vehicleAirportSearch = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        request: (window.__vehicleSearchRequests || []).find(item => item.q === "Nội Bài airport") || null
+      };
+    })()`);
+    if (vehicleAirportSearch.names.length && vehicleAirportSearch.request) break;
+    await sleep(100);
+  }
+  check(vehicleAirportSearch.names[0]?.startsWith("노이바이국제공항")
+    && vehicleAirportSearch.request?.params?.countrycodes === "vn"
+    && vehicleAirportSearch.request?.params?.viewbox === "102.1,23.5,109.6,8.3",
+    "악센트 없는 공항 검색어도 베트남 전역에서 공항 결과를 찾습니다", JSON.stringify(vehicleAirportSearch));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ Hà Nội";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleCitySuffixSearch = {};
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    vehicleCitySuffixSearch = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      const requests = (window.__vehicleSearchRequests || []).filter(item => item.q === "Nhà thờ");
+      return {
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        request: requests[requests.length - 1] || null
+      };
+    })()`);
+    if (vehicleCitySuffixSearch.names.length
+      && vehicleCitySuffixSearch.request?.params?.viewbox === "105.28,21.39,106.02,20.56") break;
+    await sleep(100);
+  }
+  check(vehicleCitySuffixSearch.names[0] === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
+    && vehicleCitySuffixSearch.request?.params?.countrycodes === "vn"
+    && vehicleCitySuffixSearch.request?.params?.viewbox === "105.28,21.39,106.02,20.56",
+    "도시 이름이 붙은 질의는 도시 이름을 떼고 해당 도시 범위에서 다시 검색합니다", JSON.stringify(vehicleCitySuffixSearch));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.value = "Temple of Literature";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleFallbackSearch = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleFallbackSearch = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      const requests = window.__vehicleSearchRequests || [];
+      return {
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        primary: requests.find(item => item.q === "Văn Miếu") || null,
+        fallback: requests.find(item => item.q === "Temple of Literature") || null,
+        note: document.getElementById("vehicle-from-search-note").textContent
+      };
+    })()`);
+    if (vehicleFallbackSearch.names.length && vehicleFallbackSearch.fallback) break;
+    await sleep(100);
+  }
+  check(vehicleFallbackSearch.names[0]?.startsWith("Văn Miếu")
+    && vehicleFallbackSearch.primary?.params?.countrycodes === "vn"
+    && vehicleFallbackSearch.fallback?.params?.countrycodes === "vn"
+    && vehicleFallbackSearch.note.includes("검색 결과를 선택하면"),
+    "첫 검색 후보의 결과가 없으면 같은 베트남 범위에서 보조 검색어로 다시 찾습니다", JSON.stringify(vehicleFallbackSearch));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     if (window.__vehicleSearchRealFetch) window.fetch = window.__vehicleSearchRealFetch;
     delete window.__vehicleSearchRealFetch;
     delete window.__vehicleSearchCalls;
+    delete window.__vehicleSearchRequests;
   })()`);
 
   await evaluate(`(() => {
