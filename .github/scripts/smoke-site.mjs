@@ -1098,6 +1098,182 @@ try {
   } else {
     console.log("  skip - Leaflet CDN을 불러오지 못해 지도 클릭 시나리오를 건너뜁니다.");
   }
+
+  await evaluate(`(() => {
+    window.__vehicleSearchRealFetch = window.fetch.bind(window);
+    window.__vehicleSearchCalls = [];
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.includes("nominatim.openstreetmap.org/search")) {
+        const query = new URL(url).searchParams.get("q") || "";
+        window.__vehicleSearchCalls.push(query);
+        const data = query.includes("Nhà thờ")
+          ? [
+              { lat: "21.02858", lon: "105.85247", name: "Nhà thờ Lớn Hà Nội", display_name: "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ, Phường Hàng Trống, Quận Hoàn Kiếm, Hà Nội, Việt Nam", address: { road: "Phố Nhà Thờ", suburb: "Hàng Trống" } },
+              { lat: "21.0362", lon: "105.8346", name: "Lăng Chủ tịch Hồ Chí Minh", display_name: "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập, Quận Ba Đình, Hà Nội, Việt Nam", address: { road: "Phố Độc Lập", suburb: "Đội Cấn" } }
+            ]
+          : [
+              { lat: "21.0362", lon: "105.8346", name: "Lăng Chủ tịch Hồ Chí Minh", display_name: "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập, Quận Ba Đình, Hà Nội, Việt Nam", address: { road: "Phố Độc Lập", suburb: "Đội Cấn" } }
+            ];
+        return Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      if (url.includes("router.project-osrm.org")) {
+        window.__vehicleSearchCalls.push("osrm");
+        return Promise.resolve(new Response(JSON.stringify({
+          code: "Ok",
+          routes: [{ distance: 4321, duration: 600, geometry: { type: "LineString", coordinates: [[105.85247, 21.02858], [105.8346, 21.0362]] } }]
+        }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      return window.__vehicleSearchRealFetch(input, init);
+    };
+    const date = document.getElementById("vehicle-date");
+    date.value = "2001-01-04";
+    date.dispatchEvent(new Event("change", { bubbles: true }));
+    const start = document.getElementById("vehicle-start-time");
+    start.value = "08:00";
+    start.dispatchEvent(new Event("input", { bubbles: true }));
+    const from = document.getElementById("vehicle-from");
+    from.focus();
+    from.value = "Nhà thờ";
+    from.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleSearchFrom = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    vehicleSearchFrom = await evaluate(`(() => {
+      const panel = document.getElementById("vehicle-from-suggest-panel");
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      const input = document.getElementById("vehicle-from");
+      return {
+        input: input.value,
+        expanded: input.getAttribute("aria-expanded"),
+        panelHidden: panel.hidden,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        metas: options.map(option => option.querySelector(".vehicle-suggestion-meta")?.textContent || ""),
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        distance: document.getElementById("vehicle-distance").value,
+        queries: window.__vehicleSearchCalls.filter(item => item !== "osrm")
+      };
+    })()`);
+    if (vehicleSearchFrom.names.length >= 2) break;
+    await sleep(100);
+  }
+  check(vehicleSearchFrom.input === "Nhà thờ" && vehicleSearchFrom.panelHidden === false
+    && vehicleSearchFrom.expanded === "true" && vehicleSearchFrom.names[0] === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
+    && vehicleSearchFrom.names[1] === "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập"
+    && vehicleSearchFrom.metas[0].includes("지도 검색")
+    && vehicleSearchFrom.metas[0].includes("Phường Hàng Trống")
+    && vehicleSearchFrom.note.includes("검색 결과를 선택하면") && vehicleSearchFrom.distance === ""
+    && vehicleSearchFrom.queries.includes("Nhà thờ"),
+    "장소 이름을 입력하면 검색 결과를 목록으로 보여 주고 선택하기 전에는 입력값과 좌표를 바꾸지 않습니다", JSON.stringify(vehicleSearchFrom));
+
+  const vehicleSearchKeys = await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    const press = key => input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    press("ArrowDown");
+    const first = input.getAttribute("aria-activedescendant");
+    press("ArrowDown");
+    const second = input.getAttribute("aria-activedescendant");
+    press("ArrowUp");
+    const back = input.getAttribute("aria-activedescendant");
+    press("Enter");
+    const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+    return {
+      first, second, back,
+      input: input.value,
+      expanded: input.getAttribute("aria-expanded"),
+      panelHidden: document.getElementById("vehicle-from-suggest-panel").hidden,
+      active: input.getAttribute("aria-activedescendant"),
+      coord: places["nhà thờ lớn hà nội, phố nhà thờ"] || null,
+      locations: JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]")
+    };
+  })()`);
+  check(vehicleSearchKeys.first === "vehicle-from-suggestion-0" && vehicleSearchKeys.second === "vehicle-from-suggestion-1"
+    && vehicleSearchKeys.back === "vehicle-from-suggestion-0"
+    && vehicleSearchKeys.input === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
+    && vehicleSearchKeys.panelHidden && vehicleSearchKeys.expanded === "false" && vehicleSearchKeys.active === null
+    && vehicleSearchKeys.coord?.lat === 21.02858 && vehicleSearchKeys.coord?.lon === 105.85247
+    && vehicleSearchKeys.locations.includes("Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"),
+    "검색 결과를 방향키로 이동하고 Enter로 선택하면 위치 이름·좌표를 저장합니다", JSON.stringify(vehicleSearchKeys));
+
+  await evaluate(`(() => {
+    const to = document.getElementById("vehicle-to");
+    to.focus();
+    to.value = "Lăng";
+    to.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleSearchTo = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    vehicleSearchTo = await evaluate(`(() => {
+      const panel = document.getElementById("vehicle-to-suggest-panel");
+      const options = [...document.querySelectorAll("#vehicle-to-suggestions .vehicle-suggestion")];
+      let layerOk = false;
+      if (options.length) {
+        options[0].scrollIntoView({ block: "center" });
+        const rect = options[0].getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 14));
+        layerOk = Boolean(hit && options[0].contains(hit));
+      }
+      return {
+        input: document.getElementById("vehicle-to").value,
+        panelHidden: panel.hidden,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        metas: options.map(option => option.querySelector(".vehicle-suggestion-meta")?.textContent || ""),
+        note: document.getElementById("vehicle-to-search-note").textContent,
+        layerOk,
+        queries: window.__vehicleSearchCalls.filter(item => item !== "osrm")
+      };
+    })()`);
+    if (vehicleSearchTo.names.length >= 1) break;
+    await sleep(100);
+  }
+  check(vehicleSearchTo.names[0] === "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập" && !vehicleSearchTo.panelHidden
+    && vehicleSearchTo.metas[0].includes("지도 검색") && vehicleSearchTo.metas[0].includes("Quận Ba Đình")
+    && vehicleSearchTo.note.includes("검색 결과를 선택하면") && vehicleSearchTo.layerOk
+    && vehicleSearchTo.queries.length >= 2,
+    "두 번째 위치 검색 결과도 입력칸 아래 목록에 표시되고 다른 요소에 가려지지 않습니다", JSON.stringify(vehicleSearchTo));
+
+  await evaluate(`document.querySelector("#vehicle-to-suggestions .vehicle-suggestion")?.click()`);
+  let vehicleSearchPicked = {};
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    vehicleSearchPicked = await evaluate(`(() => {
+      const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+      return {
+        from: document.getElementById("vehicle-from").value,
+        to: document.getElementById("vehicle-to").value,
+        startTime: document.getElementById("vehicle-start-time").value,
+        endTime: document.getElementById("vehicle-end-time").value,
+        distance: document.getElementById("vehicle-distance").value,
+        autoEnd: document.getElementById("vehicle-end-auto").checked,
+        status: document.getElementById("vehicle-route-status").textContent,
+        panelHidden: document.getElementById("vehicle-to-suggest-panel").hidden,
+        expanded: document.getElementById("vehicle-to").getAttribute("aria-expanded"),
+        toCoord: places["lăng chủ tịch hồ chí minh, phố độc lập"] || null,
+        locations: JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]"),
+        options: [...document.querySelectorAll("#vehicle-place-options option")].map(option => option.value),
+        osrmCalls: window.__vehicleSearchCalls.filter(item => item === "osrm").length
+      };
+    })()`);
+    if (vehicleSearchPicked.distance === "4.3" && vehicleSearchPicked.status.includes("도로 경로 OSRM")) break;
+    await sleep(100);
+  }
+  check(vehicleSearchPicked.from === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
+    && vehicleSearchPicked.to === "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập"
+    && vehicleSearchPicked.startTime === "08:00" && vehicleSearchPicked.endTime === "08:10"
+    && vehicleSearchPicked.distance === "4.3" && vehicleSearchPicked.autoEnd
+    && vehicleSearchPicked.status.includes("도로 경로 OSRM") && vehicleSearchPicked.status.includes("4.3 km")
+    && vehicleSearchPicked.status.includes("약 10분") && vehicleSearchPicked.panelHidden
+    && vehicleSearchPicked.expanded === "false"
+    && vehicleSearchPicked.toCoord?.lat === 21.0362 && vehicleSearchPicked.toCoord?.lon === 105.8346
+    && vehicleSearchPicked.locations.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
+    && vehicleSearchPicked.options.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
+    && vehicleSearchPicked.osrmCalls >= 1,
+    "검색 결과를 선택하면 좌표를 저장하고 도로 경로로 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleSearchPicked));
+  await evaluate(`(() => {
+    if (window.__vehicleSearchRealFetch) window.fetch = window.__vehicleSearchRealFetch;
+    delete window.__vehicleSearchRealFetch;
+    delete window.__vehicleSearchCalls;
+  })()`);
+
   await evaluate(`(() => {
     document.getElementById("vehicle-date").value = "2001-01-01";
     document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }));
@@ -1685,6 +1861,28 @@ try {
   })`);
   check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.map && mobileVehicle.autoEnd && mobileVehicle.submitVisible,
     "모바일 차량 기록에서 지도·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+  const mobileVehicleSuggest = await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    input.scrollIntoView({ block: "center" });
+    input.focus();
+    input.value = "신라모노그램 하노이";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    const panel = document.getElementById("vehicle-from-suggest-panel");
+    const option = panel.querySelector(".vehicle-suggestion");
+    const rect = option?.getBoundingClientRect();
+    const hit = rect ? document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12)) : null;
+    return {
+      expanded: input.getAttribute("aria-expanded"),
+      hidden: panel.hidden,
+      optionName: option?.querySelector(".vehicle-suggestion-name")?.textContent || "",
+      layerOk: Boolean(option && hit && option.contains(hit)),
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    };
+  })()`);
+  check(mobileVehicleSuggest.expanded === "true" && !mobileVehicleSuggest.hidden
+    && mobileVehicleSuggest.optionName === "신라모노그램 하노이" && mobileVehicleSuggest.layerOk
+    && mobileVehicleSuggest.overflow <= 1,
+    "모바일에서도 저장된 위치 추천 목록이 입력칸 아래에 가려지지 않고 표시됩니다", JSON.stringify(mobileVehicleSuggest));
   check(pageErrors.length === 0, "모바일 차량 기록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   check(pageErrors.length === 0, "모바일 홈에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {

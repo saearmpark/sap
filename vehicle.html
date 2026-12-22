@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치를 지도에서 골라 이동 거리와 도착 시간을 자동 계산하고, 날짜별 기록·월별 요약·CSV·백업·계정 동기화로 정리하는 도우미입니다.">
+<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치를 지도에서 고르거나 장소를 검색해 선택하고 이동 거리와 도착 시간을 자동 계산해 날짜별 기록·월별 요약·CSV·백업·계정 동기화로 정리하는 도우미입니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 출퇴근·차량 이동 기록">
-<meta property="og:description" content="지도에서 출발·도착 위치를 골라 회사 차량의 이동 거리와 도착 예정 시간을 자동 계산하고 날짜별로 기록하세요.">
+<meta property="og:description" content="지도에서 출발·도착 위치를 고르거나 장소를 검색해 선택하고 회사 차량의 이동 거리와 도착 예정 시간을 자동 계산해 날짜별로 기록하세요.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -67,6 +67,21 @@
   .vehicle-map-tools button:disabled { opacity:.55; cursor:not-allowed; }
   .vehicle-map-tools button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
   [data-theme="dark"] .vehicle-map-tools button[aria-pressed="true"] { color:#17181a; }
+  .vehicle-place-field { position:relative; z-index:2; }
+  .vehicle-place-field.is-open { z-index:40; }
+  .vehicle-place-box { position:relative; }
+  .vehicle-suggest-panel { position:absolute; left:0; right:0; top:calc(100% + 4px); z-index:30; max-height:min(360px, 70vh); overflow-y:auto; border:1px solid var(--border); border-radius:8px; background:var(--surface); box-shadow:0 10px 24px rgba(0,0,0,.16); }
+  .vehicle-suggest-panel[hidden] { display:none; }
+  .vehicle-suggestions { margin:0; padding:4px; list-style:none; max-height:250px; overflow-y:auto; }
+  .vehicle-suggestions:empty { display:none; }
+  .vehicle-suggestion { display:grid; gap:2px; padding:8px 10px; border-radius:6px; cursor:pointer; }
+  .vehicle-suggestion:hover, .vehicle-suggestion.is-active { background:var(--accent-soft); }
+  .vehicle-suggestion-name { color:var(--ink); font-size:13px; font-weight:700; line-height:1.4; overflow-wrap:anywhere; }
+  .vehicle-suggestion-meta { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; color:var(--ink-soft); font-size:12px; line-height:1.45; }
+  .vehicle-suggestion-detail { min-width:0; overflow-wrap:anywhere; }
+  .vehicle-suggestion-tag { flex-shrink:0; padding:1px 6px; border:1px solid var(--border); border-radius:999px; font-size:11px; white-space:nowrap; }
+  .vehicle-search-note { margin:0; padding:8px 10px; color:var(--ink-soft); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+  .vehicle-suggestions:not(:empty) + .vehicle-search-note:not(:empty) { border-top:1px solid var(--border); }
   .vehicle-map { height:300px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface); z-index:0; }
   .vehicle-map.is-picking { cursor:crosshair; }
   .vehicle-map.is-unavailable { display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:var(--ink-soft); font-size:13px; line-height:1.6; }
@@ -93,8 +108,8 @@
   <main class="main">
     <div class="eyebrow">VIETNAM COMMUTE &amp; TRIP</div>
     <h1>출퇴근·차량 이동 기록</h1>
-    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 위치를 골라 자동 계산하고 날짜별로 기록한 뒤 월별로 정리하세요.</p>
-    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회합니다.</div>
+    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 고르거나 장소를 검색해 선택하고 자동 계산해 날짜별로 기록한 뒤 월별로 정리하세요.</p>
+    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르거나 장소를 검색해 선택하면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회합니다.</div>
 
     <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
       <h2 id="vehicle-day-heading">이동 기록 날짜</h2>
@@ -115,7 +130,16 @@
       </div>
       <form id="vehicle-segment-form">
         <div class="vehicle-form">
-          <div class="vehicle-field"><label for="vehicle-from">출발 위치</label><input id="vehicle-from" type="text" maxlength="120" list="vehicle-place-options" placeholder="목록 선택 또는 직접 입력" required></div>
+          <div class="vehicle-field vehicle-place-field">
+            <label for="vehicle-from">출발 위치</label>
+            <div class="vehicle-place-box">
+              <input id="vehicle-from" type="text" maxlength="120" placeholder="장소 검색 또는 지도 선택" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vehicle-from-suggestions" aria-haspopup="listbox" required>
+              <div id="vehicle-from-suggest-panel" class="vehicle-suggest-panel" hidden>
+                <ul id="vehicle-from-suggestions" class="vehicle-suggestions" role="listbox" aria-label="출발 위치 검색 결과"></ul>
+                <p id="vehicle-from-search-note" class="vehicle-search-note" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
           <div class="vehicle-field">
             <div class="vehicle-field-head">
               <label for="vehicle-start-time">시작 시간</label>
@@ -123,7 +147,16 @@
             </div>
             <input id="vehicle-start-time" type="time" required>
           </div>
-          <div class="vehicle-field"><label for="vehicle-to">도착 위치</label><input id="vehicle-to" type="text" maxlength="120" list="vehicle-place-options" placeholder="목록 선택 또는 직접 입력" required></div>
+          <div class="vehicle-field vehicle-place-field">
+            <label for="vehicle-to">도착 위치</label>
+            <div class="vehicle-place-box">
+              <input id="vehicle-to" type="text" maxlength="120" placeholder="장소 검색 또는 지도 선택" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="vehicle-to-suggestions" aria-haspopup="listbox" required>
+              <div id="vehicle-to-suggest-panel" class="vehicle-suggest-panel" hidden>
+                <ul id="vehicle-to-suggestions" class="vehicle-suggestions" role="listbox" aria-label="도착 위치 검색 결과"></ul>
+                <p id="vehicle-to-search-note" class="vehicle-search-note" role="status" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
           <div class="vehicle-field">
             <div class="vehicle-field-head">
               <label for="vehicle-end-time">도착 시간</label>
@@ -152,7 +185,7 @@
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
           <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
-          <p class="vehicle-help vehicle-map-help">입력칸이 비어 있을 때 지도에서 위치를 고르면 지명이 자동으로 입력되고, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
+          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 OpenStreetMap 검색 결과가 나타나고, 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장됩니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
         </div>
         <div class="vehicle-actions"><button type="submit">이 구간 기록</button></div>
       </form>
@@ -212,17 +245,24 @@
   const SYNC_KEY = "vehicle-log";
   const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/driving/";
   const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
+  const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
   const FALLBACK_SPEED_KMH = 40;
+  const PLACE_SEARCH_MIN_LENGTH = 2;
+  const PLACE_SEARCH_DEBOUNCE_MS = 420;
+  const PLACE_SEARCH_INTERVAL_MS = 1100;
+  const PLACE_SEARCH_LIMIT = 5;
+  const PLACE_SUGGESTION_LIMIT = 8;
   const DEFAULT_ROUTE_STATUS = "출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.";
   const MAP_DEFAULT_HINT = "지도를 클릭해 출발지·도착지를 선택하거나, 위 버튼으로 바꿀 위치를 고르세요.";
   const COMMUTE_ROUTES = {
     in: { label: "출근", from: "신라모노그램 하노이", to: "SEVT 타이응우옌" },
     out: { label: "퇴근", from: "SEVT 타이응우옌", to: "신라모노그램 하노이" },
   };
-  const DEFAULT_PLACES = new Map([
-    ["신라모노그램 하노이", { lat: 21.0618079, lon: 105.7967741 }],
-    ["SEVT 타이응우옌", { lat: 21.4342, lon: 105.8962 }],
-  ].map(([name, coord]) => [placeKey(name), coord]));
+  const DEFAULT_PLACE_LIST = [
+    { name: "신라모노그램 하노이", coord: { lat: 21.0618079, lon: 105.7967741 } },
+    { name: "SEVT 타이응우옌", coord: { lat: 21.4342, lon: 105.8962 } },
+  ];
+  const DEFAULT_PLACES = new Map(DEFAULT_PLACE_LIST.map(place => [placeKey(place.name), place.coord]));
   const dateInput = document.getElementById("vehicle-date");
   const form = document.getElementById("vehicle-segment-form");
   const segmentsList = document.getElementById("vehicle-segments");
@@ -273,6 +313,28 @@
   let routeLine = null;
   const markers = { from: null, to: null };
   let mapState = "loading";
+  let suppressFocusSuggest = false;
+  let lastPlaceSearchAt = 0;
+  const suggestionsUI = {
+    from: {
+      input: controls.from,
+      field: controls.from.closest(".vehicle-place-field"),
+      panel: document.getElementById("vehicle-from-suggest-panel"),
+      list: document.getElementById("vehicle-from-suggestions"),
+      note: document.getElementById("vehicle-from-search-note"),
+    },
+    to: {
+      input: controls.to,
+      field: controls.to.closest(".vehicle-place-field"),
+      panel: document.getElementById("vehicle-to-suggest-panel"),
+      list: document.getElementById("vehicle-to-suggestions"),
+      note: document.getElementById("vehicle-to-search-note"),
+    },
+  };
+  function emptySuggestionState() {
+    return { open: false, active: -1, items: [], query: "", status: "idle", timer: 0, seq: 0 };
+  }
+  const suggestionState = { from: emptySuggestionState(), to: emptySuggestionState() };
 
   function today() {
     const now = new Date();
@@ -324,6 +386,8 @@
     const key = placeKey(label);
     const parsed = validCoord(coord);
     if (!key || key.length > 120 || !parsed) return;
+    const builtin = DEFAULT_PLACES.get(key);
+    if (!hasPlace(places, key) && builtin && builtin.lat === parsed.lat && builtin.lon === parsed.lon) return;
     if (hasPlace(places, key) && places[key].lat === parsed.lat && places[key].lon === parsed.lon) return;
     places[key] = parsed;
     writePlaces();
@@ -570,10 +634,11 @@
     });
     renderMapMarkers();
   }
-  function handlePlaceInput() {
+  function handlePlaceInput(endpoint) {
     updateCoordsFromInputs();
     pruneTemporaryPlaces();
     queueRouteCalculation({ fill: true });
+    openSuggestions(endpoint);
   }
   function pruneTemporaryPlaces() {
     const currentKeys = [placeKey(controls.from.value), placeKey(controls.to.value)];
@@ -642,6 +707,297 @@
         setMapHint("위치 이름을 불러오지 못해 좌표로 입력했습니다. 필요하면 이름을 직접 고치세요.");
       }
     }
+  }
+  function formatPlaceCoord(coord) {
+    return `${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)}`;
+  }
+  function savedPlaceEntries() {
+    const entries = new Map();
+    locations.forEach(label => {
+      const normalized = normalizedLabel(label);
+      const key = placeKey(normalized);
+      if (!key || isCoordinateLabel(normalized) || entries.has(key)) return;
+      const coord = placePosition(normalized);
+      if (!coord) return;
+      entries.set(key, {
+        name: normalized,
+        coord,
+        tag: hasPlace(places, key) ? "저장된 위치" : "기본 위치",
+      });
+    });
+    DEFAULT_PLACE_LIST.forEach(place => {
+      const key = placeKey(place.name);
+      if (!entries.has(key)) entries.set(key, { name: place.name, coord: { ...place.coord }, tag: "기본 위치" });
+    });
+    Object.keys(places).forEach(key => {
+      if (entries.has(key) || isCoordinateLabel(key) || key === "constructor" || key === "prototype" || key === "__proto__") return;
+      const coord = validCoord(places[key]);
+      if (coord) entries.set(key, { name: key, coord, tag: "저장된 위치" });
+    });
+    return [...entries.entries()].map(([key, entry]) => ({ key, ...entry }));
+  }
+  function localPlaceSuggestions(query) {
+    const queryKey = placeKey(query);
+    const matched = savedPlaceEntries().filter(entry => !queryKey || entry.key.includes(queryKey));
+    if (queryKey) {
+      const rank = entry => entry.key === queryKey ? 0 : entry.key.startsWith(queryKey) ? 1 : 2;
+      matched.sort((first, second) => rank(first) - rank(second));
+    }
+    return matched.slice(0, queryKey ? 4 : 6).map(entry => ({
+      name: entry.name,
+      detail: `좌표 ${formatPlaceCoord(entry.coord)}`,
+      tag: entry.tag,
+      coord: entry.coord,
+      source: "saved",
+    }));
+  }
+  function parsePlaceSearchResults(data, fallbackQuery) {
+    if (!Array.isArray(data)) return [];
+    const results = [];
+    const seen = new Set();
+    data.forEach(item => {
+      const coord = validCoord({ lat: Number(item?.lat), lon: Number(item?.lon) });
+      if (!coord) return;
+      const name = shortPlaceName(item, normalizedLabel(fallbackQuery) || "검색 위치");
+      const key = placeKey(name);
+      if (!key || key.length > 120 || seen.has(key)) return;
+      seen.add(key);
+      const full = normalizedLabel(item.display_name);
+      const lowerFull = full.toLocaleLowerCase("ko-KR");
+      const lowerName = name.toLocaleLowerCase("ko-KR");
+      const detail = lowerFull.startsWith(lowerName)
+        ? normalizedLabel(full.slice(name.length).replace(/^[\s,]+/, ""))
+        : full;
+      results.push({ name, detail, tag: "지도 검색", coord, source: "search" });
+    });
+    return results;
+  }
+  function mergeSuggestionItems(local, remote) {
+    const seen = new Set();
+    const items = [];
+    [...local, ...remote].forEach(item => {
+      const key = placeKey(item?.name);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      items.push(item);
+    });
+    return items.slice(0, PLACE_SUGGESTION_LIMIT);
+  }
+  function suggestionNoteText(state) {
+    if (!state.open) return "";
+    if (state.status === "pending") {
+      return state.items.length
+        ? "저장된 위치를 먼저 표시하고 OpenStreetMap에서 장소를 검색하는 중입니다."
+        : "OpenStreetMap에서 장소를 검색하는 중입니다...";
+    }
+    if (state.status === "known") return "저장된 위치의 좌표로 이동 거리와 도착 시간을 계산합니다.";
+    if (state.status === "short") {
+      return state.items.length
+        ? "저장된 위치를 선택하거나 두 글자 이상 입력해 장소를 검색하세요."
+        : "장소 이름을 두 글자 이상 입력해 검색하세요.";
+    }
+    if (state.status === "error") {
+      return state.items.length
+        ? "장소 검색에 연결하지 못해 저장된 위치만 표시합니다."
+        : "장소를 검색하지 못했습니다. 다른 이름으로 검색하거나 지도를 클릭해 위치를 고르세요.";
+    }
+    if (state.status === "empty") return "검색 결과가 없습니다. 다른 이름으로 검색하거나 지도를 클릭해 위치를 고르세요.";
+    if (state.status === "done") return "검색 결과를 선택하면 위치 이름과 좌표가 저장됩니다.";
+    if (!state.query) return state.items.length ? "저장된 위치를 선택하거나 장소 이름을 입력해 검색하세요." : "장소 이름을 입력해 검색하거나 지도를 클릭해 위치를 고르세요.";
+    return "";
+  }
+  function renderSuggestions(endpoint) {
+    const ui = suggestionsUI[endpoint];
+    const state = suggestionState[endpoint];
+    if (!ui) return;
+    const note = suggestionNoteText(state);
+    const show = Boolean(state.open && (state.items.length || note));
+    ui.panel.hidden = !show;
+    if (ui.field) ui.field.classList.toggle("is-open", show);
+    ui.input.setAttribute("aria-expanded", String(show));
+    ui.list.replaceChildren();
+    if (!show) {
+      ui.input.removeAttribute("aria-activedescendant");
+      ui.note.textContent = "";
+      return;
+    }
+    if (state.active >= state.items.length) state.active = state.items.length - 1;
+    state.items.forEach((item, index) => {
+      const option = document.createElement("li");
+      option.id = `vehicle-${endpoint}-suggestion-${index}`;
+      option.className = `vehicle-suggestion${index === state.active ? " is-active" : ""}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", String(index === state.active));
+      const name = document.createElement("span");
+      name.className = "vehicle-suggestion-name";
+      name.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.className = "vehicle-suggestion-meta";
+      const tag = document.createElement("span");
+      tag.className = "vehicle-suggestion-tag";
+      tag.textContent = item.tag || "위치";
+      meta.append(tag);
+      if (item.detail) {
+        const detail = document.createElement("span");
+        detail.className = "vehicle-suggestion-detail";
+        detail.textContent = item.detail;
+        meta.append(detail);
+      }
+      option.append(name, meta);
+      option.addEventListener("click", () => selectSuggestion(endpoint, item));
+      ui.list.append(option);
+    });
+    ui.note.textContent = note;
+    if (state.active >= 0 && state.items[state.active]) {
+      ui.input.setAttribute("aria-activedescendant", `vehicle-${endpoint}-suggestion-${state.active}`);
+    } else {
+      ui.input.removeAttribute("aria-activedescendant");
+    }
+  }
+  function closeSuggestions(endpoint) {
+    const state = suggestionState[endpoint];
+    if (!state) return;
+    clearTimeout(state.timer);
+    state.timer = 0;
+    state.seq++;
+    state.open = false;
+    state.active = -1;
+    state.items = [];
+    state.query = "";
+    state.status = "idle";
+    renderSuggestions(endpoint);
+  }
+  function closeAllSuggestions() {
+    closeSuggestions("from");
+    closeSuggestions("to");
+  }
+  function selectSuggestion(endpoint, item) {
+    const coord = validCoord(item?.coord);
+    const name = normalizedLabel(item?.name);
+    if (!coord || !name || !controls[endpoint]) return;
+    controls[endpoint].value = name;
+    geocodeSeq[endpoint]++;
+    formCoords[endpoint] = coord;
+    rememberPlace(name, coord);
+    rememberLocation(name);
+    closeSuggestions(endpoint);
+    autoFillDistance = true;
+    autoFillArrival = true;
+    manualDistanceKey = "";
+    renderMapMarkers();
+    fitMapToPoints();
+    queueRouteCalculation({ immediate: true, fill: true });
+    controls[endpoint].focus();
+  }
+  function schedulePlaceSearch(endpoint, query, token) {
+    const state = suggestionState[endpoint];
+    clearTimeout(state.timer);
+    const wait = Math.max(PLACE_SEARCH_DEBOUNCE_MS, PLACE_SEARCH_INTERVAL_MS - (Date.now() - lastPlaceSearchAt));
+    state.timer = setTimeout(() => {
+      state.timer = 0;
+      if (!state.open || state.seq !== token || state.query !== query) return;
+      lastPlaceSearchAt = Date.now();
+      searchPlaces(endpoint, query, token);
+    }, Math.max(0, wait));
+  }
+  async function searchPlaces(endpoint, query, token) {
+    const state = suggestionState[endpoint];
+    try {
+      const params = new URLSearchParams({
+        format: "jsonv2", q: query, addressdetails: "1", limit: String(PLACE_SEARCH_LIMIT),
+        "accept-language": "ko,en,vi", viewbox: "104.5,22.0,107.0,20.2", bounded: "0",
+      });
+      const response = await fetchJsonWithTimeout(`${NOMINATIM_SEARCH_URL}?${params.toString()}`, 6000);
+      if (token !== state.seq || !state.open) return;
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (token !== state.seq || !state.open) return;
+      const local = localPlaceSuggestions(query);
+      const remote = parsePlaceSearchResults(data, query);
+      state.items = mergeSuggestionItems(local, remote);
+      state.status = state.items.length ? "done" : "empty";
+      state.active = -1;
+      renderSuggestions(endpoint);
+    } catch {
+      if (token !== state.seq || !state.open) return;
+      state.items = localPlaceSuggestions(query);
+      state.status = "error";
+      state.active = -1;
+      renderSuggestions(endpoint);
+    }
+  }
+  function openSuggestions(endpoint) {
+    const ui = suggestionsUI[endpoint];
+    const state = suggestionState[endpoint];
+    if (!ui || !state) return;
+    const other = endpoint === "from" ? "to" : "from";
+    if (suggestionState[other].open) closeSuggestions(other);
+    clearTimeout(state.timer);
+    state.timer = 0;
+    state.seq++;
+    const token = state.seq;
+    const query = normalizedLabel(ui.input.value);
+    state.open = true;
+    state.query = query;
+    state.active = -1;
+    state.items = localPlaceSuggestions(query);
+    state.status = "idle";
+    const queryKey = placeKey(query);
+    if (!query) {
+      renderSuggestions(endpoint);
+      return;
+    }
+    if (hasPlace(places, queryKey) || DEFAULT_PLACES.has(queryKey)) {
+      state.status = "known";
+      renderSuggestions(endpoint);
+      return;
+    }
+    if (Array.from(queryKey).length < PLACE_SEARCH_MIN_LENGTH) {
+      state.status = "short";
+      renderSuggestions(endpoint);
+      return;
+    }
+    state.status = "pending";
+    renderSuggestions(endpoint);
+    schedulePlaceSearch(endpoint, query, token);
+  }
+  function moveSuggestion(endpoint, delta) {
+    const state = suggestionState[endpoint];
+    if (!state.items.length) return;
+    if (state.active < 0) state.active = delta > 0 ? 0 : state.items.length - 1;
+    else state.active = (state.active + delta + state.items.length) % state.items.length;
+    renderSuggestions(endpoint);
+    const active = document.getElementById(`vehicle-${endpoint}-suggestion-${state.active}`);
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+  function handlePlaceKeydown(endpoint, event) {
+    if (event.isComposing || event.keyCode === 229) return;
+    const state = suggestionState[endpoint];
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      if (!state.open) openSuggestions(endpoint);
+      event.preventDefault();
+      if (state.items.length) moveSuggestion(endpoint, event.key === "ArrowDown" ? 1 : -1);
+      return;
+    }
+    if (event.key === "Enter") {
+      if (state.open && state.items.length) {
+        if (state.status === "known") {
+          closeSuggestions(endpoint);
+          return;
+        }
+        event.preventDefault();
+        selectSuggestion(endpoint, state.items[state.active >= 0 ? state.active : 0]);
+      }
+      return;
+    }
+    if (event.key === "Escape") {
+      if (state.open) {
+        event.preventDefault();
+        closeSuggestions(endpoint);
+      }
+      return;
+    }
+    if (event.key === "Tab" && state.open) closeSuggestions(endpoint);
   }
   async function fetchDrivingRoute(first, second) {
     const url = `${OSRM_ROUTE_URL}${first.lon.toFixed(6)},${first.lat.toFixed(6)};${second.lon.toFixed(6)},${second.lat.toFixed(6)}?overview=full&geometries=geojson&alternatives=false&steps=false`;
@@ -727,6 +1083,7 @@
   function pickCoordinate(endpoint, lat, lon, prefix = "지도 선택 위치") {
     const coord = validCoord({ lat, lon });
     if (!coord || !controls[endpoint]) return;
+    closeAllSuggestions();
     const input = controls[endpoint];
     const currentLabel = normalizedLabel(input.value);
     const preserveLabel = Boolean(currentLabel) && !isCoordinateLabel(currentLabel);
@@ -849,12 +1206,14 @@
     autoFillArrival = false;
     manualDistanceKey = "";
     lastAutoDistance = "";
+    closeAllSuggestions();
     setPickMode("");
     renderMapMarkers();
     clearRouteState();
     pruneTemporaryPlaces();
   }
   function beginEdit(segment) {
+    closeAllSuggestions();
     editingId = segment.id;
     controls.from.value = segment.from || "";
     controls.startTime.value = segment.startTime || "";
@@ -876,7 +1235,7 @@
     if (formCoords.from && formCoords.to) queueRouteCalculation({ immediate: true, fill: false });
     else clearRouteState();
     form.scrollIntoView({ behavior: "smooth", block: "center" });
-    controls.from.focus();
+    focusPlaceInput("from", false);
   }
   function rememberLocation(value) {
     const normalized = normalizedLabel(value);
@@ -1247,8 +1606,36 @@
       target.focus();
     });
   });
-  controls.from.addEventListener("input", handlePlaceInput);
-  controls.to.addEventListener("input", handlePlaceInput);
+  function focusPlaceInput(endpoint, showSuggestions = true) {
+    const input = controls[endpoint];
+    if (showSuggestions) {
+      input.focus();
+      return;
+    }
+    suppressFocusSuggest = true;
+    try { input.focus(); } finally { suppressFocusSuggest = false; }
+  }
+  ["from", "to"].forEach(endpoint => {
+    const input = controls[endpoint];
+    const field = suggestionsUI[endpoint].field;
+    const panel = suggestionsUI[endpoint].panel;
+    input.addEventListener("input", () => handlePlaceInput(endpoint));
+    input.addEventListener("focus", () => { if (!suppressFocusSuggest) openSuggestions(endpoint); });
+    input.addEventListener("click", () => { if (!suggestionState[endpoint].open && !suppressFocusSuggest) openSuggestions(endpoint); });
+    input.addEventListener("keydown", event => handlePlaceKeydown(endpoint, event));
+    input.addEventListener("blur", () => {
+      setTimeout(() => {
+        if (suggestionState[endpoint].open && !field.contains(document.activeElement)) closeSuggestions(endpoint);
+      }, 160);
+    });
+    panel.addEventListener("mousedown", event => event.preventDefault());
+  });
+  document.addEventListener("pointerdown", event => {
+    ["from", "to"].forEach(endpoint => {
+      const field = suggestionsUI[endpoint].field;
+      if (field && suggestionState[endpoint].open && !field.contains(event.target)) closeSuggestions(endpoint);
+    });
+  });
   controls.startTime.addEventListener("input", () => {
     if (autoEnd.checked) {
       autoFillArrival = true;
