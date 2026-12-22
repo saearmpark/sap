@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치와 시간, 이동 거리를 날짜별로 기록하고 출근·퇴근 빠른 기록, 월별 요약, CSV, 계정 동기화로 정리하는 도우미입니다.">
+<meta name="description" content="베트남 출장·출퇴근 중 회사 차량의 출발·도착 위치를 지도에서 골라 이동 거리와 도착 시간을 자동 계산하고, 날짜별 기록·월별 요약·CSV·백업·계정 동기화로 정리하는 도우미입니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 출퇴근·차량 이동 기록">
-<meta property="og:description" content="회사 차량의 출퇴근·출장 이동 위치와 시간, 거리를 날짜별로 기록하고 월별 요약과 CSV로 정리하세요.">
+<meta property="og:description" content="지도에서 출발·도착 위치를 골라 회사 차량의 이동 거리와 도착 예정 시간을 자동 계산하고 날짜별로 기록하세요.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/vehicle.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -20,6 +20,7 @@
 <title>사피엔스 — 출퇴근·차량 이동 기록</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
 <link rel="stylesheet" href="assets/style.css?v=labels-78">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
   .vehicle-lead { max-width:760px; color:var(--ink-soft); line-height:1.7; }
   .vehicle-notice { margin:14px 0; padding:12px 14px; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--ink-soft); font-size:13px; line-height:1.65; }
@@ -56,11 +57,33 @@
   .vehicle-sync { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
   .vehicle-sync .vehicle-actions { margin-top:0; align-items:center; }
   .vehicle-sync-status { flex:1 1 240px; margin:0; color:var(--ink-soft); font-size:13px; line-height:1.55; }
+  .vehicle-auto-check { margin:10px 0 0; font-size:13px; }
+  .vehicle-map-panel { margin:14px 0 4px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
+  .vehicle-map-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; margin-bottom:8px; }
+  .vehicle-map-head strong { font-size:14px; }
+  .vehicle-map-hint { color:var(--ink-soft); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+  .vehicle-map-tools { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .vehicle-map-tools button { min-height:38px; padding:6px 12px; font-size:13px; }
+  .vehicle-map-tools button:disabled { opacity:.55; cursor:not-allowed; }
+  .vehicle-map-tools button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
+  [data-theme="dark"] .vehicle-map-tools button[aria-pressed="true"] { color:#17181a; }
+  .vehicle-map { height:300px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface); z-index:0; }
+  .vehicle-map.is-picking { cursor:crosshair; }
+  .vehicle-map.is-unavailable { display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:var(--ink-soft); font-size:13px; line-height:1.6; }
+  .vehicle-route-status { margin:9px 0 0; min-height:1.4em; color:var(--ink-soft); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+  .vehicle-pin-wrap { background:none; border:0; }
+  .vehicle-pin { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:700; line-height:1.2; color:#fff; background:#1d4ed8; box-shadow:0 2px 6px rgba(0,0,0,.25); white-space:nowrap; }
+  .vehicle-pin-to { background:#b91c1c; }
+  [data-theme="dark"] .vehicle-map .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+  .vehicle-map .leaflet-control-attribution { font-size:10px; }
   @media (max-width:600px) {
     .vehicle-card { padding:13px; }
     .vehicle-field { flex-basis:100%; }
     .vehicle-toolbar .vehicle-field { flex:1 1 150px; }
     .vehicle-segment { grid-template-columns:minmax(0,1fr) auto; }
+    .vehicle-map-panel { padding:11px; }
+    .vehicle-map { height:250px; }
+    .vehicle-map-tools button { flex:1 1 auto; }
   }
 </style>
 </head>
@@ -70,8 +93,8 @@
   <main class="main">
     <div class="eyebrow">VIETNAM COMMUTE &amp; TRIP</div>
     <h1>출퇴근·차량 이동 기록</h1>
-    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 날짜별로 기록하고 월별로 정리하세요.</p>
-    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다.</div>
+    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 위치를 골라 자동 계산하고 날짜별로 기록한 뒤 월별로 정리하세요.</p>
+    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회합니다.</div>
 
     <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
       <h2 id="vehicle-day-heading">이동 기록 날짜</h2>
@@ -85,7 +108,7 @@
         <button id="vehicle-preset-in" type="button" title="오늘 날짜에 현재 시각으로 출근 구간을 바로 기록합니다.">출근 빠른 기록</button>
         <button id="vehicle-preset-out" type="button" title="오늘 날짜에 현재 시각으로 퇴근 구간을 바로 기록합니다.">퇴근 빠른 기록</button>
       </div>
-      <p class="vehicle-help">출근·퇴근 버튼은 신라모노그램 하노이 ↔ SEVT 타이응우옌 구간을 현재 시각으로 오늘 기록에 바로 추가합니다. 세부 시간과 거리는 아래 양식에서 직접 입력할 수 있습니다.</p>
+      <p class="vehicle-help">출근·퇴근 버튼은 신라모노그램 하노이 ↔ SEVT 타이응우옌 구간을 현재 시각으로 오늘 기록에 바로 추가하고, 저장된 좌표로 이동 거리와 도착 예정 시간을 자동 계산합니다. 세부 시간과 거리는 아래 양식에서 직접 수정할 수 있습니다.</p>
       <div class="vehicle-kpis">
         <div class="vehicle-kpi"><span>이동 구간</span><strong id="vehicle-segment-count">0</strong></div>
         <div class="vehicle-kpi"><span>기록 거리 합계</span><strong id="vehicle-total-km">0 km</strong></div>
@@ -108,17 +131,32 @@
             </div>
             <input id="vehicle-end-time" type="time" required>
           </div>
-          <div class="vehicle-field"><label for="vehicle-distance">이동 거리 (km)</label><input id="vehicle-distance" type="number" min="0" max="999999" step="0.1" inputmode="decimal" placeholder="거리 미기록이면 비워두기"></div>
+          <div class="vehicle-field"><label for="vehicle-distance">이동 거리 (km)</label><input id="vehicle-distance" type="number" min="0" max="999999" step="0.1" inputmode="decimal" placeholder="지도 선택 시 자동 계산 · 직접 수정 가능"></div>
         </div>
+        <label class="vehicle-check vehicle-auto-check"><input id="vehicle-end-auto" type="checkbox" checked> 도착 시간 자동 계산 (시작 시간 + 예상 이동 시간)</label>
         <datalist id="vehicle-place-options">
           <option value="신라모노그램 하노이"></option>
           <option value="SEVT 타이응우옌"></option>
           <option value="차고지"></option>
           <option value="대기 장소"></option>
         </datalist>
+        <div class="vehicle-map-panel">
+          <div class="vehicle-map-head">
+            <strong>지도에서 위치 선택</strong>
+            <span id="vehicle-map-hint" class="vehicle-map-hint" role="status" aria-live="polite">지도를 불러오는 중입니다.</span>
+          </div>
+          <div class="vehicle-map-tools">
+            <button id="vehicle-map-pick-from" type="button" aria-pressed="false" disabled>지도에서 출발지 선택</button>
+            <button id="vehicle-map-pick-to" type="button" aria-pressed="false" disabled>지도에서 도착지 선택</button>
+            <button id="vehicle-map-locate" type="button">현재 위치</button>
+          </div>
+          <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
+          <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
+          <p class="vehicle-help vehicle-map-help">입력칸이 비어 있을 때 지도에서 위치를 고르면 지명이 자동으로 입력되고, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
+        </div>
         <div class="vehicle-actions"><button type="submit">이 구간 기록</button></div>
       </form>
-      <p class="vehicle-help">차고지 이동·대기·공장 검수도 각각 기록할 수 있습니다. 위치를 잘못 골랐다면 기록의 수정 버튼을 누르고 바꾸세요. 새 위치를 직접 입력하면 다음부터 선택 목록에 저장됩니다.</p>
+      <p class="vehicle-help">차고지 이동·대기·공장 검수도 각각 기록할 수 있습니다. 위치를 잘못 골랐다면 기록의 수정 버튼을 누르고 바꾸세요. 새 위치는 다음부터 선택 목록에 저장됩니다. 도로 경로나 지명을 불러오지 못하면 저장된 좌표의 직선거리와 평균 40km/h로 임시 계산하며, 연결이 없어도 입력한 값은 이 기기에 저장됩니다.</p>
       <h2>오늘의 구간</h2>
       <ol id="vehicle-segments" class="vehicle-segments"></ol>
       <div class="vehicle-actions"><button id="vehicle-edit-cancel" type="button" hidden>수정 취소</button></div>
@@ -164,16 +202,27 @@
 <script src="assets/common.js?v=labels-78"></script>
 <script src="assets/auth.js?v=labels-78"></script>
 <script src="assets/theme.js?v=labels-78"></script>
+<script id="vehicle-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
 (() => {
   const KEY = "sap-vietnam-vehicle-log-v1";
   const LOCATIONS_KEY = "sap-vietnam-vehicle-locations-v1";
+  const PLACES_KEY = "sap-vietnam-vehicle-places-v1";
   const DELETED_KEY = "sap-vietnam-vehicle-deleted-v1";
   const SYNC_KEY = "vehicle-log";
+  const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/driving/";
+  const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
+  const FALLBACK_SPEED_KMH = 40;
+  const DEFAULT_ROUTE_STATUS = "출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.";
+  const MAP_DEFAULT_HINT = "지도를 클릭해 출발지·도착지를 선택하거나, 위 버튼으로 바꿀 위치를 고르세요.";
   const COMMUTE_ROUTES = {
     in: { label: "출근", from: "신라모노그램 하노이", to: "SEVT 타이응우옌" },
     out: { label: "퇴근", from: "SEVT 타이응우옌", to: "신라모노그램 하노이" },
   };
+  const DEFAULT_PLACES = new Map([
+    ["신라모노그램 하노이", { lat: 21.0618079, lon: 105.7967741 }],
+    ["SEVT 타이응우옌", { lat: 21.4342, lon: 105.8962 }],
+  ].map(([name, coord]) => [placeKey(name), coord]));
   const dateInput = document.getElementById("vehicle-date");
   const form = document.getElementById("vehicle-segment-form");
   const segmentsList = document.getElementById("vehicle-segments");
@@ -184,6 +233,14 @@
   const monthInput = document.getElementById("vehicle-month");
   const syncButton = document.getElementById("vehicle-sync-now");
   const syncStatus = document.getElementById("vehicle-sync-status");
+  const mapEl = document.getElementById("vehicle-map");
+  const mapScript = document.getElementById("vehicle-map-script");
+  const mapHint = document.getElementById("vehicle-map-hint");
+  const routeStatus = document.getElementById("vehicle-route-status");
+  const pickFromButton = document.getElementById("vehicle-map-pick-from");
+  const pickToButton = document.getElementById("vehicle-map-pick-to");
+  const locateButton = document.getElementById("vehicle-map-locate");
+  const autoEnd = document.getElementById("vehicle-end-auto");
   const common = window.SAPCommon || {};
   const isAdmin = window.SAPAuth?.getUser()?.isAdmin === true;
   const controls = {
@@ -193,16 +250,91 @@
   let records = readRecords();
   let locations = readLocations();
   let deleted = readDeleted();
+  let places = readPlaces();
   let active = { date: today(), segments: [] };
   let editingId = "";
   let syncing = false;
   let syncQueued = false;
   let syncTimer = 0;
   let suppressSync = false;
+  let formCoords = { from: null, to: null };
+  let routeState = { key: "", distanceKm: null, durationMin: null, source: "", geometry: null, failure: "" };
+  let routeTimer = 0;
+  let routeRequestSeq = 0;
+  let manualDistanceKey = "";
+  let lastAutoDistance = "";
+  let settingDistance = false;
+  let settingEnd = false;
+  let autoFillDistance = false;
+  let autoFillArrival = false;
+  let pickMode = "";
+  let geocodeSeq = { from: 0, to: 0 };
+  let vehicleMap = null;
+  let routeLine = null;
+  const markers = { from: null, to: null };
+  let mapState = "loading";
 
   function today() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+  function normalizedLabel(value) {
+    return String(value || "").trim().replace(/\s+/g, " ");
+  }
+  function placeKey(value) {
+    return normalizedLabel(value).toLocaleLowerCase("ko-KR");
+  }
+  function validCoord(value) {
+    if (!value || typeof value !== "object") return null;
+    const lat = Number(value.lat);
+    const lon = Number(value.lon ?? value.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat, lon };
+  }
+  function parsePlaces(value) {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+    const result = {};
+    Object.entries(value).forEach(([key, coord]) => {
+      const normalized = placeKey(key);
+      const parsed = validCoord(coord);
+      if (!normalized || normalized.length > 120 || normalized === "__proto__" || normalized === "constructor" || normalized === "prototype") return;
+      if (parsed) result[normalized] = parsed;
+    });
+    return result;
+  }
+  function hasPlace(book, key) {
+    return Boolean(key) && Object.prototype.hasOwnProperty.call(book, key);
+  }
+  function readPlaces() {
+    try { return parsePlaces(JSON.parse(localStorage.getItem(PLACES_KEY) || "{}")); } catch { return {}; }
+  }
+  function writePlaces() {
+    try { localStorage.setItem(PLACES_KEY, JSON.stringify(places)); } catch {}
+  }
+  function placePosition(name) {
+    const key = placeKey(name);
+    if (!key || key.length > 120) return null;
+    const custom = hasPlace(places, key) ? validCoord(places[key]) : null;
+    if (custom) return { ...custom };
+    const builtin = DEFAULT_PLACES.get(key);
+    return builtin ? { ...builtin } : null;
+  }
+  function rememberPlace(name, coord) {
+    const label = normalizedLabel(name);
+    const key = placeKey(label);
+    const parsed = validCoord(coord);
+    if (!key || key.length > 120 || !parsed) return;
+    if (hasPlace(places, key) && places[key].lat === parsed.lat && places[key].lon === parsed.lon) return;
+    places[key] = parsed;
+    writePlaces();
+    scheduleSync();
+  }
+  function forgetPlace(name) {
+    const key = placeKey(name);
+    if (!key || !hasPlace(places, key)) return;
+    delete places[key];
+    writePlaces();
+    scheduleSync();
   }
   function readLocations() {
     try {
@@ -238,6 +370,427 @@
   function formatKm(value) { return `${value.toLocaleString("ko-KR", { maximumFractionDigits: 1 })} km`; }
   function formatSegmentDistance(item) { const value = segmentDistance(item); return value === null ? "거리 미기록" : formatKm(value); }
   function id() { return crypto.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`; }
+  function timeToMinutes(value) {
+    const match = /^(\d{2}):(\d{2})/.exec(String(value || ""));
+    if (!match) return null;
+    const hour = Number(match[1]);
+    const minute = Number(match[2]);
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+    return hour * 60 + minute;
+  }
+  function addMinutesToTime(value, minutes) {
+    const base = timeToMinutes(value);
+    if (base === null || !Number.isFinite(minutes)) return "";
+    const total = ((base + Math.round(minutes)) % 1440 + 1440) % 1440;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  }
+  function straightDistanceKm(first, second) {
+    const rad = value => value * Math.PI / 180;
+    const dLat = rad(second.lat - first.lat);
+    const dLon = rad(second.lon - first.lon);
+    const value = Math.sin(dLat / 2) ** 2 + Math.cos(rad(first.lat)) * Math.cos(rad(second.lat)) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(value)));
+  }
+  function roundKm(value) { return Math.round(value * 10) / 10; }
+  function routeKey(first, second) {
+    return `${first.lat.toFixed(6)},${first.lon.toFixed(6)};${second.lat.toFixed(6)},${second.lon.toFixed(6)}`;
+  }
+  function fallbackRoute(first, second) {
+    const rawKm = straightDistanceKm(first, second);
+    return {
+      distanceKm: roundKm(rawKm),
+      durationMin: Math.max(1, Math.round(rawKm / FALLBACK_SPEED_KMH * 60)),
+      source: "straight",
+    };
+  }
+  function currentRouteKey() {
+    return formCoords.from && formCoords.to ? routeKey(formCoords.from, formCoords.to) : "";
+  }
+  function setRouteStatus(message) { if (routeStatus) routeStatus.textContent = message; }
+  function setMapHint(message) { if (mapHint) mapHint.textContent = message; }
+  function setDistanceValue(km) {
+    const value = String(roundKm(km));
+    settingDistance = true;
+    controls.distance.value = value;
+    settingDistance = false;
+    lastAutoDistance = value;
+  }
+  function applyAutoArrival(route = routeState) {
+    if (!autoEnd.checked || !route || !route.key || route.key !== currentRouteKey()) return false;
+    if (!Number.isFinite(route.durationMin)) return false;
+    const arrival = addMinutesToTime(controls.startTime.value, route.durationMin);
+    if (!arrival) return false;
+    settingEnd = true;
+    controls.endTime.value = arrival;
+    settingEnd = false;
+    return true;
+  }
+  function describeRoute(route, startTime = controls.startTime.value) {
+    const source = route.source === "osrm" ? "도로 경로 OSRM" : "직선거리 기준";
+    let text = `자동 계산(${source}): ${formatKm(route.distanceKm)} · 약 ${route.durationMin}분`;
+    const arrival = startTime ? addMinutesToTime(startTime, route.durationMin) : "";
+    if (arrival) text += autoEnd.checked ? ` · ${startTime} 출발 → ${arrival} 도착 예정` : ` · ${startTime} 출발 시 ${arrival} 도착 예정`;
+    return text;
+  }
+  function updateRouteStatusDisplay() {
+    if (!routeState.key || routeState.key !== currentRouteKey()) {
+      setRouteStatus(DEFAULT_ROUTE_STATUS);
+      return;
+    }
+    setRouteStatus(describeRoute(routeState) + (routeState.failure || ""));
+  }
+  function renderRouteLine(route) {
+    if (!vehicleMap || !window.L) return;
+    if (routeLine) { vehicleMap.removeLayer(routeLine); routeLine = null; }
+    if (!route || !route.key || route.key !== currentRouteKey() || !formCoords.from || !formCoords.to) return;
+    if (route.source === "osrm" && Array.isArray(route.geometry) && route.geometry.length > 1) {
+      routeLine = L.polyline(route.geometry.map(pair => [pair[1], pair[0]]), {
+        color: "#1d4ed8", weight: 4, opacity: 0.8, interactive: false,
+      }).addTo(vehicleMap);
+    } else if (route.source === "straight") {
+      routeLine = L.polyline(["from", "to"].map(endpoint => [formCoords[endpoint].lat, formCoords[endpoint].lon]), {
+        color: "#6b7280", weight: 3, opacity: 0.8, dashArray: "6 6", interactive: false,
+      }).addTo(vehicleMap);
+    }
+  }
+  function markerIcon(endpoint) {
+    return L.divIcon({
+      className: "vehicle-pin-wrap",
+      html: `<span class="vehicle-pin vehicle-pin-${endpoint}">${endpoint === "from" ? "출발" : "도착"}</span>`,
+      iconSize: [48, 28],
+      iconAnchor: [24, 28],
+    });
+  }
+  function renderMapMarkers() {
+    if (!vehicleMap || !window.L) return;
+    ["from", "to"].forEach(endpoint => {
+      const coord = formCoords[endpoint];
+      if (!coord) {
+        if (markers[endpoint]) { vehicleMap.removeLayer(markers[endpoint]); markers[endpoint] = null; }
+        return;
+      }
+      if (!markers[endpoint]) {
+        markers[endpoint] = L.marker([coord.lat, coord.lon], { icon: markerIcon(endpoint), interactive: false, keyboard: false }).addTo(vehicleMap);
+      } else {
+        markers[endpoint].setLatLng([coord.lat, coord.lon]);
+      }
+    });
+    if (routeLine && routeState.key !== currentRouteKey()) {
+      vehicleMap.removeLayer(routeLine);
+      routeLine = null;
+    }
+  }
+  function fitMapToPoints() {
+    if (!vehicleMap || !window.L) return;
+    const points = ["from", "to"].map(endpoint => formCoords[endpoint]).filter(Boolean).map(coord => [coord.lat, coord.lon]);
+    if (points.length === 1) vehicleMap.setView(points[0], 13, { animate: false });
+    else if (points.length > 1) vehicleMap.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 13, animate: false });
+  }
+  function updatePickButtons() {
+    if (!pickFromButton || !pickToButton) return;
+    const fromActive = pickMode === "from";
+    const toActive = pickMode === "to";
+    pickFromButton.setAttribute("aria-pressed", String(fromActive));
+    pickToButton.setAttribute("aria-pressed", String(toActive));
+    mapEl.classList.toggle("is-picking", Boolean(pickMode) && mapState === "ready");
+  }
+  function setPickMode(mode) {
+    pickMode = mode === "from" || mode === "to" ? mode : "";
+    updatePickButtons();
+    if (mapState !== "ready") return;
+    if (pickMode === "from") setMapHint("지도에서 출발 위치를 클릭하세요. 입력칸이 비어 있으면 지명이 자동 입력됩니다.");
+    else if (pickMode === "to") setMapHint("지도에서 도착 위치를 클릭하세요. 입력칸이 비어 있으면 지명이 자동 입력됩니다.");
+    else setMapHint(MAP_DEFAULT_HINT);
+  }
+  function setMapReady() {
+    mapState = "ready";
+    pickFromButton.disabled = false;
+    pickToButton.disabled = false;
+    mapEl.classList.remove("is-unavailable");
+    updatePickButtons();
+    if (pickMode) setPickMode(pickMode);
+    else setMapHint(MAP_DEFAULT_HINT);
+  }
+  function setMapUnavailable() {
+    mapState = "unavailable";
+    pickMode = "";
+    updatePickButtons();
+    pickFromButton.disabled = true;
+    pickToButton.disabled = true;
+    mapEl.classList.add("is-unavailable");
+    if (!vehicleMap) mapEl.textContent = "지도를 불러오지 못했습니다. 위치 입력칸에 장소를 직접 입력하거나 목록에서 선택하면 저장된 좌표로 거리를 계산할 수 있습니다.";
+    setMapHint("지도를 불러오지 못했습니다. 위치를 직접 입력하거나 목록에서 선택하세요.");
+  }
+  function ensureVehicleMap() {
+    if (vehicleMap) return vehicleMap;
+    if (!window.L || !mapEl) return null;
+    mapEl.replaceChildren();
+    vehicleMap = L.map(mapEl, { scrollWheelZoom: false }).setView([21.231, 105.865], 10);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    }).addTo(vehicleMap);
+    vehicleMap.on("click", event => handleMapClick(event.latlng));
+    renderMapMarkers();
+    renderRouteLine(routeState);
+    setMapReady();
+    fitMapToPoints();
+    return vehicleMap;
+  }
+  function startVehicleMap() {
+    if (mapState === "ready" || mapState === "unavailable") return;
+    if (window.L) { ensureVehicleMap(); return; }
+    if (!mapScript) { setMapUnavailable(); return; }
+    mapScript.addEventListener("load", () => {
+      if (!ensureVehicleMap()) setMapUnavailable();
+    }, { once: true });
+    mapScript.addEventListener("error", setMapUnavailable, { once: true });
+    setTimeout(() => {
+      if (!vehicleMap && mapState !== "unavailable") {
+        if (window.L) ensureVehicleMap();
+        else setMapUnavailable();
+      }
+    }, 8000);
+  }
+  function endpointComplete(endpoint) {
+    return Boolean(normalizedLabel(controls[endpoint].value) && formCoords[endpoint]);
+  }
+  function nextMissingEndpoint() {
+    if (!endpointComplete("from")) return "from";
+    if (!endpointComplete("to")) return "to";
+    return "";
+  }
+  function isCoordinateLabel(label) {
+    return /^(?:지도 선택 위치|현재 위치) \(/.test(normalizedLabel(label));
+  }
+  function updateCoordsFromInputs() {
+    ["from", "to"].forEach(endpoint => {
+      const label = normalizedLabel(controls[endpoint].value);
+      formCoords[endpoint] = label ? placePosition(label) : null;
+    });
+    renderMapMarkers();
+  }
+  function handlePlaceInput() {
+    updateCoordsFromInputs();
+    pruneTemporaryPlaces();
+    queueRouteCalculation({ fill: true });
+  }
+  function pruneTemporaryPlaces() {
+    const currentKeys = [placeKey(controls.from.value), placeKey(controls.to.value)];
+    let changed = false;
+    Object.keys(places).forEach(key => {
+      if (!isCoordinateLabel(key) || currentKeys.includes(key)) return;
+      const usedByRecord = records.some(record => record.segments.some(segment =>
+        placeKey(segment.from) === key || placeKey(segment.to) === key));
+      if (usedByRecord) return;
+      delete places[key];
+      changed = true;
+    });
+    if (changed) { writePlaces(); scheduleSync(); }
+  }
+  function fetchJsonWithTimeout(url, timeoutMs = 6000) {
+    const request = common.fetchWithTimeout
+      ? common.fetchWithTimeout(url, { headers: { Accept: "application/json" } }, timeoutMs)
+      : fetch(url, { headers: { Accept: "application/json" } });
+    return Promise.resolve(request);
+  }
+  function shortPlaceName(data, fallback) {
+    const pick = value => typeof value === "string" ? value.trim() : "";
+    const source = data && typeof data === "object" ? data : {};
+    const address = source.address && typeof source.address === "object" ? source.address : {};
+    const isNumber = value => /^\d+[a-zA-Z]?$/.test(value);
+    const contains = (whole, part) => whole.toLocaleLowerCase("ko-KR").includes(part.toLocaleLowerCase("ko-KR"));
+    const name = pick(source.name);
+    const road = pick(address.road) || pick(address.pedestrian) || pick(address.footway) || pick(address.path);
+    const locality = pick(address.suburb) || pick(address.ward) || pick(address.city_district) || pick(address.city) || pick(address.town) || pick(address.village);
+    if (name && !isNumber(name) && name.length <= 80) {
+      const extra = road && !contains(name, road) ? road : locality && !contains(name, locality) ? locality : "";
+      return normalizedLabel(extra ? `${name}, ${extra}` : name).slice(0, 120);
+    }
+    if (road) {
+      const extra = locality && !contains(road, locality) ? `, ${locality}` : "";
+      return normalizedLabel(`${road}${extra}`).slice(0, 120);
+    }
+    const parts = pick(source.display_name).split(",").map(part => part.trim()).filter(part => part && !isNumber(part));
+    if (parts.length) {
+      const short = normalizedLabel(parts.slice(0, 2).join(", "));
+      return short.slice(0, 120) || fallback;
+    }
+    return fallback;
+  }
+  async function reverseGeocode(endpoint, coord, tempLabel, seq) {
+    try {
+      const url = `${NOMINATIM_REVERSE_URL}?format=jsonv2&lat=${coord.lat.toFixed(6)}&lon=${coord.lon.toFixed(6)}&zoom=18&accept-language=ko%2Cen`;
+      const response = await fetchJsonWithTimeout(url, 6000);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      if (seq !== geocodeSeq[endpoint]) return;
+      const current = normalizedLabel(controls[endpoint].value);
+      if (current !== tempLabel) {
+        forgetPlace(tempLabel);
+        return;
+      }
+      const label = shortPlaceName(data, tempLabel);
+      controls[endpoint].value = label;
+      forgetPlace(tempLabel);
+      rememberPlace(label, coord);
+      rememberLocation(label);
+      renderMapMarkers();
+    } catch {
+      if (seq !== geocodeSeq[endpoint]) return;
+      if (normalizedLabel(controls[endpoint].value) === tempLabel) {
+        setMapHint("위치 이름을 불러오지 못해 좌표로 입력했습니다. 필요하면 이름을 직접 고치세요.");
+      }
+    }
+  }
+  async function fetchDrivingRoute(first, second) {
+    const url = `${OSRM_ROUTE_URL}${first.lon.toFixed(6)},${first.lat.toFixed(6)};${second.lon.toFixed(6)},${second.lat.toFixed(6)}?overview=full&geometries=geojson&alternatives=false&steps=false`;
+    const response = await fetchJsonWithTimeout(url, 6000);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const best = data?.code === "Ok" && Array.isArray(data.routes) ? data.routes[0] : null;
+    const meters = Number(best?.distance);
+    const seconds = Number(best?.duration);
+    if (!Number.isFinite(meters) || meters <= 0 || !Number.isFinite(seconds) || seconds <= 0) throw new Error("경로 없음");
+    const geometry = Array.isArray(best?.geometry?.coordinates)
+      ? best.geometry.coordinates
+        .filter(pair => Array.isArray(pair) && Number.isFinite(Number(pair[0])) && Number.isFinite(Number(pair[1])))
+        .map(pair => [Number(pair[0]), Number(pair[1])])
+      : [];
+    return {
+      distanceKm: roundKm(meters / 1000),
+      durationMin: Math.max(1, Math.round(seconds / 60)),
+      geometry: geometry.length > 1 ? geometry : null,
+    };
+  }
+  function applyRouteToForm(route, { pending = false } = {}) {
+    if (!route || !route.key || route.key !== currentRouteKey()) return;
+    if (autoFillDistance && manualDistanceKey !== route.key) setDistanceValue(route.distanceKm);
+    if (autoFillArrival && autoEnd.checked) applyAutoArrival(route);
+    renderRouteLine(route);
+    const suffix = pending ? " · 도로 경로를 확인하는 중입니다." : (route.failure || "");
+    setRouteStatus(describeRoute(route) + suffix);
+  }
+  async function calculateRoute() {
+    const first = formCoords.from ? { ...formCoords.from } : null;
+    const second = formCoords.to ? { ...formCoords.to } : null;
+    if (!first || !second) return;
+    const key = routeKey(first, second);
+    const seq = ++routeRequestSeq;
+    const fallback = { key, ...fallbackRoute(first, second), geometry: null, failure: "" };
+    routeState = fallback;
+    applyRouteToForm(fallback, { pending: true });
+    try {
+      const refined = await fetchDrivingRoute(first, second);
+      if (seq !== routeRequestSeq || key !== currentRouteKey()) return;
+      routeState = { key, ...refined, source: "osrm", failure: "" };
+      applyRouteToForm(routeState);
+    } catch {
+      if (seq !== routeRequestSeq || key !== currentRouteKey()) return;
+      if (routeState.key === key && routeState.source === "straight") {
+        routeState.failure = " · 도로 경로를 불러오지 못해 직선거리와 평균 40km/h로 계산했습니다.";
+        setRouteStatus(describeRoute(routeState) + routeState.failure);
+      }
+    }
+  }
+  function queueRouteCalculation({ immediate = false, fill = false } = {}) {
+    if (!formCoords.from || !formCoords.to) {
+      clearRouteState();
+      return;
+    }
+    if (fill) {
+      autoFillDistance = true;
+      autoFillArrival = true;
+      manualDistanceKey = "";
+    }
+    clearTimeout(routeTimer);
+    routeTimer = 0;
+    const run = () => { routeTimer = 0; calculateRoute(); };
+    if (immediate) run();
+    else routeTimer = setTimeout(run, 220);
+  }
+  function clearRouteState() {
+    routeRequestSeq++;
+    clearTimeout(routeTimer);
+    routeTimer = 0;
+    routeState = { key: "", distanceKm: null, durationMin: null, source: "", geometry: null, failure: "" };
+    if (lastAutoDistance && controls.distance.value === lastAutoDistance) {
+      settingDistance = true;
+      controls.distance.value = "";
+      settingDistance = false;
+    }
+    lastAutoDistance = "";
+    manualDistanceKey = "";
+    renderRouteLine(null);
+    setRouteStatus(DEFAULT_ROUTE_STATUS);
+  }
+  function pickCoordinate(endpoint, lat, lon, prefix = "지도 선택 위치") {
+    const coord = validCoord({ lat, lon });
+    if (!coord || !controls[endpoint]) return;
+    const input = controls[endpoint];
+    const currentLabel = normalizedLabel(input.value);
+    const preserveLabel = Boolean(currentLabel) && !isCoordinateLabel(currentLabel);
+    const seq = ++geocodeSeq[endpoint];
+    if (!preserveLabel && currentLabel) forgetPlace(currentLabel);
+    formCoords[endpoint] = coord;
+    autoFillDistance = true;
+    autoFillArrival = true;
+    manualDistanceKey = "";
+    let tempLabel = "";
+    if (preserveLabel) {
+      rememberPlace(currentLabel, coord);
+    } else {
+      tempLabel = `${prefix} (${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)})`;
+      input.value = tempLabel;
+      rememberPlace(tempLabel, coord);
+    }
+    renderMapMarkers();
+    fitMapToPoints();
+    setPickMode(nextMissingEndpoint());
+    queueRouteCalculation({ immediate: true, fill: true });
+    if (!preserveLabel) reverseGeocode(endpoint, coord, tempLabel, seq);
+  }
+  function handleMapClick(latlng) {
+    if (mapState !== "ready" || !latlng) return;
+    const endpoint = pickMode || nextMissingEndpoint();
+    if (!endpoint) {
+      setMapHint("바꿀 위치를 고르려면 '지도에서 출발지 선택' 또는 '지도에서 도착지 선택' 버튼을 누른 뒤 지도를 클릭하세요.");
+      return;
+    }
+    pickCoordinate(endpoint, Number(latlng.lat), Number(latlng.lng), "지도 선택 위치");
+  }
+  function locateCurrentPosition() {
+    const endpoint = pickMode || nextMissingEndpoint();
+    if (!endpoint) {
+      setMapHint("현재 위치를 넣을 위치를 고르려면 '지도에서 출발지 선택' 또는 '지도에서 도착지 선택' 버튼을 누르세요.");
+      return;
+    }
+    if (!navigator.geolocation) {
+      setMapHint("이 브라우저에서는 현재 위치를 사용할 수 없습니다. 지도에서 위치를 선택하세요.");
+      return;
+    }
+    setMapHint("현재 위치를 확인하는 중입니다...");
+    navigator.geolocation.getCurrentPosition(position => {
+      const lat = Number(position.coords?.latitude);
+      const lon = Number(position.coords?.longitude);
+      if (!validCoord({ lat, lon })) {
+        setMapHint("현재 위치를 확인하지 못했습니다.");
+        return;
+      }
+      pickCoordinate(endpoint, lat, lon, "현재 위치");
+    }, () => {
+      setMapHint("현재 위치를 가져오지 못했습니다. 지도에서 위치를 선택하세요.");
+    }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 60000 });
+  }
+  function ensureRouteStateForCurrentCoords() {
+    const key = currentRouteKey();
+    if (!key) return null;
+    if (routeState.key !== key) {
+      routeState = { key, ...fallbackRoute(formCoords.from, formCoords.to), geometry: null, failure: "" };
+      renderRouteLine(routeState);
+    }
+    return routeState;
+  }
   function saveActive(message = "현재 날짜 기록을 저장했습니다.") {
     const index = records.findIndex(item => item.date === active.date);
     if (!active.segments.length) {
@@ -286,8 +839,20 @@
   function clearEdit() {
     editingId = "";
     form.reset();
+    autoEnd.checked = true;
     submitButton.textContent = "이동 기록 저장";
     cancelEdit.hidden = true;
+    geocodeSeq.from++;
+    geocodeSeq.to++;
+    formCoords = { from: null, to: null };
+    autoFillDistance = false;
+    autoFillArrival = false;
+    manualDistanceKey = "";
+    lastAutoDistance = "";
+    setPickMode("");
+    renderMapMarkers();
+    clearRouteState();
+    pruneTemporaryPlaces();
   }
   function beginEdit(segment) {
     editingId = segment.id;
@@ -296,14 +861,27 @@
     controls.to.value = segment.to || "";
     controls.endTime.value = segment.endTime || "";
     controls.distance.value = segment.distance ?? "";
+    autoEnd.checked = segment.autoEnd === true;
     submitButton.textContent = "수정 내용 저장";
     cancelEdit.hidden = false;
+    geocodeSeq.from++;
+    geocodeSeq.to++;
+    autoFillDistance = false;
+    autoFillArrival = false;
+    manualDistanceKey = "";
+    lastAutoDistance = "";
+    updateCoordsFromInputs();
+    fitMapToPoints();
+    setPickMode("");
+    if (formCoords.from && formCoords.to) queueRouteCalculation({ immediate: true, fill: false });
+    else clearRouteState();
     form.scrollIntoView({ behavior: "smooth", block: "center" });
     controls.from.focus();
   }
   function rememberLocation(value) {
-    const normalized = value.trim();
-    if (!normalized || locations.some(item => item.toLocaleLowerCase() === normalized.toLocaleLowerCase())) return;
+    const normalized = normalizedLabel(value);
+    const key = placeKey(normalized);
+    if (!normalized || isCoordinateLabel(normalized) || locations.some(item => placeKey(item) === key)) return;
     locations.push(normalized);
     try { localStorage.setItem(LOCATIONS_KEY, JSON.stringify(locations)); } catch {}
     const list = document.getElementById("vehicle-place-options");
@@ -369,17 +947,72 @@
   function localTime(date = new Date()) {
     return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
   }
+  function findSegment(segmentId) {
+    for (const record of records) {
+      const segment = record.segments.find(item => item.id === segmentId);
+      if (segment) return { record, segment };
+    }
+    return null;
+  }
+  async function refineCommuteSegment(segmentId, fromCoord, toCoord, snapshot) {
+    try {
+      const refined = await fetchDrivingRoute(fromCoord, toCoord);
+      const found = findSegment(segmentId);
+      if (!found) return;
+      const { record, segment } = found;
+      if (segment.from !== snapshot.from || segment.to !== snapshot.to || segment.startTime !== snapshot.startTime
+        || segment.distance !== snapshot.distance || segment.endTime !== snapshot.endTime) return;
+      const nextEnd = segment.autoEnd === false
+        ? segment.endTime
+        : (addMinutesToTime(segment.startTime, refined.durationMin) || segment.endTime);
+      if (refined.distanceKm === segment.distance && nextEnd === segment.endTime) return;
+      const activeSegment = active.date === record.date ? active.segments.find(item => item.id === segmentId) : null;
+      const activeMatches = Boolean(activeSegment && activeSegment.from === snapshot.from && activeSegment.to === snapshot.to
+        && activeSegment.startTime === snapshot.startTime && activeSegment.distance === snapshot.distance && activeSegment.endTime === snapshot.endTime);
+      segment.distance = refined.distanceKm;
+      segment.endTime = nextEnd;
+      record.updatedAt = Date.now();
+      if (activeMatches) {
+        if (activeSegment !== segment) {
+          activeSegment.distance = segment.distance;
+          activeSegment.endTime = segment.endTime;
+          active.updatedAt = record.updatedAt;
+        } else {
+          active.updatedAt = record.updatedAt;
+        }
+        if (editingId !== segmentId) renderActive();
+      }
+      saveRecords();
+    } catch {}
+  }
   function recordCommute(kind) {
     const route = COMMUTE_ROUTES[kind];
     if (!route) return;
     const date = today();
     if (active.date !== date) loadDate(date);
     const now = localTime();
-    active.segments.push({ id: id(), from: route.from, startTime: now, to: route.to, endTime: now, distance: null });
+    const fromCoord = placePosition(route.from);
+    const toCoord = placePosition(route.to);
+    const estimated = fromCoord && toCoord ? fallbackRoute(fromCoord, toCoord) : null;
+    const segment = {
+      id: id(), from: route.from, startTime: now, to: route.to,
+      endTime: estimated ? addMinutesToTime(now, estimated.durationMin) || now : now,
+      distance: estimated ? estimated.distanceKm : null,
+      autoEnd: Boolean(estimated),
+    };
+    active.segments.push(segment);
     rememberLocation(route.from);
     rememberLocation(route.to);
-    saveActive(`${route.label} 구간을 오늘 날짜에 현재 시각(${now})으로 기록했습니다.`);
+    saveActive(estimated
+      ? `${route.label} 구간을 오늘 날짜에 현재 시각(${now})으로 기록하고 거리와 도착 예정 시간을 자동 계산했습니다.`
+      : `${route.label} 구간을 오늘 날짜에 현재 시각(${now})으로 기록했습니다.`);
     renderActive();
+    if (fromCoord && toCoord) {
+      refineCommuteSegment(segment.id, fromCoord, toCoord, {
+        from: segment.from, to: segment.to, startTime: segment.startTime,
+        distance: segment.distance, endTime: segment.endTime,
+      });
+    }
   }
   function shiftMonth(value, delta) {
     const [year, month] = String(value || "").split("-").map(Number);
@@ -420,8 +1053,8 @@
   function formatSyncTime() {
     return new Intl.DateTimeFormat("ko-KR", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date());
   }
-  function syncPayload(data = { locations, records, deleted }) {
-    return { version: 3, locations: data.locations, records: data.records, deleted: data.deleted };
+  function syncPayload(data = { locations, records, deleted, places }) {
+    return { version: 4, locations: data.locations, records: data.records, deleted: data.deleted, places: data.places || {} };
   }
   function parseServerPayload(value) {
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
@@ -438,7 +1071,7 @@
         if (/^\d{4}-\d{2}-\d{2}$/.test(key) && Number.isFinite(time) && time > 0) serverDeleted[key] = time;
       });
     }
-    return { locations: serverLocations, records: serverRecords, deleted: serverDeleted };
+    return { locations: serverLocations, records: serverRecords, deleted: serverDeleted, places: parsePlaces(value.places) };
   }
   function mergeSyncData(remote) {
     const mergedDeleted = { ...remote.deleted };
@@ -467,13 +1100,16 @@
       locations: [...new Set([...locations, ...remote.locations])],
       records: mergedRecords,
       deleted: mergedDeleted,
+      places: { ...remote.places, ...places },
     };
   }
   function applyMerged(merged) {
     const recordsChanged = JSON.stringify(merged.records) !== JSON.stringify(records);
     const locationsChanged = JSON.stringify(merged.locations) !== JSON.stringify(locations);
     const deletedChanged = JSON.stringify(merged.deleted) !== JSON.stringify(deleted);
-    if (!recordsChanged && !locationsChanged && !deletedChanged) return false;
+    const mergedPlaces = merged.places || {};
+    const placesChanged = JSON.stringify(mergedPlaces) !== JSON.stringify(places);
+    if (!recordsChanged && !locationsChanged && !deletedChanged && !placesChanged) return false;
     suppressSync = true;
     try {
       if (locationsChanged) {
@@ -484,6 +1120,10 @@
       if (deletedChanged) {
         deleted = merged.deleted;
         writeDeleted();
+      }
+      if (placesChanged) {
+        places = mergedPlaces;
+        writePlaces();
       }
       if (recordsChanged) {
         records = merged.records;
@@ -500,6 +1140,10 @@
         }
         renderHistory();
         renderMonthly();
+      }
+      if (placesChanged) {
+        updateCoordsFromInputs();
+        if (formCoords.from && formCoords.to) queueRouteCalculation({ immediate: true, fill: false });
       }
     } finally {
       suppressSync = false;
@@ -527,7 +1171,7 @@
       const remote = response ? parseServerPayload(response.data) : null;
       const merged = remote
         ? mergeSyncData(remote)
-        : { locations: [...locations], records: [...records], deleted: { ...deleted } };
+        : { locations: [...locations], records: [...records], deleted: { ...deleted }, places: { ...places } };
       applyMerged(merged);
       const payload = syncPayload(merged);
       const remotePayload = remote ? syncPayload(remote) : null;
@@ -565,10 +1209,14 @@
   loadDate(today()); renderHistory(); renderMonthly();
   form.addEventListener("submit", event => {
     event.preventDefault();
+    const route = ensureRouteStateForCurrentCoords();
+    if (route && autoFillDistance && manualDistanceKey !== route.key) setDistanceValue(route.distanceKm);
+    if (autoEnd.checked) applyAutoArrival(route);
     const distanceValue = controls.distance.value.trim();
     const segment = {
       id: editingId || id(), from: controls.from.value.trim(), startTime: controls.startTime.value,
       to: controls.to.value.trim(), endTime: controls.endTime.value, distance: distanceValue ? Number(distanceValue) : null,
+      autoEnd: Boolean(autoEnd.checked),
     };
     if (!segment.from || !segment.to || !segment.startTime || !segment.endTime || (segment.distance !== null && (!Number.isFinite(segment.distance) || segment.distance < 0))) return;
     if (editingId) {
@@ -589,9 +1237,54 @@
       const target = document.getElementById(button.dataset.nowTarget);
       if (!target) return;
       target.value = localTime();
+      if (target === controls.endTime) {
+        if (autoEnd.checked) { autoEnd.checked = false; autoFillArrival = false; updateRouteStatusDisplay(); }
+      } else if (target === controls.startTime && autoEnd.checked) {
+        autoFillArrival = true;
+        applyAutoArrival();
+        updateRouteStatusDisplay();
+      }
       target.focus();
     });
   });
+  controls.from.addEventListener("input", handlePlaceInput);
+  controls.to.addEventListener("input", handlePlaceInput);
+  controls.startTime.addEventListener("input", () => {
+    if (autoEnd.checked) {
+      autoFillArrival = true;
+      applyAutoArrival();
+    }
+    updateRouteStatusDisplay();
+  });
+  controls.endTime.addEventListener("input", () => {
+    if (settingEnd) return;
+    if (autoEnd.checked) {
+      autoEnd.checked = false;
+      autoFillArrival = false;
+    }
+    updateRouteStatusDisplay();
+  });
+  autoEnd.addEventListener("change", () => {
+    if (autoEnd.checked) {
+      autoFillArrival = true;
+      applyAutoArrival();
+    }
+    updateRouteStatusDisplay();
+  });
+  controls.distance.addEventListener("input", () => {
+    if (settingDistance) return;
+    manualDistanceKey = currentRouteKey() || "manual";
+    lastAutoDistance = "";
+  });
+  pickFromButton?.addEventListener("click", () => {
+    if (mapState !== "ready") return;
+    setPickMode(pickMode === "from" ? "" : "from");
+  });
+  pickToButton?.addEventListener("click", () => {
+    if (mapState !== "ready") return;
+    setPickMode(pickMode === "to" ? "" : "to");
+  });
+  locateButton?.addEventListener("click", locateCurrentPosition);
   dateInput.addEventListener("change", () => loadDate(dateInput.value || today()));
   document.getElementById("vehicle-today").addEventListener("click", () => loadDate(today()));
   cancelEdit.addEventListener("click", () => { clearEdit(); status.textContent = "수정을 취소했습니다."; });
@@ -622,12 +1315,12 @@
     syncNow({ manual: true });
   });
   window.addEventListener("online", () => { if (isLoggedIn()) scheduleSync(500); });
-  document.getElementById("vehicle-export-json").addEventListener("click", () => download("베트남-회사차량-기록-백업.json", JSON.stringify({ version: 3, locations, records }, null, 2), "application/json;charset=utf-8"));
+  document.getElementById("vehicle-export-json").addEventListener("click", () => download("베트남-회사차량-기록-백업.json", JSON.stringify({ version: 4, locations, records, places }, null, 2), "application/json;charset=utf-8"));
   document.getElementById("vehicle-import-json").addEventListener("change", async event => {
     const file = event.target.files?.[0]; if (!file) return;
     try {
       const data = JSON.parse(await file.text());
-      if (!data || ![2, 3].includes(data.version) || !Array.isArray(data.records)) throw new Error("형식이 맞지 않습니다.");
+      if (!data || ![2, 3, 4].includes(data.version) || !Array.isArray(data.records)) throw new Error("형식이 맞지 않습니다.");
       const valid = data.records.filter(item => item && /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Array.isArray(item.segments) && item.segments.length <= 10);
       if (!confirm(`${valid.length}개 날짜의 기록을 현재 저장 내용과 합칠까요? 같은 날짜는 백업 내용으로 바뀝니다.`)) return;
       const byDate = new Map(records.map(item => [item.date, item]));
@@ -642,6 +1335,10 @@
         try { localStorage.setItem(LOCATIONS_KEY, JSON.stringify(locations)); } catch {}
         fillLocations();
       }
+      if (data.places && typeof data.places === "object" && !Array.isArray(data.places)) {
+        places = { ...places, ...parsePlaces(data.places) };
+        writePlaces();
+      }
       saveRecords(); loadDate(active.date); status.textContent = "백업 기록을 복원했습니다.";
     } catch (error) { status.textContent = `백업을 불러오지 못했습니다: ${error.message}`; }
     finally { event.target.value = ""; }
@@ -650,6 +1347,7 @@
     setSyncStatus("계정과 동기화하는 중입니다...");
     syncNow();
   }
+  startVehicleMap();
 })();
 </script>
 </body>

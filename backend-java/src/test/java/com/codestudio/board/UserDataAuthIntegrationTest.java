@@ -61,7 +61,7 @@ class UserDataAuthIntegrationTest {
     void authenticatedUserCanSaveAndLoadVehicleData() throws Exception {
         String token = registerAndLogin("driver_one", "운전자");
         String payload = """
-                {"version":3,"locations":["신라모노그램 하노이","SEVT 타이응우옌"],"records":[{"date":"2026-12-20","updatedAt":1766210000000,"segments":[{"id":"seg-1","from":"신라모노그램 하노이","startTime":"06:30","to":"SEVT 타이응우옌","endTime":"07:30","distance":55}]}],"deleted":{}}""";
+                {"version":4,"locations":["신라모노그램 하노이","SEVT 타이응우옌"],"records":[{"date":"2026-12-20","updatedAt":1766210000000,"segments":[{"id":"seg-1","from":"신라모노그램 하노이","startTime":"06:30","to":"SEVT 타이응우옌","endTime":"07:14","distance":50.6,"autoEnd":true}]}],"deleted":{},"places":{"차고지":{"lat":21.0,"lon":105.8}}}""";
 
         mvc.perform(put("/api/user-data/vehicle-log")
                         .header("Authorization", "Bearer " + token)

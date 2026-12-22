@@ -175,7 +175,11 @@ try {
   await send("Network.setBlockedURLs", {
     urls: [
       "*://board-backend-nngx.onrender.com/*",
-      "*://api.open-meteo.com/*"
+      "*://api.open-meteo.com/*",
+      "*://router.project-osrm.org/*",
+      "*://nominatim.openstreetmap.org/*",
+      "*://tile.openstreetmap.org/*",
+      "*://*.tile.openstreetmap.org/*"
     ]
   });
   on("Runtime.exceptionThrown", (params) => {
@@ -970,13 +974,130 @@ try {
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({
     heading: document.querySelector("h1")?.textContent || "",
-    fields: ["vehicle-from", "vehicle-start-time", "vehicle-to", "vehicle-end-time", "vehicle-distance"].every(id => Boolean(document.getElementById(id))),
+    fields: ["vehicle-from", "vehicle-start-time", "vehicle-to", "vehicle-end-time", "vehicle-distance", "vehicle-end-auto"].every(id => Boolean(document.getElementById(id))),
+    map: Boolean(document.getElementById("vehicle-map")),
+    routeStatus: Boolean(document.getElementById("vehicle-route-status")),
     manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "",
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
-  check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.manifest.includes("manifest-vehicle"),
-    "차량 기록 페이지에 간소화 항목과 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
+  check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.map && vehicleReady.routeStatus
+    && vehicleReady.manifest.includes("manifest-vehicle"),
+    "차량 기록 페이지에 간소화 항목과 지도·자동 계산 영역, 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
   check(vehicleReady.overflow <= 1, "차량 기록 페이지에 가로 스크롤이 없습니다", String(vehicleReady.overflow));
+
+  let vehicleMapReady = false;
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const state = await evaluate(`({
+      ready: Boolean(window.L && !document.getElementById("vehicle-map-pick-from").disabled && document.querySelector("#vehicle-map.leaflet-container")),
+      unavailable: document.getElementById("vehicle-map").classList.contains("is-unavailable")
+    })`);
+    if (state.ready) { vehicleMapReady = true; break; }
+    if (state.unavailable) break;
+    await sleep(100);
+  }
+  if (vehicleMapReady) {
+    await evaluate(`(() => {
+      window.__vehicleRealFetch = window.fetch.bind(window);
+      window.__vehicleFetchCalls = { nominatim: 0, osrm: 0 };
+      window.fetch = (input, init) => {
+        const url = typeof input === "string" ? input : input?.url || "";
+        if (url.includes("nominatim.openstreetmap.org/reverse")) {
+          const call = window.__vehicleFetchCalls.nominatim++;
+          const data = call === 0
+            ? { name: "Hoan Kiem Lake", address: { road: "Đinh Tiên Hoàng", suburb: "Hàng Trống" } }
+            : { name: "Hanoi Opera House", address: { road: "Tràng Tiền", suburb: "Phan Chu Trinh" } };
+          return Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+        }
+        if (url.includes("router.project-osrm.org")) {
+          window.__vehicleFetchCalls.osrm += 1;
+          const match = /driving\\/([\\d.]+),([\\d.]+);([\\d.]+),([\\d.]+)/.exec(url);
+          const first = [Number(match?.[1]), Number(match?.[2])];
+          const second = [Number(match?.[3]), Number(match?.[4])];
+          const mid = [(first[0] + second[0]) / 2, (first[1] + second[1]) / 2];
+          return Promise.resolve(new Response(JSON.stringify({
+            code: "Ok",
+            routes: [{ distance: 12345.6, duration: 1234.5, geometry: { type: "LineString", coordinates: [first, mid, second] } }]
+          }), { status: 200, headers: { "Content-Type": "application/json" } }));
+        }
+        return window.__vehicleRealFetch(input, init);
+      };
+      const start = document.getElementById("vehicle-start-time");
+      start.value = "08:00";
+      start.dispatchEvent(new Event("input", { bubbles: true }));
+      document.getElementById("vehicle-map-pick-from").click();
+      document.getElementById("vehicle-map").scrollIntoView({ block: "center" });
+    })()`);
+    const mapRect = await evaluate(`(() => {
+      const rect = document.getElementById("vehicle-map").getBoundingClientRect();
+      return { x: rect.left + rect.width * 0.42, y: rect.top + rect.height * 0.5, left: rect.left, top: rect.top, width: rect.width, height: rect.height };
+    })()`);
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: mapRect.x, y: mapRect.y, button: "left", buttons: 1, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: mapRect.x, y: mapRect.y, button: "left", buttons: 1, clickCount: 1 });
+    let vehicleMapFirstPick = {};
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      vehicleMapFirstPick = await evaluate(`({
+        from: document.getElementById("vehicle-from").value,
+        toPressed: document.getElementById("vehicle-map-pick-to").getAttribute("aria-pressed"),
+        pins: document.querySelectorAll(".vehicle-pin-from").length
+      })`);
+      if (vehicleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng") break;
+      await sleep(100);
+    }
+    const secondX = mapRect.left + mapRect.width * 0.64;
+    const secondY = mapRect.top + mapRect.height * 0.58;
+    await send("Input.dispatchMouseEvent", { type: "mousePressed", x: secondX, y: secondY, button: "left", buttons: 1, clickCount: 1 });
+    await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: secondX, y: secondY, button: "left", buttons: 1, clickCount: 1 });
+    let vehicleMapPicked = {};
+    for (let attempt = 0; attempt < 50; attempt += 1) {
+      vehicleMapPicked = await evaluate(`(() => {
+        const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+        return {
+          from: document.getElementById("vehicle-from").value,
+          to: document.getElementById("vehicle-to").value,
+          startTime: document.getElementById("vehicle-start-time").value,
+          endTime: document.getElementById("vehicle-end-time").value,
+          distance: document.getElementById("vehicle-distance").value,
+          autoEnd: document.getElementById("vehicle-end-auto").checked,
+          status: document.getElementById("vehicle-route-status").textContent,
+          hint: document.getElementById("vehicle-map-hint").textContent,
+          fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+          toPins: document.querySelectorAll(".vehicle-pin-to").length,
+          routePaths: document.querySelectorAll("#vehicle-map .leaflet-overlay-pane path").length,
+          placeKeys: Object.keys(places),
+          fromCoord: places["hoan kiem lake, đinh tiên hoàng"],
+          toCoord: places["hanoi opera house, tràng tiền"],
+          tempKeys: Object.keys(places).filter(key => /^(지도 선택 위치|현재 위치) \\(/.test(key)),
+          calls: window.__vehicleFetchCalls
+        };
+      })()`);
+      if (vehicleMapPicked.to === "Hanoi Opera House, Tràng Tiền" && vehicleMapPicked.distance === "12.3"
+        && vehicleMapPicked.status.includes("도로 경로 OSRM")) break;
+      await sleep(100);
+    }
+    check(vehicleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng" && vehicleMapFirstPick.toPressed === "true"
+      && vehicleMapFirstPick.pins === 1 && vehicleMapPicked.to === "Hanoi Opera House, Tràng Tiền"
+      && vehicleMapPicked.startTime === "08:00" && vehicleMapPicked.endTime === "08:21" && vehicleMapPicked.distance === "12.3"
+      && vehicleMapPicked.autoEnd && vehicleMapPicked.status.includes("도로 경로 OSRM")
+      && vehicleMapPicked.status.includes("12.3 km") && vehicleMapPicked.status.includes("약 21분")
+      && vehicleMapPicked.fromPins === 1 && vehicleMapPicked.toPins === 1 && vehicleMapPicked.routePaths >= 1
+      && vehicleMapPicked.calls.nominatim === 2 && vehicleMapPicked.calls.osrm >= 1,
+      "지도에서 출발·도착 위치를 고르면 지명·좌표·도로 경로를 저장하고 거리와 도착 시간을 자동 계산합니다",
+      JSON.stringify({ first: vehicleMapFirstPick, picked: vehicleMapPicked }));
+    check(vehicleMapPicked.fromCoord && vehicleMapPicked.toCoord
+      && Number.isFinite(vehicleMapPicked.fromCoord.lat) && Number.isFinite(vehicleMapPicked.fromCoord.lon)
+      && Number.isFinite(vehicleMapPicked.toCoord.lat) && Number.isFinite(vehicleMapPicked.toCoord.lon)
+      && vehicleMapPicked.tempKeys.length === 0
+      && vehicleMapPicked.placeKeys.includes("hoan kiem lake, đinh tiên hoàng")
+      && vehicleMapPicked.placeKeys.includes("hanoi opera house, tràng tiền"),
+      "지도에서 고른 위치 좌표를 저장하고 임시 좌표 이름을 남기지 않습니다", JSON.stringify(vehicleMapPicked));
+    await evaluate(`(() => {
+      if (window.__vehicleRealFetch) window.fetch = window.__vehicleRealFetch;
+      delete window.__vehicleRealFetch;
+      delete window.__vehicleFetchCalls;
+    })()`);
+  } else {
+    console.log("  skip - Leaflet CDN을 불러오지 못해 지도 클릭 시나리오를 건너뜁니다.");
+  }
   await evaluate(`(() => {
     document.getElementById("vehicle-date").value = "2001-01-01";
     document.getElementById("vehicle-date").dispatchEvent(new Event("change", { bubbles: true }));
@@ -1097,6 +1218,275 @@ try {
     && !vehicleCsv.text.includes("2001-01-02"),
     "차량 기록을 선택한 달의 CSV 파일로 내보냅니다", JSON.stringify({ name: vehicleCsv.name, preview: vehicleCsv.text.slice(0, 160) }));
 
+  await evaluate(`(() => {
+    const date = document.getElementById("vehicle-date");
+    date.value = "2001-01-03";
+    date.dispatchEvent(new Event("change", { bubbles: true }));
+    const setValue = (id, value) => {
+      const input = document.getElementById(id);
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    setValue("vehicle-start-time", "08:00");
+    setValue("vehicle-from", "신라모노그램 하노이");
+    setValue("vehicle-to", "SEVT 타이응우옌");
+  })()`);
+  let vehicleFallback = {};
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    vehicleFallback = await evaluate(`({
+      startTime: document.getElementById("vehicle-start-time").value,
+      endTime: document.getElementById("vehicle-end-time").value,
+      distance: document.getElementById("vehicle-distance").value,
+      autoEnd: document.getElementById("vehicle-end-auto").checked,
+      status: document.getElementById("vehicle-route-status").textContent
+    })`);
+    if (vehicleFallback.distance === "42.7" && vehicleFallback.endTime === "09:04"
+      && vehicleFallback.status.includes("도로 경로를 불러오지 못해")) break;
+    await sleep(100);
+  }
+  check(vehicleFallback.startTime === "08:00" && vehicleFallback.endTime === "09:04"
+    && vehicleFallback.distance === "42.7" && vehicleFallback.autoEnd
+    && vehicleFallback.status.includes("직선거리 기준") && vehicleFallback.status.includes("42.7 km")
+    && vehicleFallback.status.includes("약 64분") && vehicleFallback.status.includes("도로 경로를 불러오지 못해"),
+    "저장된 좌표로 도로 경로를 불러오지 못하면 직선거리와 평균 40km/h로 거리와 도착 시간을 자동 계산합니다",
+    JSON.stringify(vehicleFallback));
+
+  await evaluate(`(() => {
+    const start = document.getElementById("vehicle-start-time");
+    start.value = "08:10";
+    start.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  const vehicleStartShift = await evaluate(`({
+    endTime: document.getElementById("vehicle-end-time").value,
+    autoEnd: document.getElementById("vehicle-end-auto").checked,
+    status: document.getElementById("vehicle-route-status").textContent
+  })`);
+  check(vehicleStartShift.endTime === "09:14" && vehicleStartShift.autoEnd
+    && vehicleStartShift.status.includes("08:10 출발 → 09:14 도착 예정"),
+    "시작 시간을 바꾸면 예상 이동 시간만큼 도착 시간을 다시 계산합니다", JSON.stringify(vehicleStartShift));
+
+  await evaluate(`(() => {
+    const end = document.getElementById("vehicle-end-time");
+    end.value = "09:30";
+    end.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  const vehicleManualEnd = await evaluate(`({
+    autoEnd: document.getElementById("vehicle-end-auto").checked,
+    endTime: document.getElementById("vehicle-end-time").value,
+    distance: document.getElementById("vehicle-distance").value
+  })`);
+  check(!vehicleManualEnd.autoEnd && vehicleManualEnd.endTime === "09:30" && vehicleManualEnd.distance === "42.7",
+    "도착 시간을 직접 바꾸면 자동 계산을 해제하고 입력값을 유지합니다", JSON.stringify(vehicleManualEnd));
+
+  await evaluate(`document.getElementById("vehicle-segment-form").requestSubmit()`);
+  const vehicleAutoSaved = await evaluate(`(() => {
+    const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
+    const segment = records.find(item => item.date === "2001-01-03")?.segments?.[0] || null;
+    return {
+      segment,
+      summary: document.querySelector("#vehicle-segments li")?.textContent || "",
+      count: document.getElementById("vehicle-segment-count").textContent
+    };
+  })()`);
+  check(vehicleAutoSaved.count === "1" && vehicleAutoSaved.summary.includes("08:10 → 09:30")
+    && vehicleAutoSaved.summary.includes("42.7 km") && vehicleAutoSaved.segment?.distance === 42.7
+    && vehicleAutoSaved.segment?.endTime === "09:30" && vehicleAutoSaved.segment?.autoEnd === false,
+    "자동 계산을 해제한 도착 시간과 자동 거리로 차량 기록을 저장합니다", JSON.stringify(vehicleAutoSaved));
+
+  await evaluate(`document.querySelector("#vehicle-segments button").click()`);
+  await sleep(350);
+  const vehicleEditPreserved = await evaluate(`({
+    from: document.getElementById("vehicle-from").value,
+    startTime: document.getElementById("vehicle-start-time").value,
+    endTime: document.getElementById("vehicle-end-time").value,
+    distance: document.getElementById("vehicle-distance").value,
+    autoEnd: document.getElementById("vehicle-end-auto").checked,
+    submitLabel: document.querySelector("#vehicle-segment-form button[type=submit]").textContent
+  })`);
+  check(vehicleEditPreserved.from === "신라모노그램 하노이" && vehicleEditPreserved.startTime === "08:10"
+    && vehicleEditPreserved.endTime === "09:30" && vehicleEditPreserved.distance === "42.7" && !vehicleEditPreserved.autoEnd
+    && vehicleEditPreserved.submitLabel.includes("수정"),
+    "기존 기록을 수정할 때 저장된 거리·도착 시간과 자동 계산 설정을 그대로 불러옵니다", JSON.stringify(vehicleEditPreserved));
+  await evaluate(`(() => {
+    const auto = document.getElementById("vehicle-end-auto");
+    auto.checked = true;
+    auto.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  const vehicleAutoRecheck = await evaluate(`({
+    endTime: document.getElementById("vehicle-end-time").value,
+    autoEnd: document.getElementById("vehicle-end-auto").checked,
+    status: document.getElementById("vehicle-route-status").textContent
+  })`);
+  check(vehicleAutoRecheck.autoEnd && vehicleAutoRecheck.endTime === "09:14"
+    && vehicleAutoRecheck.status.includes("도착 예정"),
+    "자동 계산을 다시 켜면 저장된 좌표의 예상 이동 시간으로 도착 시간을 다시 계산합니다", JSON.stringify(vehicleAutoRecheck));
+  await evaluate(`document.getElementById("vehicle-edit-cancel").click()`);
+  const vehicleEditCanceled = await evaluate(`(() => {
+    const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
+    const segment = records.find(item => item.date === "2001-01-03")?.segments?.[0] || null;
+    return {
+      endTime: segment?.endTime || "",
+      autoEnd: segment?.autoEnd,
+      distance: segment?.distance,
+      formEmpty: document.getElementById("vehicle-from").value === ""
+    };
+  })()`);
+  check(vehicleEditCanceled.endTime === "09:30" && vehicleEditCanceled.autoEnd === false
+    && vehicleEditCanceled.distance === 42.7 && vehicleEditCanceled.formEmpty,
+    "수정을 취소하면 저장된 도착 시간과 자동 계산 설정이 유지됩니다", JSON.stringify(vehicleEditCanceled));
+
+  await evaluate(`(() => {
+    window.__vehicleBackupDownloads = [];
+    const originalCreate = URL.createObjectURL.bind(URL);
+    const originalClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = blob => {
+      const url = originalCreate(blob);
+      window.__vehicleBackupDownloads.push({ blob, name: "" });
+      return url;
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      const last = window.__vehicleBackupDownloads[window.__vehicleBackupDownloads.length - 1];
+      if (last) last.name = this.download;
+    };
+    document.getElementById("vehicle-export-json").click();
+    URL.createObjectURL = originalCreate;
+    HTMLAnchorElement.prototype.click = originalClick;
+  })()`);
+  const vehicleBackup = await evaluate(`(async () => {
+    const item = window.__vehicleBackupDownloads[window.__vehicleBackupDownloads.length - 1];
+    const text = item ? await item.blob.text() : "";
+    const parsed = text ? JSON.parse(text) : null;
+    const storedPlaces = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+    return {
+      name: item?.name || "",
+      version: parsed?.version,
+      recordDates: (parsed?.records || []).map(record => record.date),
+      places: parsed?.places,
+      storedPlaces
+    };
+  })()`);
+  check(vehicleBackup.name === "베트남-회사차량-기록-백업.json" && vehicleBackup.version === 4
+    && vehicleBackup.recordDates.includes("2001-01-03")
+    && JSON.stringify(vehicleBackup.places) === JSON.stringify(vehicleBackup.storedPlaces),
+    "차량 기록 백업 파일에 기록과 저장한 위치 좌표를 함께 내보냅니다",
+    JSON.stringify({ name: vehicleBackup.name, version: vehicleBackup.version, dates: vehicleBackup.recordDates, places: vehicleBackup.places }));
+
+  const vehicleImportPayload = '{"version":4,"locations":["차고지"],"records":[{"date":"2001-01-05","updatedAt":1766210000000,"segments":[{"id":"seg-import","from":"차고지","startTime":"10:00","to":"대기 장소","endTime":"10:30","distance":12.5,"autoEnd":false}]}],"places":{"차고지":{"lat":21.0,"lon":105.8},"대기 장소":{"lat":21.1,"lon":105.9},"__proto__":{"lat":1,"lon":2},"constructor":{"lat":1,"lon":2}}}';
+  await evaluate(`(() => {
+    window.__vehicleConfirmOriginal = window.confirm;
+    window.confirm = () => true;
+    const input = document.getElementById("vehicle-import-json");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([${JSON.stringify(vehicleImportPayload)}], "vehicle-v4.json", { type: "application/json" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  let vehicleImported = {};
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    vehicleImported = await evaluate(`(() => {
+      const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
+      const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+      const locations = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]");
+      const imported = records.find(item => item.date === "2001-01-05");
+      return {
+        status: document.getElementById("vehicle-status").textContent,
+        segment: imported?.segments?.[0] || null,
+        garage: places["차고지"],
+        waiting: places["대기 장소"],
+        hasProto: Object.prototype.hasOwnProperty.call(places, "__proto__"),
+        hasConstructor: Object.prototype.hasOwnProperty.call(places, "constructor"),
+        polluted: ({}).lat !== undefined,
+        locations,
+        options: [...document.querySelectorAll("#vehicle-place-options option")].map(option => option.value)
+      };
+    })()`);
+    if (vehicleImported.segment && vehicleImported.status.includes("복원")) break;
+    await sleep(100);
+  }
+  check(vehicleImported.status.includes("백업 기록을 복원했습니다") && vehicleImported.segment?.distance === 12.5
+    && vehicleImported.segment?.autoEnd === false && vehicleImported.garage?.lat === 21 && vehicleImported.garage?.lon === 105.8
+    && vehicleImported.waiting?.lat === 21.1 && vehicleImported.waiting?.lon === 105.9
+    && !vehicleImported.hasProto && !vehicleImported.hasConstructor && !vehicleImported.polluted
+    && vehicleImported.locations.includes("차고지") && vehicleImported.options.includes("차고지"),
+    "버전 4 백업을 복원해 기록·위치 좌표를 합치고 위험한 위치 이름은 무시합니다", JSON.stringify(vehicleImported));
+
+  await evaluate(`(() => {
+    const date = document.getElementById("vehicle-date");
+    date.value = "2001-01-06";
+    date.dispatchEvent(new Event("change", { bubbles: true }));
+    const setValue = (id, value) => {
+      const input = document.getElementById(id);
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    setValue("vehicle-start-time", "09:00");
+    setValue("vehicle-from", "차고지");
+    setValue("vehicle-to", "대기 장소");
+  })()`);
+  let vehicleImportedRoute = {};
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    vehicleImportedRoute = await evaluate(`({
+      distance: document.getElementById("vehicle-distance").value,
+      endTime: document.getElementById("vehicle-end-time").value,
+      autoEnd: document.getElementById("vehicle-end-auto").checked,
+      status: document.getElementById("vehicle-route-status").textContent
+    })`);
+    if (vehicleImportedRoute.distance === "15.2" && vehicleImportedRoute.endTime === "09:23"
+      && vehicleImportedRoute.status.includes("도로 경로를 불러오지 못해")) break;
+    await sleep(100);
+  }
+  check(vehicleImportedRoute.distance === "15.2" && vehicleImportedRoute.endTime === "09:23"
+    && vehicleImportedRoute.autoEnd && vehicleImportedRoute.status.includes("직선거리 기준")
+    && vehicleImportedRoute.status.includes("약 23분"),
+    "백업으로 복원한 위치 좌표로도 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleImportedRoute));
+
+  const vehicleLegacyPayload = '{"version":3,"locations":["구 백업 위치"],"records":[{"date":"2001-01-07","updatedAt":1700000000000,"segments":[{"id":"legacy-3","from":"숙소","startTime":"07:00","to":"공장","endTime":"08:00","distance":10}]}]}';
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-import-json");
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([${JSON.stringify(vehicleLegacyPayload)}], "vehicle-v3.json", { type: "application/json" }));
+    input.files = transfer.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+  let vehicleLegacyImported = {};
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    vehicleLegacyImported = await evaluate(`(() => {
+      const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
+      const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+      const legacy = records.find(item => item.date === "2001-01-07");
+      return {
+        found: Boolean(legacy),
+        segment: legacy?.segments?.[0] || null,
+        garage: places["차고지"],
+        waiting: places["대기 장소"]
+      };
+    })()`);
+    if (vehicleLegacyImported.found) break;
+    await sleep(100);
+  }
+  check(vehicleLegacyImported.found && vehicleLegacyImported.segment?.distance === 10
+    && vehicleLegacyImported.segment?.autoEnd === undefined
+    && vehicleLegacyImported.garage?.lat === 21 && vehicleLegacyImported.waiting?.lat === 21.1,
+    "위치 좌표가 없는 이전 버전 3 백업도 복원하고 기존 좌표를 유지합니다", JSON.stringify(vehicleLegacyImported));
+  await evaluate(`(() => {
+    const date = document.getElementById("vehicle-date");
+    date.value = "2001-01-07";
+    date.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector("#vehicle-segments button").click();
+  })()`);
+  const vehicleLegacyEdit = await evaluate(`({
+    endTime: document.getElementById("vehicle-end-time").value,
+    distance: document.getElementById("vehicle-distance").value,
+    autoEnd: document.getElementById("vehicle-end-auto").checked
+  })`);
+  check(vehicleLegacyEdit.endTime === "08:00" && vehicleLegacyEdit.distance === "10" && !vehicleLegacyEdit.autoEnd,
+    "자동 계산 설정이 없는 기존 기록은 도착 시간을 덮어쓰지 않고 수정 화면에 불러옵니다", JSON.stringify(vehicleLegacyEdit));
+  await evaluate(`(() => {
+    document.getElementById("vehicle-edit-cancel").click();
+    if (window.__vehicleConfirmOriginal) window.confirm = window.__vehicleConfirmOriginal;
+    delete window.__vehicleConfirmOriginal;
+  })()`);
+
   await evaluate(`document.getElementById("vehicle-preset-in").click()`);
   await evaluate(`document.getElementById("vehicle-preset-out").click()`);
   const vehiclePreset = await evaluate(`(() => {
@@ -1107,12 +1497,18 @@ try {
     month.dispatchEvent(new Event("change", { bubbles: true }));
     const records = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-log-v1") || "[]");
     const todayRecord = records.find(item => item.date === today);
+    const addMinutes = (value, minutes) => {
+      const [hour, minute] = value.split(":").map(Number);
+      const total = ((hour * 60 + minute + minutes) % 1440 + 1440) % 1440;
+      return String(Math.floor(total / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+    };
     return {
       today,
       date: document.getElementById("vehicle-date").value,
       count: document.getElementById("vehicle-segment-count").textContent,
       titles: [...document.querySelectorAll("#vehicle-segments .vehicle-segment-title")].map(el => el.textContent),
       stored: todayRecord?.segments || [],
+      arrivalMatches: (todayRecord?.segments || []).every(item => item.endTime === addMinutes(item.startTime, 64)),
       monthDays: document.getElementById("vehicle-month-days").textContent,
       monthSegments: document.getElementById("vehicle-month-segments").textContent,
       monthKm: document.getElementById("vehicle-month-km").textContent
@@ -1122,10 +1518,11 @@ try {
     && vehiclePreset.titles.some(title => title.includes("신라모노그램 하노이 → SEVT 타이응우옌"))
     && vehiclePreset.titles.some(title => title.includes("SEVT 타이응우옌 → 신라모노그램 하노이"))
     && vehiclePreset.stored.length === 2
-    && vehiclePreset.stored.every(item => /^\d{2}:\d{2}$/.test(item.startTime) && item.startTime === item.endTime
-      && item.from && item.to && item.distance === null)
-    && vehiclePreset.monthDays === "1일" && vehiclePreset.monthSegments === "2" && vehiclePreset.monthKm === "0 km",
-    "출근·퇴근 빠른 기록이 오늘 날짜에 현재 시각으로 두 구간을 추가합니다", JSON.stringify(vehiclePreset));
+    && vehiclePreset.stored.every(item => /^\d{2}:\d{2}$/.test(item.startTime) && item.startTime !== item.endTime
+      && item.from && item.to && item.distance === 42.7 && item.autoEnd === true)
+    && vehiclePreset.arrivalMatches
+    && vehiclePreset.monthDays === "1일" && vehiclePreset.monthSegments === "2" && vehiclePreset.monthKm === "85.4 km",
+    "출근·퇴근 빠른 기록이 저장된 좌표로 거리와 도착 예정 시간을 자동 계산해 두 구간을 추가합니다", JSON.stringify(vehiclePreset));
 
   const vehicleNowTime = await evaluate(`(() => {
     const input = document.getElementById("vehicle-start-time");
@@ -1282,10 +1679,12 @@ try {
   const mobileVehicle = await evaluate(`({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     form: Boolean(document.getElementById("vehicle-segment-form")),
+    map: Boolean(document.getElementById("vehicle-map")?.getBoundingClientRect().height > 100),
+    autoEnd: Boolean(document.getElementById("vehicle-end-auto")),
     submitVisible: Boolean(document.querySelector("#vehicle-segment-form button[type=submit]")?.getClientRects().length)
   })`);
-  check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.submitVisible,
-    "모바일 차량 기록에서 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+  check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.map && mobileVehicle.autoEnd && mobileVehicle.submitVisible,
+    "모바일 차량 기록에서 지도·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
   check(pageErrors.length === 0, "모바일 차량 기록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   check(pageErrors.length === 0, "모바일 홈에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {
