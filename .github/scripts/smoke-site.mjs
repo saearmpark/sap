@@ -998,12 +998,28 @@ try {
     && vehicleSaved.customLocation && !vehicleSaved.printControl,
     "차량 기록에서 5개 항목과 새 위치를 저장하고 인쇄 기능이 없습니다", JSON.stringify(vehicleSaved));
   const vehicleGuest = await evaluate(`({
-    segmentActions: document.querySelectorAll("#vehicle-segments button").length,
+    segmentActions: [...document.querySelectorAll("#vehicle-segments button")].map(button => button.textContent),
+    historyOpens: [...document.querySelectorAll("#vehicle-records button")].filter(button => button.textContent === "열기").length,
     historyDeletes: [...document.querySelectorAll("#vehicle-records button")].filter(button => button.textContent === "삭제").length,
     importHidden: document.getElementById("vehicle-import-json").closest("label").hidden
   })`);
-  check(vehicleGuest.segmentActions === 0 && vehicleGuest.historyDeletes === 0 && vehicleGuest.importHidden,
-    "비관리자는 차량 기록을 수정·삭제하거나 복원할 수 없습니다", JSON.stringify(vehicleGuest));
+  check(vehicleGuest.segmentActions.length === 1 && vehicleGuest.segmentActions[0] === "수정"
+    && vehicleGuest.historyOpens === 1 && vehicleGuest.historyDeletes === 0 && !vehicleGuest.importHidden,
+    "비관리자도 차량 기록을 보고 수정·복원할 수 있지만 삭제는 할 수 없습니다", JSON.stringify(vehicleGuest));
+  await evaluate(`document.querySelector("#vehicle-segments button").click()`);
+  await evaluate(`document.getElementById("vehicle-from").value = "공장 입구"; document.getElementById("vehicle-segment-form").requestSubmit()`);
+  const vehicleGuestEdited = await evaluate(`({
+    count: document.getElementById("vehicle-segment-count").textContent,
+    total: document.getElementById("vehicle-total-km").textContent,
+    summary: document.querySelector("#vehicle-segments li")?.textContent || "",
+    buttons: [...document.querySelectorAll("#vehicle-segments button")].map(button => button.textContent),
+    historyDeletes: [...document.querySelectorAll("#vehicle-records button")].filter(button => button.textContent === "삭제").length
+  })`);
+  check(vehicleGuestEdited.count === "1" && vehicleGuestEdited.total === "25 km"
+    && vehicleGuestEdited.summary.includes("공장 입구 → 검수동")
+    && vehicleGuestEdited.buttons.length === 1 && vehicleGuestEdited.buttons[0] === "수정"
+    && vehicleGuestEdited.historyDeletes === 0,
+    "비관리자가 수정한 차량 기록이 저장되고 삭제 버튼은 생기지 않습니다", JSON.stringify(vehicleGuestEdited));
   const vehicleGuestSync = await evaluate(`(() => {
     const status = document.getElementById("vehicle-sync-status");
     const initial = status.textContent;
