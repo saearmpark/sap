@@ -1103,13 +1103,42 @@ try {
     window.__vehicleSearchRealFetch = window.fetch.bind(window);
     window.__vehicleSearchCalls = [];
     window.__vehicleSearchRequests = [];
+    window.__vehicleGoogleRequests = [];
+    window.__vehicleSearchOsmMode = "ok";
+    window.__vehicleGoogleMode = "ok";
+    window.__vehicleGooglePlaces = [];
+    window.__vehicleGoogleDeferred = [];
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input?.url || "";
+      if (url.includes("places.googleapis.com/v1/places:searchText")) {
+        const headers = {};
+        new Headers(init?.headers || {}).forEach((value, key) => { headers[key] = value; });
+        let body = null;
+        try { body = JSON.parse(init?.body || "{}"); } catch {}
+        window.__vehicleGoogleRequests.push({ url, method: init?.method || "GET", headers, body });
+        if (window.__vehicleGoogleMode === "error") {
+          return Promise.resolve(new Response(JSON.stringify({ error: { code: 400, message: "API key not valid" } }), { status: 400, headers: { "Content-Type": "application/json" } }));
+        }
+        const places = typeof window.__vehicleGooglePlaces === "function"
+          ? window.__vehicleGooglePlaces(body)
+          : window.__vehicleGooglePlaces;
+        if (window.__vehicleGoogleMode === "deferred") {
+          return new Promise(resolvePromise => {
+            window.__vehicleGoogleDeferred.push(() => {
+              resolvePromise(new Response(JSON.stringify({ places: places || [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+            });
+          });
+        }
+        return Promise.resolve(new Response(JSON.stringify({ places: places || [] }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
       if (url.includes("nominatim.openstreetmap.org/search")) {
         const parsed = new URL(url);
         const query = parsed.searchParams.get("q") || "";
         window.__vehicleSearchCalls.push(query);
         window.__vehicleSearchRequests.push({ q: query, params: Object.fromEntries(parsed.searchParams.entries()) });
+        if (window.__vehicleSearchOsmMode === "error") {
+          return Promise.resolve(new Response(JSON.stringify({ error: "unavailable" }), { status: 500, headers: { "Content-Type": "application/json" } }));
+        }
         const json = data => Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
         if (query === "Văn Miếu") return json([]);
         if (query === "Temple of Literature") {
@@ -1395,13 +1424,367 @@ try {
     && vehicleFallbackSearch.note.includes("검색 결과를 선택하면"),
     "첫 검색 후보의 결과가 없으면 같은 베트남 범위에서 보조 검색어로 다시 찾습니다", JSON.stringify(vehicleFallbackSearch));
 
+  const vehicleNoGoogleFallback = await evaluate(`(() => {
+    const link = document.getElementById("vehicle-from-google-map-link");
+    const attribution = document.getElementById("vehicle-from-google-attribution");
+    return {
+      googleRequests: window.__vehicleGoogleRequests.length,
+      storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1"),
+      keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+      panelOpen: !document.getElementById("vehicle-from-suggest-panel").hidden,
+      footerHidden: document.getElementById("vehicle-from-search-footer").hidden,
+      linkHidden: link.hidden,
+      linkHref: link.href,
+      attributionHidden: attribution.hidden
+    };
+  })()`);
+  check(vehicleNoGoogleFallback.googleRequests === 0 && vehicleNoGoogleFallback.storedKey === null
+    && vehicleNoGoogleFallback.keyStatus.includes("키가 없어")
+    && vehicleNoGoogleFallback.panelOpen && !vehicleNoGoogleFallback.footerHidden
+    && !vehicleNoGoogleFallback.linkHidden
+    && vehicleNoGoogleFallback.linkHref === "https://www.google.com/maps/search/?api=1&query=Temple%20of%20Literature"
+    && vehicleNoGoogleFallback.attributionHidden,
+    "Google Places 키가 없으면 Google 요청 없이 OpenStreetMap 검색과 Google 지도에서 열기 링크를 제공합니다",
+    JSON.stringify(vehicleNoGoogleFallback));
+
   await evaluate(`(() => {
+    window.__vehicleGoogleMode = "ok";
+    window.__vehicleGooglePlaces = [
+      { displayName: { text: "Nhà thờ Lớn Hà Nội" }, shortFormattedAddress: "Phố Nhà Thờ, Hoàn Kiếm, Hà Nội", location: { latitude: 21.02858, longitude: 105.85247 } },
+      { displayName: { text: "Google Cathedral Cafe" }, shortFormattedAddress: "Phố Nhà Thờ 12, Hà Nội", location: { latitude: 21.0289, longitude: 105.8529 } },
+      { displayName: { text: "Bangkok Riverside" }, shortFormattedAddress: "Bangkok", location: { latitude: 13.7563, longitude: 100.5018 } },
+      { displayName: { text: "Hà Nội Cathedral Garden" }, shortFormattedAddress: "Hà Nội", location: { latitude: 21.029, longitude: 105.853 } }
+    ];
+    const keyInput = document.getElementById("vehicle-google-key");
+    keyInput.value = "smoke-google-key-123";
+    document.getElementById("vehicle-google-key-save").click();
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleGoogleMerged = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleGoogleMerged = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      const attribution = document.getElementById("vehicle-from-google-attribution");
+      const link = document.getElementById("vehicle-from-google-map-link");
+      return {
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1") || "",
+        keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+        keyInputCleared: document.getElementById("vehicle-google-key").value === "",
+        requests: window.__vehicleGoogleRequests.length,
+        request: window.__vehicleGoogleRequests[0] || null,
+        entries: options.map(option => ({
+          name: option.querySelector(".vehicle-suggestion-name")?.textContent || "",
+          meta: option.querySelector(".vehicle-suggestion-meta")?.textContent || "",
+          google: option.classList.contains("is-google")
+        })),
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        footerHidden: document.getElementById("vehicle-from-search-footer").hidden,
+        linkHidden: link.hidden,
+        linkHref: link.href,
+        attributionHidden: attribution.hidden,
+        attributionText: attribution.textContent.trim(),
+        attributionTranslate: attribution.querySelector("[translate]")?.getAttribute("translate") || ""
+      };
+    })()`);
+    if (vehicleGoogleMerged.requests >= 1 && vehicleGoogleMerged.entries.some(entry => entry.google)
+      && vehicleGoogleMerged.entries.some(entry => !entry.google && entry.meta.includes("지도 검색"))) break;
+    await sleep(100);
+  }
+  const googleRequest = vehicleGoogleMerged.request || {};
+  const googleBody = googleRequest.body || {};
+  const googleRectangle = googleBody.locationBias?.rectangle || {};
+  const googleEntries = vehicleGoogleMerged.entries.filter(entry => entry.google);
+  const osmEntries = vehicleGoogleMerged.entries.filter(entry => !entry.google && entry.meta.includes("지도 검색"));
+  check(vehicleGoogleMerged.storedKey === "smoke-google-key-123" && vehicleGoogleMerged.keyInputCleared
+    && vehicleGoogleMerged.keyStatus.includes("저장했습니다")
+    && googleRequest.url === "https://places.googleapis.com/v1/places:searchText"
+    && googleRequest.method === "POST"
+    && googleRequest.headers?.["content-type"] === "application/json"
+    && googleRequest.headers?.["x-goog-api-key"] === "smoke-google-key-123"
+    && String(googleRequest.headers?.["x-goog-fieldmask"] || "").includes("places.displayName")
+    && String(googleRequest.headers?.["x-goog-fieldmask"] || "").includes("places.shortFormattedAddress")
+    && String(googleRequest.headers?.["x-goog-fieldmask"] || "").includes("places.location")
+    && googleBody.textQuery === "Nhà thờ" && googleBody.languageCode === "ko"
+    && googleBody.regionCode === "VN" && googleBody.pageSize === 5
+    && googleRectangle.low?.latitude === 8.3 && googleRectangle.low?.longitude === 102.1
+    && googleRectangle.high?.latitude === 23.5 && googleRectangle.high?.longitude === 109.6
+    && googleEntries.length === 3 && googleEntries.every(entry => entry.meta.includes("Google 지도"))
+    && googleEntries.some(entry => entry.name === "Google Cathedral Cafe")
+    && googleEntries.some(entry => entry.name === "Hà Nội Cathedral Garden")
+    && !vehicleGoogleMerged.entries.some(entry => entry.name.includes("Bangkok"))
+    && osmEntries.length >= 1
+    && vehicleGoogleMerged.note.includes("Google·OpenStreetMap 검색 결과를 선택하면")
+    && !vehicleGoogleMerged.footerHidden && !vehicleGoogleMerged.linkHidden
+    && vehicleGoogleMerged.linkHref === "https://www.google.com/maps/search/?api=1&query=Nh%C3%A0%20th%E1%BB%9D"
+    && !vehicleGoogleMerged.attributionHidden
+    && vehicleGoogleMerged.attributionText === "Google Maps"
+    && vehicleGoogleMerged.attributionTranslate === "no",
+    "Google Places 키를 저장하면 Google 장소 결과를 OpenStreetMap 결과와 함께 표시하고 베트남 밖 결과는 제외합니다",
+    JSON.stringify(vehicleGoogleMerged));
+
+  const vehicleGoogleKeyIsolation = await evaluate(`(() => {
+    const raw = ["sap-vietnam-vehicle-log-v1", "sap-vietnam-vehicle-places-v1", "sap-vietnam-vehicle-locations-v1", "sap-vietnam-vehicle-deleted-v1"]
+      .map(key => localStorage.getItem(key) || "").join("\\n");
+    return {
+      containsKey: raw.includes("smoke-google-key-123"),
+      storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1")
+    };
+  })()`);
+  check(!vehicleGoogleKeyIsolation.containsKey && vehicleGoogleKeyIsolation.storedKey === "smoke-google-key-123",
+    "Google Places 키는 차량 기록·저장 위치 데이터와 분리해 보관합니다", JSON.stringify(vehicleGoogleKeyIsolation));
+
+  const googleRequestsBeforeDeferred = vehicleGoogleMerged.requests;
+  await evaluate(`(() => {
+    window.__vehicleGoogleMode = "deferred";
+    window.__vehicleGoogleDeferred = [];
+    window.__vehicleGooglePlaces = [
+      { displayName: { text: "Google Slow Cathedral" }, shortFormattedAddress: "Hà Nội", location: { latitude: 21.0287, longitude: 105.8526 } }
+    ];
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleGooglePending = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleGooglePending = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        requests: window.__vehicleGoogleRequests.length,
+        deferred: window.__vehicleGoogleDeferred.length,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        googleOptions: options.filter(option => option.classList.contains("is-google")).length,
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden
+      };
+    })()`);
+    if (vehicleGooglePending.requests > googleRequestsBeforeDeferred
+      && vehicleGooglePending.deferred >= 1
+      && vehicleGooglePending.note.includes("OpenStreetMap 검색 결과를 표시하고 Google 장소를 검색하는 중입니다")) break;
+    await sleep(100);
+  }
+  check(vehicleGooglePending.requests > googleRequestsBeforeDeferred
+    && vehicleGooglePending.deferred >= 1
+    && vehicleGooglePending.names.includes("Nhà thờ Lớn Hà Nội, Phố Nhà Thờ")
+    && vehicleGooglePending.googleOptions === 0
+    && vehicleGooglePending.note.includes("OpenStreetMap 검색 결과를 표시하고 Google 장소를 검색하는 중입니다")
+    && vehicleGooglePending.attributionHidden,
+    "Google 장소 검색 응답이 늦어도 OpenStreetMap 검색 결과를 먼저 표시합니다",
+    JSON.stringify(vehicleGooglePending));
+  await evaluate(`(() => {
+    const resolveDeferred = window.__vehicleGoogleDeferred.shift();
+    if (resolveDeferred) resolveDeferred();
+  })()`);
+  let vehicleGoogleDeferredFinal = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleGoogleDeferredFinal = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        requests: window.__vehicleGoogleRequests.length,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        googleOptions: options.filter(option => option.classList.contains("is-google")).length,
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden
+      };
+    })()`);
+    if (vehicleGoogleDeferredFinal.names.includes("Google Slow Cathedral")
+      && vehicleGoogleDeferredFinal.note.includes("Google·OpenStreetMap 검색 결과를 선택하면")) break;
+    await sleep(100);
+  }
+  check(vehicleGoogleDeferredFinal.names.includes("Google Slow Cathedral")
+    && vehicleGoogleDeferredFinal.googleOptions >= 1
+    && vehicleGoogleDeferredFinal.note.includes("Google·OpenStreetMap 검색 결과를 선택하면")
+    && !vehicleGoogleDeferredFinal.attributionHidden,
+    "늦게 도착한 Google 장소 검색 결과를 기존 OpenStreetMap 결과와 합쳐 표시합니다",
+    JSON.stringify(vehicleGoogleDeferredFinal));
+
+  const googleRequestsBeforeError = vehicleGoogleDeferredFinal.requests;
+  await evaluate(`(() => {
+    window.__vehicleGoogleMode = "error";
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleGoogleErrorFallback = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleGoogleErrorFallback = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        googleRequests: window.__vehicleGoogleRequests.length,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        googleOptions: options.filter(option => option.classList.contains("is-google")).length,
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden,
+        linkHidden: document.getElementById("vehicle-from-google-map-link").hidden
+      };
+    })()`);
+    if (vehicleGoogleErrorFallback.googleRequests > googleRequestsBeforeError
+      && vehicleGoogleErrorFallback.note.includes("Google 장소 검색은 사용할 수 없습니다")) break;
+    await sleep(100);
+  }
+  check(vehicleGoogleErrorFallback.googleRequests > googleRequestsBeforeError
+    && vehicleGoogleErrorFallback.names.includes("Nhà thờ Lớn Hà Nội, Phố Nhà Thờ")
+    && vehicleGoogleErrorFallback.googleOptions === 0
+    && vehicleGoogleErrorFallback.note.includes("OpenStreetMap 검색 결과를 선택하면")
+    && vehicleGoogleErrorFallback.note.includes("Google 장소 검색은 사용할 수 없습니다")
+    && vehicleGoogleErrorFallback.attributionHidden
+    && !vehicleGoogleErrorFallback.linkHidden,
+    "Google 장소 검색에 실패하면 OpenStreetMap 검색 결과와 Google 지도 링크를 그대로 사용합니다",
+    JSON.stringify(vehicleGoogleErrorFallback));
+
+  const googleRequestsBeforeOsmError = vehicleGoogleErrorFallback.googleRequests;
+  await evaluate(`(() => {
+    window.__vehicleSearchOsmMode = "error";
+    window.__vehicleGoogleMode = "ok";
+    window.__vehicleGooglePlaces = [
+      { displayName: { text: "Chợ Bến Thành" }, shortFormattedAddress: "Lê Lợi, Quận 1, TP. Hồ Chí Minh", location: { latitude: 10.7725, longitude: 106.698 } },
+      { displayName: { text: "Ngoài Việt Nam" }, shortFormattedAddress: "Paris", location: { latitude: 48.8566, longitude: 2.3522 } }
+    ];
+    const input = document.getElementById("vehicle-from");
+    input.value = "Chợ Bến Thành";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleOsmErrorFallback = {};
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    vehicleOsmErrorFallback = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        metas: options.map(option => option.querySelector(".vehicle-suggestion-meta")?.textContent || ""),
+        googleRequests: window.__vehicleGoogleRequests.length,
+        lastGoogleQuery: window.__vehicleGoogleRequests[window.__vehicleGoogleRequests.length - 1]?.body?.textQuery || "",
+        osmQueries: window.__vehicleSearchRequests.map(item => item.q),
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden
+      };
+    })()`);
+    if (vehicleOsmErrorFallback.names.includes("Chợ Bến Thành")
+      && vehicleOsmErrorFallback.note.includes("OpenStreetMap 검색은 불러오지 못했습니다")) break;
+    await sleep(100);
+  }
+  check(vehicleOsmErrorFallback.googleRequests > googleRequestsBeforeOsmError
+    && vehicleOsmErrorFallback.names.length === 1 && vehicleOsmErrorFallback.names[0] === "Chợ Bến Thành"
+    && vehicleOsmErrorFallback.metas[0].includes("Google 지도")
+    && vehicleOsmErrorFallback.metas[0].includes("Lê Lợi")
+    && vehicleOsmErrorFallback.lastGoogleQuery === "Chợ Bến Thành"
+    && vehicleOsmErrorFallback.osmQueries.includes("Chợ Bến Thành")
+    && vehicleOsmErrorFallback.note === "베트남 지역의 Google 검색 결과를 선택하면 위치 이름과 좌표가 저장됩니다. · OpenStreetMap 검색은 불러오지 못했습니다."
+    && !vehicleOsmErrorFallback.attributionHidden,
+    "OpenStreetMap 검색이 실패해도 Google 장소 검색 결과와 실패 안내를 함께 표시합니다",
+    JSON.stringify(vehicleOsmErrorFallback));
+
+  await evaluate(`document.querySelector("#vehicle-from-suggestions .vehicle-suggestion")?.click()`);
+  const vehicleGoogleSelected = await evaluate(`(() => {
+    const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+    return {
+      value: document.getElementById("vehicle-from").value,
+      panelHidden: document.getElementById("vehicle-from-suggest-panel").hidden,
+      coord: places["chợ bến thành"] || null,
+      locationStored: JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]").includes("Chợ Bến Thành")
+    };
+  })()`);
+  check(vehicleGoogleSelected.value === "Chợ Bến Thành" && vehicleGoogleSelected.panelHidden
+    && vehicleGoogleSelected.coord?.lat === 10.7725 && vehicleGoogleSelected.coord?.lon === 106.698
+    && vehicleGoogleSelected.locationStored,
+    "Google 장소 검색 결과를 선택하면 위치 이름과 좌표를 저장합니다", JSON.stringify(vehicleGoogleSelected));
+
+  const googleRequestsBeforeClear = vehicleOsmErrorFallback.googleRequests;
+  await evaluate(`(() => {
+    window.__vehicleSearchOsmMode = "ok";
+    window.__vehicleGoogleMode = "ok";
+    window.__vehicleGooglePlaces = [];
+    document.getElementById("vehicle-google-key-clear").click();
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleGoogleCleared = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleGoogleCleared = await evaluate(`(() => {
+      const options = [...document.querySelectorAll("#vehicle-from-suggestions .vehicle-suggestion")];
+      return {
+        googleRequests: window.__vehicleGoogleRequests.length,
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1"),
+        keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+        names: options.map(option => option.querySelector(".vehicle-suggestion-name")?.textContent || ""),
+        googleOptions: options.filter(option => option.classList.contains("is-google")).length,
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden,
+        linkHidden: document.getElementById("vehicle-from-google-map-link").hidden
+      };
+    })()`);
+    if (vehicleGoogleCleared.note.includes("OpenStreetMap 검색 결과를 선택하면")
+      && vehicleGoogleCleared.names.includes("Nhà thờ Lớn Hà Nội, Phố Nhà Thờ")) break;
+    await sleep(100);
+  }
+  check(vehicleGoogleCleared.googleRequests === googleRequestsBeforeClear
+    && vehicleGoogleCleared.storedKey === null
+    && vehicleGoogleCleared.keyStatus.includes("키가 없어")
+    && vehicleGoogleCleared.googleOptions === 0
+    && vehicleGoogleCleared.names.includes("Nhà thờ Lớn Hà Nội, Phố Nhà Thờ")
+    && !vehicleGoogleCleared.note.includes("Google 장소 검색은 사용할 수 없습니다")
+    && vehicleGoogleCleared.attributionHidden && !vehicleGoogleCleared.linkHidden,
+    "저장한 Google Places 키를 삭제하면 다시 OpenStreetMap 검색과 Google 지도 링크만 사용합니다",
+    JSON.stringify(vehicleGoogleCleared));
+
+  await evaluate(`(() => {
+    document.querySelector('meta[name="google-places-api-key"]').setAttribute("content", "smoke-meta-key-456");
+    document.getElementById("vehicle-google-key-clear").click();
+    const input = document.getElementById("vehicle-from");
+    input.value = "Nhà thờ";
+    input.focus();
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleMetaGoogleKey = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    vehicleMetaGoogleKey = await evaluate(`(() => {
+      const requests = window.__vehicleGoogleRequests || [];
+      const last = requests[requests.length - 1] || null;
+      return {
+        requests: requests.length,
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1"),
+        keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+        apiKey: last?.headers?.["x-goog-api-key"] || "",
+        note: document.getElementById("vehicle-from-search-note").textContent,
+        attributionHidden: document.getElementById("vehicle-from-google-attribution").hidden
+      };
+    })()`);
+    if (vehicleMetaGoogleKey.requests > googleRequestsBeforeClear
+      && vehicleMetaGoogleKey.apiKey === "smoke-meta-key-456"
+      && vehicleMetaGoogleKey.note.includes("OpenStreetMap 검색 결과를 선택하면")) break;
+    await sleep(100);
+  }
+  check(vehicleMetaGoogleKey.requests > googleRequestsBeforeClear
+    && vehicleMetaGoogleKey.storedKey === null
+    && vehicleMetaGoogleKey.keyStatus.includes("페이지에 설정된")
+    && vehicleMetaGoogleKey.apiKey === "smoke-meta-key-456"
+    && !vehicleMetaGoogleKey.note.includes("Google 장소 검색은 사용할 수 없습니다")
+    && vehicleMetaGoogleKey.attributionHidden,
+    "페이지 메타 태그에 설정한 Google Places 키도 브라우저 저장소에 남기지 않고 사용합니다",
+    JSON.stringify(vehicleMetaGoogleKey));
+
+  await evaluate(`(() => {
+    document.querySelector('meta[name="google-places-api-key"]').setAttribute("content", "");
+    const keyInput = document.getElementById("vehicle-google-key");
+    keyInput.value = "smoke-google-key-123";
+    document.getElementById("vehicle-google-key-save").click();
     const input = document.getElementById("vehicle-from");
     input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
     if (window.__vehicleSearchRealFetch) window.fetch = window.__vehicleSearchRealFetch;
     delete window.__vehicleSearchRealFetch;
     delete window.__vehicleSearchCalls;
     delete window.__vehicleSearchRequests;
+    delete window.__vehicleGoogleRequests;
+    delete window.__vehicleSearchOsmMode;
+    delete window.__vehicleGoogleMode;
+    delete window.__vehicleGooglePlaces;
+    delete window.__vehicleGoogleDeferred;
   })()`);
 
   await evaluate(`(() => {
@@ -1668,14 +2051,18 @@ try {
       version: parsed?.version,
       recordDates: (parsed?.records || []).map(record => record.date),
       places: parsed?.places,
-      storedPlaces
+      storedPlaces,
+      hasGoogleKey: text.includes("smoke-google-key-123"),
+      googleKeyStored: localStorage.getItem("sap-vietnam-google-places-key-v1")
     };
   })()`);
   check(vehicleBackup.name === "베트남-회사차량-기록-백업.json" && vehicleBackup.version === 4
     && vehicleBackup.recordDates.includes("2001-01-03")
-    && JSON.stringify(vehicleBackup.places) === JSON.stringify(vehicleBackup.storedPlaces),
-    "차량 기록 백업 파일에 기록과 저장한 위치 좌표를 함께 내보냅니다",
-    JSON.stringify({ name: vehicleBackup.name, version: vehicleBackup.version, dates: vehicleBackup.recordDates, places: vehicleBackup.places }));
+    && JSON.stringify(vehicleBackup.places) === JSON.stringify(vehicleBackup.storedPlaces)
+    && !vehicleBackup.hasGoogleKey && vehicleBackup.googleKeyStored === "smoke-google-key-123",
+    "차량 기록 백업 파일에 기록과 저장한 위치 좌표를 함께 내보내고 Google Places 키는 포함하지 않습니다",
+    JSON.stringify({ name: vehicleBackup.name, version: vehicleBackup.version, dates: vehicleBackup.recordDates, places: vehicleBackup.places, hasGoogleKey: vehicleBackup.hasGoogleKey, googleKeyStored: vehicleBackup.googleKeyStored }));
+  await evaluate(`localStorage.removeItem("sap-vietnam-google-places-key-v1")`);
 
   const vehicleImportPayload = '{"version":4,"locations":["차고지"],"records":[{"date":"2001-01-05","updatedAt":1766210000000,"segments":[{"id":"seg-import","from":"차고지","startTime":"10:00","to":"대기 장소","endTime":"10:30","distance":12.5,"autoEnd":false}]}],"places":{"차고지":{"lat":21.0,"lon":105.8},"대기 장소":{"lat":21.1,"lon":105.9},"__proto__":{"lat":1,"lon":2},"constructor":{"lat":1,"lon":2}}}';
   await evaluate(`(() => {
