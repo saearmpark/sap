@@ -172,10 +172,16 @@ try {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Network.enable");
+  const googleMapsRequests = [];
+  on("Network.requestWillBeSent", (params) => {
+    const url = params.request?.url || "";
+    if (url.includes("maps.googleapis.com/maps/api/js")) googleMapsRequests.push(url);
+  });
   await send("Network.setBlockedURLs", {
     urls: [
       "*://board-backend-nngx.onrender.com/*",
       "*://api.open-meteo.com/*",
+      "*://maps.googleapis.com/*",
       "*://router.project-osrm.org/*",
       "*://nominatim.openstreetmap.org/*",
       "*://tile.openstreetmap.org/*",
@@ -2237,6 +2243,315 @@ try {
     "연결이 끊겨도 차량 기록 동기화가 실패 안내를 표시하고 로컬 기록을 유지합니다", JSON.stringify(vehicleOfflineSync));
   check(pageErrors.length === 0, "차량 기록 사용·동기화 실패에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   await evaluate(`localStorage.removeItem("sap-user"); localStorage.removeItem("sap-access-token");`);
+
+  const fakeGoogleMapsSource = [
+    "(() => {",
+    "  const state = { maps: [], markers: [], polylines: [] };",
+    "  window.__googleMapTest = state;",
+    "  class FakeMap {",
+    "    constructor(element, options) {",
+    "      this.element = element;",
+    "      this.options = options || {};",
+    "      this.zoom = this.options.zoom || 10;",
+    "      this.center = this.options.center || null;",
+    "      this.listeners = {};",
+    "      state.maps.push(this);",
+    "    }",
+    "    addListener(name, callback) {",
+    "      (this.listeners[name] = this.listeners[name] || []).push(callback);",
+    "      return { remove() {} };",
+    "    }",
+    "    setCenter(center) { this.center = center; }",
+    "    setZoom(zoom) { this.zoom = zoom; }",
+    "    getZoom() { return this.zoom; }",
+    "    fitBounds(bounds, padding) { this.bounds = bounds; this.padding = padding; this.zoom = 13; }",
+    "    fireClick(lat, lng) {",
+    "      (this.listeners.click || []).forEach(callback => callback({",
+    "        latLng: { lat: () => lat, lng: () => lng }",
+    "      }));",
+    "    }",
+    "  }",
+    "  class FakeMarker {",
+    "    constructor(options) {",
+    "      this.content = options.content || null;",
+    "      this.title = options.title || '';",
+    "      this.position = options.position || null;",
+    "      this._map = null;",
+    "      state.markers.push(this);",
+    "      this.map = options.map || null;",
+    "    }",
+    "    set map(value) {",
+    "      if (this._map && this.content && this.content.parentNode === this._map.element) this._map.element.removeChild(this.content);",
+    "      this._map = value || null;",
+    "      if (this._map && this.content) this._map.element.append(this.content);",
+    "    }",
+    "    get map() { return this._map; }",
+    "    setMap(value) { this.map = value; }",
+    "  }",
+    "  class FakePolyline {",
+    "    constructor(options) {",
+    "      this.options = options || {};",
+    "      this._map = this.options.map || null;",
+    "      state.polylines.push(this);",
+    "    }",
+    "    setMap(value) { this._map = value || null; }",
+    "    get map() { return this._map; }",
+    "  }",
+    "  const maps = {",
+    "    Map: FakeMap,",
+    "    Polyline: FakePolyline,",
+    "    Marker: FakeMarker,",
+    "    SymbolPath: { CIRCLE: 0 },",
+    "    importLibrary: async name => name === 'marker' ? { AdvancedMarkerElement: FakeMarker } : {},",
+    "    marker: { AdvancedMarkerElement: FakeMarker }",
+    "  };",
+    "  window.google = { maps };",
+    "})();"
+  ].join("\n");
+  await evaluate(`localStorage.setItem("sap-vietnam-google-places-key-v1", "smoke-google-map-key-789")`);
+  const fakeGoogleMapsScript = await send("Page.addScriptToEvaluateOnNewDocument", { source: fakeGoogleMapsSource });
+  await navigate("vehicle.html", 600);
+  let googleMapReady = {};
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    googleMapReady = await evaluate(`({
+      googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
+      leafletContainer: Boolean(document.querySelector("#vehicle-map.leaflet-container")),
+      mapId: window.__googleMapTest?.maps?.[0]?.options?.mapId || "",
+      pickDisabled: document.getElementById("vehicle-map-pick-from").disabled,
+      hint: document.getElementById("vehicle-map-hint").textContent
+    })`);
+    if (googleMapReady.googleMapClass && !googleMapReady.pickDisabled) break;
+    await sleep(100);
+  }
+  check(googleMapReady.googleMapClass && !googleMapReady.leafletContainer
+    && googleMapReady.mapId === "DEMO_MAP_ID" && !googleMapReady.pickDisabled
+    && googleMapReady.hint.includes("지도를 클릭해"),
+    "Google Maps API가 준비되면 Google 지도로 표시하고 마커·경로·클릭 선택을 사용합니다", JSON.stringify(googleMapReady));
+  await evaluate(`(() => {
+    window.__vehicleGoogleMapRealFetch = window.fetch.bind(window);
+    window.__vehicleGoogleMapFetchCalls = { nominatim: 0, osrm: 0 };
+    window.fetch = (input, init) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.includes("nominatim.openstreetmap.org/reverse")) {
+        const call = window.__vehicleGoogleMapFetchCalls.nominatim++;
+        const data = call === 0
+          ? { name: "Hoan Kiem Lake", address: { road: "Đinh Tiên Hoàng", suburb: "Hàng Trống" } }
+          : { name: "Hanoi Opera House", address: { road: "Tràng Tiền", suburb: "Phan Chu Trinh" } };
+        return Promise.resolve(new Response(JSON.stringify(data), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      if (url.includes("router.project-osrm.org")) {
+        window.__vehicleGoogleMapFetchCalls.osrm += 1;
+        return Promise.resolve(new Response(JSON.stringify({
+          code: "Ok",
+          routes: [{ distance: 12345.6, duration: 1234.5, geometry: { type: "LineString", coordinates: [[105.85247, 21.02858], [105.8435, 21.0324], [105.8346, 21.0362]] } }]
+        }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
+      return window.__vehicleGoogleMapRealFetch(input, init);
+    };
+    const start = document.getElementById("vehicle-start-time");
+    start.value = "08:00";
+    start.dispatchEvent(new Event("input", { bubbles: true }));
+    window.__googleMapTest.maps[0].fireClick(21.02858, 105.85247);
+  })()`);
+  let googleMapFirstPick = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    googleMapFirstPick = await evaluate(`({
+      from: document.getElementById("vehicle-from").value,
+      fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+      mapBounds: Boolean(window.__googleMapTest?.maps?.[0]?.bounds || window.__googleMapTest?.maps?.[0]?.center)
+    })`);
+    if (googleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng") break;
+    await sleep(100);
+  }
+  await evaluate(`window.__googleMapTest.maps[0].fireClick(21.0362, 105.8346)`);
+  let googleMapPicked = {};
+  for (let attempt = 0; attempt < 80; attempt += 1) {
+    googleMapPicked = await evaluate(`(() => {
+      const state = window.__googleMapTest || { maps: [], markers: [], polylines: [] };
+      const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+      return {
+        from: document.getElementById("vehicle-from").value,
+        to: document.getElementById("vehicle-to").value,
+        startTime: document.getElementById("vehicle-start-time").value,
+        endTime: document.getElementById("vehicle-end-time").value,
+        distance: document.getElementById("vehicle-distance").value,
+        status: document.getElementById("vehicle-route-status").textContent,
+        fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+        toPins: document.querySelectorAll(".vehicle-pin-to").length,
+        activeMarkers: state.markers.filter(marker => marker.map).length,
+        activePolylines: state.polylines.filter(polyline => polyline.map).length,
+        routePathLength: state.polylines.filter(polyline => polyline.map).at(-1)?.options?.path?.length || 0,
+        bounds: state.maps[0]?.bounds || null,
+        calls: window.__vehicleGoogleMapFetchCalls,
+        fromCoord: places["hoan kiem lake, đinh tiên hoàng"] || null,
+        toCoord: places["hanoi opera house, tràng tiền"] || null
+      };
+    })()`);
+    if (googleMapPicked.to === "Hanoi Opera House, Tràng Tiền" && googleMapPicked.status.includes("도로 경로 OSRM")
+      && googleMapPicked.activePolylines >= 1) break;
+    await sleep(100);
+  }
+  check(googleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng" && googleMapFirstPick.fromPins === 1 && googleMapFirstPick.mapBounds
+    && googleMapPicked.to === "Hanoi Opera House, Tràng Tiền"
+    && googleMapPicked.startTime === "08:00" && googleMapPicked.endTime === "08:21" && googleMapPicked.distance === "12.3"
+    && googleMapPicked.status.includes("도로 경로 OSRM") && googleMapPicked.status.includes("약 21분")
+    && googleMapPicked.fromPins === 1 && googleMapPicked.toPins === 1
+    && googleMapPicked.activeMarkers === 2 && googleMapPicked.activePolylines === 1 && googleMapPicked.routePathLength === 3
+    && googleMapPicked.bounds?.north >= 21.0362 && googleMapPicked.bounds?.south <= 21.02858
+    && googleMapPicked.calls.nominatim === 2 && googleMapPicked.calls.osrm >= 1
+    && googleMapPicked.fromCoord?.lat === 21.02858 && googleMapPicked.toCoord?.lat === 21.0362,
+    "Google 지도 클릭으로 출발·도착 위치를 고르면 마커·경로와 거리·도착 시간을 Google 지도에 반영합니다",
+    JSON.stringify({ first: googleMapFirstPick, picked: googleMapPicked }));
+  check(pageErrors.length === 0, "Google 지도 사용에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`document.getElementById("vehicle-google-key-clear").click()`);
+  let googleMapClearedToLeaflet = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    googleMapClearedToLeaflet = await evaluate(`(() => {
+      const state = window.__googleMapTest || { maps: [], markers: [], polylines: [] };
+      return {
+        leafletReady: Boolean(window.L && document.querySelector("#vehicle-map.leaflet-container") && !document.getElementById("vehicle-map-pick-from").disabled),
+        googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1"),
+        keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+        hint: document.getElementById("vehicle-map-hint").textContent,
+        fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+        toPins: document.querySelectorAll(".vehicle-pin-to").length,
+        routePaths: document.querySelectorAll("#vehicle-map .leaflet-overlay-pane path").length,
+        activeMarkers: state.markers.filter(marker => marker.map).length,
+        activePolylines: state.polylines.filter(polyline => polyline.map).length,
+        routeStatus: document.getElementById("vehicle-route-status").textContent,
+        fromValue: document.getElementById("vehicle-from").value,
+        toValue: document.getElementById("vehicle-to").value
+      };
+    })()`);
+    if (googleMapClearedToLeaflet.leafletReady && googleMapClearedToLeaflet.routePaths >= 1
+      && googleMapClearedToLeaflet.fromPins === 1 && googleMapClearedToLeaflet.toPins === 1) break;
+    await sleep(100);
+  }
+  check(googleMapClearedToLeaflet.leafletReady && !googleMapClearedToLeaflet.googleMapClass
+    && googleMapClearedToLeaflet.storedKey === null
+    && googleMapClearedToLeaflet.keyStatus.includes("키가 없어")
+    && googleMapClearedToLeaflet.hint.includes("지도를 클릭해")
+    && googleMapClearedToLeaflet.fromPins === 1 && googleMapClearedToLeaflet.toPins === 1
+    && googleMapClearedToLeaflet.routePaths >= 1
+    && googleMapClearedToLeaflet.activeMarkers === 0 && googleMapClearedToLeaflet.activePolylines === 0
+    && googleMapClearedToLeaflet.routeStatus.includes("도로 경로 OSRM")
+    && googleMapClearedToLeaflet.fromValue === "Hoan Kiem Lake, Đinh Tiên Hoàng"
+    && googleMapClearedToLeaflet.toValue === "Hanoi Opera House, Tràng Tiền",
+    "Google 지도 키를 삭제하면 기존 OpenStreetMap 지도로 바꾸고 마커·경로·입력값을 유지합니다",
+    JSON.stringify(googleMapClearedToLeaflet));
+
+  const googleMapCountBeforeResave = await evaluate(`window.__googleMapTest?.maps?.length || 0`);
+  await evaluate(`(() => {
+    const keyInput = document.getElementById("vehicle-google-key");
+    keyInput.value = "smoke-google-map-key-789";
+    document.getElementById("vehicle-google-key-save").click();
+  })()`);
+  let googleMapResaved = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    googleMapResaved = await evaluate(`(() => {
+      const state = window.__googleMapTest || { maps: [], markers: [], polylines: [] };
+      const maps = state.maps || [];
+      const latest = maps[maps.length - 1] || null;
+      return {
+        mapCount: maps.length,
+        googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
+        leafletContainer: Boolean(document.querySelector("#vehicle-map.leaflet-container")),
+        pickDisabled: document.getElementById("vehicle-map-pick-from").disabled,
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1"),
+        keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+        fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+        toPins: document.querySelectorAll(".vehicle-pin-to").length,
+        activeMarkers: state.markers.filter(marker => marker.map).length,
+        activePolylines: state.polylines.filter(polyline => polyline.map).length,
+        routePathLength: state.polylines.filter(polyline => polyline.map).at(-1)?.options?.path?.length || 0,
+        latestBounds: latest?.bounds || null,
+        routeStatus: document.getElementById("vehicle-route-status").textContent
+      };
+    })()`);
+    if (googleMapResaved.mapCount > googleMapCountBeforeResave && googleMapResaved.googleMapClass
+      && !googleMapResaved.pickDisabled && googleMapResaved.activePolylines >= 1) break;
+    await sleep(100);
+  }
+  check(googleMapResaved.mapCount === googleMapCountBeforeResave + 1 && googleMapResaved.googleMapClass
+    && !googleMapResaved.leafletContainer && !googleMapResaved.pickDisabled
+    && googleMapResaved.storedKey === "smoke-google-map-key-789"
+    && googleMapResaved.keyStatus.includes("저장했습니다")
+    && googleMapResaved.fromPins === 1 && googleMapResaved.toPins === 1
+    && googleMapResaved.activeMarkers === 2 && googleMapResaved.activePolylines === 1
+    && googleMapResaved.routePathLength === 3
+    && googleMapResaved.latestBounds?.north >= 21.0362 && googleMapResaved.latestBounds?.south <= 21.02858
+    && googleMapResaved.routeStatus.includes("도로 경로 OSRM"),
+    "OpenStreetMap 지도에서 같은 Google 지도 키를 다시 저장하면 기존 Google 지도로 돌아가 마커·경로를 복원합니다",
+    JSON.stringify(googleMapResaved));
+
+  await evaluate(`window.gm_authFailure?.()`);
+  let googleMapAuthFallback = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    googleMapAuthFallback = await evaluate(`(() => {
+      const state = window.__googleMapTest || { maps: [], markers: [], polylines: [] };
+      return {
+        leafletReady: Boolean(window.L && document.querySelector("#vehicle-map.leaflet-container") && !document.getElementById("vehicle-map-pick-from").disabled && !document.getElementById("vehicle-map-pick-to").disabled),
+        googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
+        hint: document.getElementById("vehicle-map-hint").textContent,
+        fromPins: document.querySelectorAll(".vehicle-pin-from").length,
+        toPins: document.querySelectorAll(".vehicle-pin-to").length,
+        routePaths: document.querySelectorAll("#vehicle-map .leaflet-overlay-pane path").length,
+        activeMarkers: state.markers.filter(marker => marker.map).length,
+        activePolylines: state.polylines.filter(polyline => polyline.map).length,
+        storedKey: localStorage.getItem("sap-vietnam-google-places-key-v1")
+      };
+    })()`);
+    if (googleMapAuthFallback.leafletReady && googleMapAuthFallback.routePaths >= 1
+      && googleMapAuthFallback.hint.includes("Google 지도를 불러오지 못해")) break;
+    await sleep(100);
+  }
+  check(googleMapAuthFallback.leafletReady && !googleMapAuthFallback.googleMapClass
+    && googleMapAuthFallback.hint.includes("Google 지도를 불러오지 못해 OpenStreetMap 지도로 표시합니다")
+    && googleMapAuthFallback.fromPins === 1 && googleMapAuthFallback.toPins === 1
+    && googleMapAuthFallback.routePaths >= 1
+    && googleMapAuthFallback.activeMarkers === 0 && googleMapAuthFallback.activePolylines === 0
+    && googleMapAuthFallback.storedKey === "smoke-google-map-key-789",
+    "Google 지도 인증 오류가 나면 저장한 키는 유지하고 OpenStreetMap 지도로 안내합니다",
+    JSON.stringify(googleMapAuthFallback));
+  check(pageErrors.length === 0, "Google 지도 설정 변경·인증 대체에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`(() => {
+    if (window.__vehicleGoogleMapRealFetch) window.fetch = window.__vehicleGoogleMapRealFetch;
+    delete window.__vehicleGoogleMapRealFetch;
+    delete window.__vehicleGoogleMapFetchCalls;
+    localStorage.removeItem("sap-vietnam-google-places-key-v1");
+  })()`);
+  await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: fakeGoogleMapsScript.identifier });
+
+  await evaluate(`localStorage.setItem("sap-vietnam-google-places-key-v1", "smoke-google-map-fallback-key")`);
+  const googleMapRequestsBeforeFallback = googleMapsRequests.length;
+  await navigate("vehicle.html", 600);
+  let googleMapFallback = {};
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    googleMapFallback = await evaluate(`({
+      leafletReady: Boolean(window.L && document.querySelector("#vehicle-map.leaflet-container") && !document.getElementById("vehicle-map-pick-from").disabled),
+      googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
+      hint: document.getElementById("vehicle-map-hint").textContent,
+      keyStatus: document.getElementById("vehicle-google-key-status").textContent,
+      hasGoogleApi: Boolean(window.google?.maps?.Map)
+    })`);
+    if (googleMapFallback.leafletReady && googleMapFallback.hint.includes("Google 지도를 불러오지 못해")) break;
+    await sleep(100);
+  }
+  const fallbackMapRequest = googleMapsRequests.slice(googleMapRequestsBeforeFallback)
+    .find(url => url.includes("smoke-google-map-fallback-key")) || "";
+  check(googleMapFallback.leafletReady && !googleMapFallback.googleMapClass && !googleMapFallback.hasGoogleApi
+    && googleMapFallback.hint.includes("Google 지도를 불러오지 못해 OpenStreetMap 지도로 표시합니다")
+    && googleMapFallback.hint.includes("Maps JavaScript API")
+    && googleMapFallback.keyStatus.includes("Google 지도와 장소 검색 결과")
+    && fallbackMapRequest.includes("loading=async") && fallbackMapRequest.includes("libraries=marker")
+    && fallbackMapRequest.includes("callback=__sapGoogleMapsReady"),
+    "Google 지도를 불러오지 못하면 요금이 발생하지 않는 기존 OpenStreetMap 지도로 대체하고 안내합니다",
+    JSON.stringify({ fallback: googleMapFallback, request: fallbackMapRequest }));
+  check(pageErrors.length === 0, "Google 지도 대체에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+  await evaluate(`localStorage.removeItem("sap-vietnam-google-places-key-v1")`);
 
   for (const page of ["english.html", "vietnamese.html"]) {
     await navigate(page, 600);

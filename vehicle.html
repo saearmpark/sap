@@ -102,7 +102,10 @@
   .vehicle-google-key-row button { min-height:40px; padding:6px 12px; }
   .vehicle-google-settings-body .vehicle-help { margin:6px 0 0; }
   .vehicle-map { height:300px; border:1px solid var(--border); border-radius:8px; overflow:hidden; background:var(--surface); z-index:0; }
+  .vehicle-map.is-google-map { background:#e5e3df; }
   .vehicle-map.is-picking { cursor:crosshair; }
+  .vehicle-map.is-google-map.is-picking,
+  .vehicle-map.is-google-map.is-picking * { cursor:crosshair !important; }
   .vehicle-map.is-unavailable { display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:var(--ink-soft); font-size:13px; line-height:1.6; }
   .vehicle-route-status { margin:9px 0 0; min-height:1.4em; color:var(--ink-soft); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
   .vehicle-pin-wrap { background:none; border:0; }
@@ -128,7 +131,7 @@
     <div class="eyebrow">VIETNAM COMMUTE &amp; TRIP</div>
     <h1>출퇴근·차량 이동 기록</h1>
     <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 고르거나 베트남 전역에서 장소를 검색해 선택하고 자동 계산해 날짜별로 기록한 뒤 월별로 정리하세요.</p>
-    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르거나 장소를 검색해 선택하면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회하고, Google Places API 키를 설정한 경우 Google 장소 검색 결과도 함께 표시합니다.</div>
+    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르거나 장소를 검색해 선택하면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회하고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과도 함께 표시합니다.</div>
 
     <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
       <h2 id="vehicle-day-heading">이동 기록 날짜</h2>
@@ -212,18 +215,18 @@
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
           <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
-          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, Google Places API 키를 설정한 경우 Google 장소 검색 결과도 함께 표시됩니다. 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장되며, 결과가 없거나 키를 설정하지 않았을 때는 목록 아래의 'Google 지도에서 열기' 링크를 사용할 수 있습니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지도·지명: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
+          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과를 함께 사용합니다. Google 지도를 불러오지 못하면 OpenStreetMap 지도로 표시됩니다. 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장되며, 결과가 없거나 키를 설정하지 않았을 때는 목록 아래의 'Google 지도에서 열기' 링크를 사용할 수 있습니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지명·대체 지도: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Google 지도 사용 시 Google Maps 약관 적용 · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
           <details class="vehicle-google-settings">
-            <summary>Google 장소 검색 설정 (선택)</summary>
+            <summary>Google 지도·장소 검색 설정 (선택)</summary>
             <div class="vehicle-google-settings-body">
-              <label for="vehicle-google-key">Google Places API 키</label>
+              <label for="vehicle-google-key">Google Maps Platform API 키</label>
               <div class="vehicle-google-key-row">
-                <input id="vehicle-google-key" type="password" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Google Cloud Places API 키 붙여넣기">
+                <input id="vehicle-google-key" type="password" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Google Maps Platform API 키 붙여넣기">
                 <button id="vehicle-google-key-save" type="button">저장</button>
                 <button id="vehicle-google-key-clear" type="button">삭제</button>
               </div>
               <p id="vehicle-google-key-status" class="vehicle-help" role="status" aria-live="polite"></p>
-              <p class="vehicle-help">키는 이 브라우저에만 저장되고 계정 동기화·백업 파일에는 포함되지 않습니다. 키가 없거나 Google 검색에 실패하면 OpenStreetMap 검색과 Google 지도에서 열기 링크를 사용합니다. Google Cloud에서 Places API(New)를 사용 설정하고 키에 HTTP 리퍼러·API 제한을 설정하세요.</p>
+              <p class="vehicle-help">키는 이 브라우저에만 저장되고 계정 동기화·백업 파일에는 포함되지 않습니다. 키가 없거나 Google 지도를 불러오지 못하면 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다. Google Cloud에서 Maps JavaScript API와 Places API(New)를 사용 설정하고 키에 HTTP 리퍼러·API 제한을 설정하세요. 지도 ID를 따로 만들지 않으면 DEMO_MAP_ID를 사용하며, Google Maps Platform은 결제 계정 연결 후 API별 월 무료 한도 내에서 무료이고 한도를 넘으면 과금됩니다.</p>
             </div>
           </details>
         </div>
@@ -291,6 +294,10 @@
   const GOOGLE_PLACES_FIELD_MASK = "places.displayName,places.shortFormattedAddress,places.formattedAddress,places.location";
   const GOOGLE_PLACES_TIMEOUT_MS = 7000;
   const GOOGLE_PLACES_LIMIT = 5;
+  const GOOGLE_MAPS_JS_URL = "https://maps.googleapis.com/maps/api/js";
+  const GOOGLE_MAPS_MAP_ID = "DEMO_MAP_ID";
+  const GOOGLE_MAPS_LOAD_TIMEOUT_MS = 8000;
+  const GOOGLE_MAPS_FALLBACK_MESSAGE = "Google 지도를 불러오지 못해 OpenStreetMap 지도로 표시합니다. Google Cloud에서 Maps JavaScript API 사용 설정과 API 키 제한을 확인하세요.";
   const GOOGLE_MAPS_SEARCH_URL = "https://www.google.com/maps/search/?api=1&query=";
   const VIETNAM_BOUNDS = { minLat: 7.5, maxLat: 23.8, minLon: 102.0, maxLon: 110.0 };
   const FALLBACK_SPEED_KMH = 40;
@@ -326,6 +333,27 @@
   const syncStatus = document.getElementById("vehicle-sync-status");
   const mapEl = document.getElementById("vehicle-map");
   const mapScript = document.getElementById("vehicle-map-script");
+  let leafletScriptState = window.L ? "loaded" : (mapScript ? "loading" : "error");
+  const leafletReadyWaiters = [];
+  if (mapScript && !window.L) {
+    const settleLeafletReady = () => {
+      const ready = leafletScriptState === "loaded" && Boolean(window.L);
+      leafletReadyWaiters.splice(0).forEach(callback => callback(ready));
+    };
+    mapScript.addEventListener("load", () => {
+      leafletScriptState = window.L ? "loaded" : "error";
+      settleLeafletReady();
+    }, { once: true });
+    mapScript.addEventListener("error", () => {
+      leafletScriptState = "error";
+      settleLeafletReady();
+    }, { once: true });
+    setTimeout(() => {
+      if (leafletScriptState !== "loading") return;
+      leafletScriptState = window.L ? "loaded" : "error";
+      settleLeafletReady();
+    }, 8000);
+  }
   const mapHint = document.getElementById("vehicle-map-hint");
   const routeStatus = document.getElementById("vehicle-route-status");
   const pickFromButton = document.getElementById("vehicle-map-pick-from");
@@ -365,8 +393,23 @@
   let pickMode = "";
   let geocodeSeq = { from: 0, to: 0 };
   let vehicleMap = null;
+  let leafletMap = null;
+  let googleMap = null;
   let routeLine = null;
   const markers = { from: null, to: null };
+  let mapProvider = "";
+  let mapInitSeq = 0;
+  let mapFallbackMessage = "";
+  let googleMapsLoadedKey = "";
+  let googleMapsMarkerClass = null;
+  let googleMapsPolylineClass = null;
+  let googleMapsLegacyMarkerClass = null;
+  let googleMapsLoadPromise = null;
+  let googleMapsLoadKey = "";
+  let googleMapsScriptEl = null;
+  let googleMapsCallbackSeq = 0;
+  let googleMapsAuthFailedKey = "";
+  let googleMapsAuthFailureReject = null;
   let mapState = "loading";
   let suppressFocusSuggest = false;
   let lastNominatimSearchAt = 0;
@@ -568,10 +611,56 @@
     }
     setRouteStatus(describeRoute(routeState) + (routeState.failure || ""));
   }
+  function removeRouteLine() {
+    if (!routeLine) return;
+    try {
+      if (mapProvider === "google") {
+        if (typeof routeLine.setMap === "function") routeLine.setMap(null);
+        else routeLine.map = null;
+      } else if (vehicleMap) {
+        vehicleMap.removeLayer(routeLine);
+      }
+    } catch {}
+    routeLine = null;
+  }
   function renderRouteLine(route) {
-    if (!vehicleMap || !window.L) return;
-    if (routeLine) { vehicleMap.removeLayer(routeLine); routeLine = null; }
+    if (!vehicleMap) return;
+    removeRouteLine();
     if (!route || !route.key || route.key !== currentRouteKey() || !formCoords.from || !formCoords.to) return;
+    if (mapProvider === "google") {
+      const PolylineClass = googleMapsPolylineClass || window.google?.maps?.Polyline;
+      if (!PolylineClass || !googleMap) return;
+      let options = null;
+      if (route.source === "osrm" && Array.isArray(route.geometry) && route.geometry.length > 1) {
+        options = {
+          map: googleMap,
+          path: route.geometry.map(pair => ({ lat: pair[1], lng: pair[0] })),
+          geodesic: true,
+          strokeColor: "#1d4ed8",
+          strokeOpacity: 0.8,
+          strokeWeight: 4,
+          clickable: false,
+        };
+      } else if (route.source === "straight") {
+        options = {
+          map: googleMap,
+          path: ["from", "to"].map(endpoint => ({ lat: formCoords[endpoint].lat, lng: formCoords[endpoint].lon })),
+          geodesic: true,
+          strokeColor: "#6b7280",
+          strokeOpacity: 0,
+          strokeWeight: 3,
+          clickable: false,
+          icons: [{
+            icon: { path: "M 0,-1 0,1", strokeColor: "#6b7280", strokeOpacity: 0.8, scale: 3 },
+            offset: "0",
+            repeat: "12px",
+          }],
+        };
+      }
+      if (options) routeLine = new PolylineClass(options);
+      return;
+    }
+    if (mapProvider !== "leaflet" || !window.L) return;
     if (route.source === "osrm" && Array.isArray(route.geometry) && route.geometry.length > 1) {
       routeLine = L.polyline(route.geometry.map(pair => [pair[1], pair[0]]), {
         color: "#1d4ed8", weight: 4, opacity: 0.8, interactive: false,
@@ -590,8 +679,82 @@
       iconAnchor: [24, 28],
     });
   }
+  function googleMarkerContent(endpoint) {
+    const wrap = document.createElement("div");
+    wrap.className = "vehicle-pin-wrap";
+    const pin = document.createElement("span");
+    pin.className = `vehicle-pin vehicle-pin-${endpoint}`;
+    pin.textContent = endpoint === "from" ? "출발" : "도착";
+    wrap.append(pin);
+    return wrap;
+  }
+  function removeGoogleMarker(endpoint) {
+    const marker = markers[endpoint];
+    markers[endpoint] = null;
+    if (!marker) return;
+    try {
+      if (typeof marker.setMap === "function") marker.setMap(null);
+      else marker.map = null;
+    } catch {}
+  }
+  function createGoogleMarker(endpoint, coord) {
+    if (!googleMap) return null;
+    const position = { lat: coord.lat, lng: coord.lon };
+    const title = endpoint === "from" ? "출발 위치" : "도착 위치";
+    if (googleMapsMarkerClass) {
+      return new googleMapsMarkerClass({
+        map: googleMap,
+        position,
+        content: googleMarkerContent(endpoint),
+        title,
+        gmpClickable: false,
+      });
+    }
+    const LegacyMarkerClass = googleMapsLegacyMarkerClass || window.google?.maps?.Marker;
+    if (LegacyMarkerClass) {
+      return new LegacyMarkerClass({
+        map: googleMap,
+        position,
+        title,
+        label: { text: endpoint === "from" ? "출발" : "도착", color: "#ffffff", fontSize: "12px", fontWeight: "700" },
+        icon: {
+          path: window.google.maps.SymbolPath?.CIRCLE ?? 0,
+          scale: 12,
+          fillColor: endpoint === "from" ? "#1d4ed8" : "#b91c1c",
+          fillOpacity: 1,
+          strokeColor: "#ffffff",
+          strokeWeight: 2,
+        },
+      });
+    }
+    return null;
+  }
+  function updateGoogleMarker(marker, coord) {
+    const position = { lat: coord.lat, lng: coord.lon };
+    try {
+      if (typeof marker.setPosition === "function") marker.setPosition(position);
+      else marker.position = position;
+    } catch {}
+  }
   function renderMapMarkers() {
-    if (!vehicleMap || !window.L) return;
+    if (!vehicleMap) return;
+    if (mapProvider === "google") {
+      ["from", "to"].forEach(endpoint => {
+        const coord = formCoords[endpoint];
+        if (!coord) {
+          removeGoogleMarker(endpoint);
+          return;
+        }
+        if (!markers[endpoint]) {
+          markers[endpoint] = createGoogleMarker(endpoint, coord);
+        } else {
+          updateGoogleMarker(markers[endpoint], coord);
+        }
+      });
+      if (routeLine && routeState.key !== currentRouteKey()) removeRouteLine();
+      return;
+    }
+    if (mapProvider !== "leaflet" || !window.L) return;
     ["from", "to"].forEach(endpoint => {
       const coord = formCoords[endpoint];
       if (!coord) {
@@ -604,14 +767,34 @@
         markers[endpoint].setLatLng([coord.lat, coord.lon]);
       }
     });
-    if (routeLine && routeState.key !== currentRouteKey()) {
-      vehicleMap.removeLayer(routeLine);
-      routeLine = null;
-    }
+    if (routeLine && routeState.key !== currentRouteKey()) removeRouteLine();
   }
   function fitMapToPoints() {
-    if (!vehicleMap || !window.L) return;
-    const points = ["from", "to"].map(endpoint => formCoords[endpoint]).filter(Boolean).map(coord => [coord.lat, coord.lon]);
+    if (!vehicleMap) return;
+    const coords = ["from", "to"].map(endpoint => formCoords[endpoint]).filter(Boolean);
+    if (!coords.length) return;
+    if (mapProvider === "google") {
+      if (!googleMap) return;
+      if (coords.length === 1) {
+        googleMap.setCenter({ lat: coords[0].lat, lng: coords[0].lon });
+        googleMap.setZoom(13);
+        return;
+      }
+      const lats = coords.map(coord => coord.lat);
+      const lngs = coords.map(coord => coord.lon);
+      const bounds = {
+        north: Math.max(...lats),
+        south: Math.min(...lats),
+        east: Math.max(...lngs),
+        west: Math.min(...lngs),
+      };
+      googleMap.fitBounds(bounds, 36);
+      const zoom = typeof googleMap.getZoom === "function" ? googleMap.getZoom() : NaN;
+      if (Number.isFinite(zoom) && zoom > 13) googleMap.setZoom(13);
+      return;
+    }
+    if (mapProvider !== "leaflet" || !window.L) return;
+    const points = coords.map(coord => [coord.lat, coord.lon]);
     if (points.length === 1) vehicleMap.setView(points[0], 13, { animate: false });
     else if (points.length > 1) vehicleMap.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 13, animate: false });
   }
@@ -629,7 +812,7 @@
     if (mapState !== "ready") return;
     if (pickMode === "from") setMapHint("지도에서 출발 위치를 클릭하세요. 입력칸이 비어 있으면 지명이 자동 입력됩니다.");
     else if (pickMode === "to") setMapHint("지도에서 도착 위치를 클릭하세요. 입력칸이 비어 있으면 지명이 자동 입력됩니다.");
-    else setMapHint(MAP_DEFAULT_HINT);
+    else setMapHint(mapFallbackMessage || MAP_DEFAULT_HINT);
   }
   function setMapReady() {
     mapState = "ready";
@@ -638,7 +821,7 @@
     mapEl.classList.remove("is-unavailable");
     updatePickButtons();
     if (pickMode) setPickMode(pickMode);
-    else setMapHint(MAP_DEFAULT_HINT);
+    else setMapHint(mapFallbackMessage || MAP_DEFAULT_HINT);
   }
   function setMapUnavailable() {
     mapState = "unavailable";
@@ -650,36 +833,267 @@
     if (!vehicleMap) mapEl.textContent = "지도를 불러오지 못했습니다. 위치 입력칸에 장소를 직접 입력하거나 목록에서 선택하면 저장된 좌표로 거리를 계산할 수 있습니다.";
     setMapHint("지도를 불러오지 못했습니다. 위치를 직접 입력하거나 목록에서 선택하세요.");
   }
-  function ensureVehicleMap() {
-    if (vehicleMap) return vehicleMap;
+  function leafletReadyPromise() {
+    if (window.L) {
+      leafletScriptState = "loaded";
+      return Promise.resolve(true);
+    }
+    if (leafletScriptState !== "loading") return Promise.resolve(false);
+    return new Promise(resolve => leafletReadyWaiters.push(resolve));
+  }
+  function loadGoogleMapsApi(key) {
+    const normalizedKey = normalizedLabel(key);
+    if (!normalizedKey) return Promise.reject(new Error("Google Maps API 키가 없습니다."));
+    if (googleMapsAuthFailedKey === normalizedKey) return Promise.reject(new Error("Google Maps 인증에 실패했습니다."));
+    const installAuthFailureHandler = () => {
+      window.gm_authFailure = () => {
+        googleMapsAuthFailedKey = normalizedKey;
+        if (!googleMapsLoadedKey) googleMapsLoadedKey = normalizedKey;
+        if (googleMapsAuthFailureReject) googleMapsAuthFailureReject();
+        if (mapProvider === "google") fallbackFromGoogleMap(normalizedKey);
+      };
+    };
+    if (window.google?.maps?.Map) {
+      if (!googleMapsLoadedKey || googleMapsLoadedKey === normalizedKey) {
+        googleMapsLoadedKey = normalizedKey;
+        installAuthFailureHandler();
+        return Promise.resolve(window.google.maps);
+      }
+      return Promise.reject(new Error("새 Google 지도 키는 페이지를 새로고침한 뒤 적용됩니다."));
+    }
+    if (googleMapsLoadedKey && googleMapsLoadedKey !== normalizedKey) {
+      return Promise.reject(new Error("새 Google 지도 키는 페이지를 새로고침한 뒤 적용됩니다."));
+    }
+    if (googleMapsLoadPromise) {
+      if (googleMapsLoadKey === normalizedKey) return googleMapsLoadPromise;
+      return Promise.reject(new Error("새 Google 지도 키는 페이지를 새로고침한 뒤 적용됩니다."));
+    }
+    googleMapsLoadKey = normalizedKey;
+    installAuthFailureHandler();
+    googleMapsLoadPromise = new Promise((resolve, reject) => {
+      let settled = false;
+      let timer = 0;
+      const callbackName = `__sapGoogleMapsReady${++googleMapsCallbackSeq}`;
+      const cleanup = () => {
+        clearTimeout(timer);
+        if (googleMapsAuthFailureReject === rejectForAuthFailure) googleMapsAuthFailureReject = null;
+        try { delete window[callbackName]; } catch { window[callbackName] = undefined; }
+      };
+      const fail = error => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        googleMapsLoadPromise = null;
+        googleMapsLoadKey = "";
+        if (googleMapsScriptEl?.parentNode) googleMapsScriptEl.remove();
+        googleMapsScriptEl = null;
+        reject(error instanceof Error ? error : new Error(String(error)));
+      };
+      const rejectForAuthFailure = () => fail(new Error("Google Maps 인증에 실패했습니다."));
+      googleMapsAuthFailureReject = rejectForAuthFailure;
+      const succeed = () => {
+        if (settled) return;
+        if (!window.google?.maps) {
+          fail(new Error("Google Maps API를 사용할 수 없습니다."));
+          return;
+        }
+        settled = true;
+        cleanup();
+        googleMapsLoadPromise = null;
+        googleMapsLoadKey = "";
+        googleMapsScriptEl = null;
+        googleMapsLoadedKey = normalizedKey;
+        resolve(window.google.maps);
+      };
+      window[callbackName] = succeed;
+      const script = document.createElement("script");
+      script.async = true;
+      script.defer = true;
+      script.src = `${GOOGLE_MAPS_JS_URL}?key=${encodeURIComponent(normalizedKey)}&loading=async&libraries=marker&language=ko&region=VN&callback=${callbackName}`;
+      script.dataset.vehicleGoogleMaps = "true";
+      script.addEventListener("error", () => fail(new Error("Google Maps API를 불러오지 못했습니다.")), { once: true });
+      timer = setTimeout(() => fail(new Error("Google Maps API 응답 시간이 초과되었습니다.")), GOOGLE_MAPS_LOAD_TIMEOUT_MS);
+      googleMapsScriptEl = script;
+      document.head.append(script);
+    });
+    return googleMapsLoadPromise;
+  }
+  function googleImportLibraries(api) {
+    if (!api || typeof api.importLibrary !== "function") {
+      return Promise.resolve({
+        mapClass: api?.Map || null,
+        markerClass: api?.marker?.AdvancedMarkerElement || null,
+        polylineClass: api?.Polyline || null,
+        legacyMarkerClass: api?.Marker || null,
+      });
+    }
+    return Promise.all([
+      Promise.resolve(api.importLibrary("maps")).catch(() => null),
+      Promise.resolve(api.importLibrary("marker")).catch(() => null),
+    ]).then(([mapsLibrary, markerLibrary]) => ({
+      mapClass: mapsLibrary?.Map || api.Map || null,
+      markerClass: markerLibrary?.AdvancedMarkerElement || api.marker?.AdvancedMarkerElement || null,
+      polylineClass: mapsLibrary?.Polyline || api.Polyline || null,
+      legacyMarkerClass: mapsLibrary?.Marker || markerLibrary?.Marker || api.Marker || null,
+    }));
+  }
+  function clearMapOverlays() {
+    removeRouteLine();
+    ["from", "to"].forEach(endpoint => {
+      const marker = markers[endpoint];
+      markers[endpoint] = null;
+      if (!marker) return;
+      try {
+        if (mapProvider === "google") {
+          if (typeof marker.setMap === "function") marker.setMap(null);
+          else marker.map = null;
+        } else if (vehicleMap) {
+          vehicleMap.removeLayer(marker);
+        }
+      } catch {}
+    });
+  }
+  function destroyActiveMap() {
+    clearMapOverlays();
+    if (leafletMap) {
+      try { leafletMap.remove(); } catch {}
+      leafletMap = null;
+    }
+    googleMap = null;
+    vehicleMap = null;
+    mapProvider = "";
+    if (mapEl) {
+      mapEl.replaceChildren();
+      mapEl.className = "vehicle-map";
+    }
+  }
+  function ensureLeafletMap() {
+    if (mapProvider === "leaflet" && vehicleMap) return vehicleMap;
     if (!window.L || !mapEl) return null;
-    mapEl.replaceChildren();
-    vehicleMap = L.map(mapEl, { scrollWheelZoom: false }).setView([21.231, 105.865], 10);
+    destroyActiveMap();
+    leafletMap = L.map(mapEl, { scrollWheelZoom: false }).setView([21.231, 105.865], 10);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(vehicleMap);
-    vehicleMap.on("click", event => handleMapClick(event.latlng));
+    }).addTo(leafletMap);
+    leafletMap.on("click", event => handleMapClick(event.latlng));
+    mapProvider = "leaflet";
+    vehicleMap = leafletMap;
     renderMapMarkers();
     renderRouteLine(routeState);
     setMapReady();
     fitMapToPoints();
-    return vehicleMap;
+    return leafletMap;
   }
-  function startVehicleMap() {
-    if (mapState === "ready" || mapState === "unavailable") return;
-    if (window.L) { ensureVehicleMap(); return; }
-    if (!mapScript) { setMapUnavailable(); return; }
-    mapScript.addEventListener("load", () => {
-      if (!ensureVehicleMap()) setMapUnavailable();
-    }, { once: true });
-    mapScript.addEventListener("error", setMapUnavailable, { once: true });
-    setTimeout(() => {
-      if (!vehicleMap && mapState !== "unavailable") {
-        if (window.L) ensureVehicleMap();
-        else setMapUnavailable();
+  async function initGoogleMap(key, seq) {
+    const api = await loadGoogleMapsApi(key);
+    if (seq !== mapInitSeq) return false;
+    if (!api || typeof api !== "object") throw new Error("Google Maps API를 사용할 수 없습니다.");
+    const normalizedKey = normalizedLabel(key);
+    if (googleMapsAuthFailedKey === normalizedKey) throw new Error("Google Maps 인증에 실패했습니다.");
+    const libraries = await googleImportLibraries(api);
+    if (seq !== mapInitSeq) return false;
+    if (googleMapsAuthFailedKey === normalizedKey) throw new Error("Google Maps 인증에 실패했습니다.");
+    const MapClass = libraries.mapClass || api.Map;
+    if (typeof MapClass !== "function") throw new Error("Google Maps API를 사용할 수 없습니다.");
+    googleMapsMarkerClass = libraries.markerClass || api.marker?.AdvancedMarkerElement || null;
+    googleMapsPolylineClass = libraries.polylineClass || api.Polyline || null;
+    googleMapsLegacyMarkerClass = libraries.legacyMarkerClass || api.Marker || null;
+    destroyActiveMap();
+    mapFallbackMessage = "";
+    googleMap = new MapClass(mapEl, {
+      center: { lat: 21.231, lng: 105.865 },
+      zoom: 10,
+      mapId: GOOGLE_MAPS_MAP_ID,
+      scrollwheel: false,
+      streetViewControl: false,
+      mapTypeControl: false,
+      clickableIcons: false,
+    });
+    mapProvider = "google";
+    vehicleMap = googleMap;
+    mapEl.classList.add("is-google-map");
+    googleMap.addListener("click", event => {
+      const point = event?.latLng;
+      if (!point) return;
+      const lat = typeof point.lat === "function" ? point.lat() : Number(point.lat);
+      const lng = typeof point.lng === "function" ? point.lng() : Number(point.lng ?? point.lon);
+      handleMapClick({ lat, lng });
+    });
+    renderMapMarkers();
+    renderRouteLine(routeState);
+    setMapReady();
+    fitMapToPoints();
+    return true;
+  }
+  async function startLeafletMap(seq) {
+    const ready = await leafletReadyPromise();
+    if (seq !== mapInitSeq) return false;
+    if (!ready) {
+      setMapUnavailable();
+      return false;
+    }
+    if (mapProvider === "leaflet" && vehicleMap) {
+      setMapReady();
+      if (mapFallbackMessage) setMapHint(mapFallbackMessage);
+      return true;
+    }
+    if (!ensureLeafletMap()) {
+      setMapUnavailable();
+      return false;
+    }
+    if (mapFallbackMessage) setMapHint(mapFallbackMessage);
+    return true;
+  }
+  async function startVehicleMap() {
+    if (!mapEl) return;
+    const seq = ++mapInitSeq;
+    const key = normalizedLabel(readConfiguredGooglePlacesKey());
+    if (key && googleMapsAuthFailedKey !== key) {
+      if (googleMapsLoadedKey && googleMapsLoadedKey !== key) {
+        mapFallbackMessage = GOOGLE_MAPS_FALLBACK_MESSAGE;
+        if (mapProvider === "leaflet" && vehicleMap) {
+          setMapReady();
+          setMapHint(mapFallbackMessage);
+          return;
+        }
+        await startLeafletMap(seq);
+        return;
       }
-    }, 8000);
+      const hasActiveLeaflet = mapProvider === "leaflet" && Boolean(vehicleMap);
+      setMapHint(hasActiveLeaflet
+        ? "Google 지도를 불러오는 중입니다. 불러오지 못하면 OpenStreetMap 지도를 계속 사용합니다."
+        : "Google 지도를 불러오는 중입니다...");
+      try {
+        const initialized = await initGoogleMap(key, seq);
+        if (seq !== mapInitSeq) return;
+        if (initialized) return;
+      } catch {
+        if (seq !== mapInitSeq) return;
+        mapFallbackMessage = GOOGLE_MAPS_FALLBACK_MESSAGE;
+        if (mapProvider === "leaflet" && vehicleMap) {
+          setMapReady();
+          setMapHint(mapFallbackMessage);
+          return;
+        }
+      }
+    } else if (key) {
+      mapFallbackMessage = GOOGLE_MAPS_FALLBACK_MESSAGE;
+    }
+    await startLeafletMap(seq);
+  }
+  function fallbackFromGoogleMap(key = readConfiguredGooglePlacesKey()) {
+    const failedKey = normalizedLabel(key);
+    if (failedKey) googleMapsAuthFailedKey = failedKey;
+    mapFallbackMessage = GOOGLE_MAPS_FALLBACK_MESSAGE;
+    if (mapProvider === "google") {
+      destroyActiveMap();
+      mapState = "loading";
+      pickFromButton.disabled = true;
+      pickToButton.disabled = true;
+      updatePickButtons();
+    }
+    startVehicleMap();
   }
   function endpointComplete(endpoint) {
     return Boolean(normalizedLabel(controls[endpoint].value) && formCoords[endpoint]);
@@ -777,11 +1191,15 @@
     return `${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)}`;
   }
   function readStoredGooglePlacesKey() {
-    try { return normalizedLabel(localStorage.getItem(GOOGLE_PLACES_KEY_STORAGE) || ""); } catch { return ""; }
+    try {
+      const value = normalizedLabel(localStorage.getItem(GOOGLE_PLACES_KEY_STORAGE) || "");
+      return value.length <= 200 ? value : "";
+    } catch { return ""; }
   }
   function readMetaGooglePlacesKey() {
     const meta = document.querySelector('meta[name="google-places-api-key"]');
-    return normalizedLabel(meta?.getAttribute("content") || "");
+    const value = normalizedLabel(meta?.getAttribute("content") || "");
+    return value.length <= 200 ? value : "";
   }
   function readConfiguredGooglePlacesKey() {
     return readStoredGooglePlacesKey() || readMetaGooglePlacesKey();
@@ -793,37 +1211,91 @@
       return;
     }
     googleKeyStatusEl.textContent = readStoredGooglePlacesKey()
-      ? "이 브라우저에 저장된 Google Places API 키를 사용합니다. 검색할 때 Google 장소 결과를 함께 표시합니다."
+      ? "이 브라우저에 저장된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과를 함께 표시합니다."
       : readMetaGooglePlacesKey()
-        ? "페이지에 설정된 Google Places API 키를 사용합니다. 검색할 때 Google 장소 결과를 함께 표시합니다."
-        : "Google Places API 키가 없어 OpenStreetMap 검색과 Google 지도에서 열기 링크를 사용합니다.";
+        ? "페이지에 설정된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과를 함께 표시합니다."
+        : "Google Maps Platform API 키가 없어 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다.";
+  }
+  function appendKeyRefreshNotice() {
+    if (!googleKeyStatusEl) return;
+    const current = googleKeyStatusEl.textContent || "";
+    if (current.includes("새로고침")) return;
+    googleKeyStatusEl.textContent = `${current} 새 Google 지도 키는 페이지를 새로고침한 뒤 지도에 적용됩니다.`.trim();
+  }
+  function restartVehicleMapForSettings() {
+    const key = normalizedLabel(readConfiguredGooglePlacesKey());
+    const loadedKey = normalizedLabel(googleMapsLoadedKey);
+    const pendingKey = googleMapsLoadPromise ? normalizedLabel(googleMapsLoadKey) : "";
+    if (mapProvider === "google") {
+      if (!key) {
+        destroyActiveMap();
+        mapState = "loading";
+        mapFallbackMessage = "";
+        pickFromButton.disabled = true;
+        pickToButton.disabled = true;
+        updatePickButtons();
+        setMapHint("Google 지도 키를 삭제해 OpenStreetMap 지도로 바꾸는 중입니다...");
+        startVehicleMap();
+      } else if (loadedKey && loadedKey !== key) {
+        appendKeyRefreshNotice();
+      }
+      return;
+    }
+    if (!key) {
+      mapFallbackMessage = "";
+      if (mapProvider === "leaflet" && vehicleMap) {
+        if (pendingKey) {
+          mapInitSeq++;
+          if (pickMode) setPickMode(pickMode);
+          else setMapHint(MAP_DEFAULT_HINT);
+        }
+        return;
+      }
+      setMapHint("OpenStreetMap 지도를 준비하는 중입니다...");
+      startVehicleMap();
+      return;
+    }
+    const loadedMismatch = Boolean(loadedKey && loadedKey !== key);
+    const pendingMismatch = !loadedKey && Boolean(pendingKey && pendingKey !== key);
+    if (loadedMismatch || pendingMismatch) {
+      appendKeyRefreshNotice();
+      return;
+    }
+    if (googleMapsAuthFailedKey === key) return;
+    if (mapProvider === "leaflet" && vehicleMap) {
+      if (!pendingKey) startVehicleMap();
+      return;
+    }
+    if (!mapProvider && !pendingKey) startVehicleMap();
   }
   function saveGooglePlacesKey() {
     if (!googleKeyInput) return;
     const value = normalizedLabel(googleKeyInput.value);
     if (!value) {
-      updateGooglePlacesKeyStatus("Google Places API 키를 입력하세요.");
+      updateGooglePlacesKeyStatus("Google Maps Platform API 키를 입력하세요.");
       googleKeyInput.focus();
       return;
     }
     if (value.length > 200) {
-      updateGooglePlacesKeyStatus("Google Places API 키가 너무 깁니다.");
+      updateGooglePlacesKeyStatus("Google Maps Platform API 키가 너무 깁니다.");
       googleKeyInput.focus();
       return;
     }
     try { localStorage.setItem(GOOGLE_PLACES_KEY_STORAGE, value); } catch {
-      updateGooglePlacesKeyStatus("브라우저 저장소에 Google Places API 키를 저장하지 못했습니다.");
+      updateGooglePlacesKeyStatus("브라우저 저장소에 Google Maps Platform API 키를 저장하지 못했습니다.");
       return;
     }
     googleKeyInput.value = "";
     closeAllSuggestions();
-    updateGooglePlacesKeyStatus("Google Places API 키를 이 브라우저에 저장했습니다. 계정 동기화·백업에는 포함되지 않습니다.");
+    updateGooglePlacesKeyStatus("Google Maps Platform API 키를 이 브라우저에 저장했습니다. 계정 동기화·백업에는 포함되지 않습니다.");
+    restartVehicleMapForSettings();
   }
   function clearGooglePlacesKey() {
     try { localStorage.removeItem(GOOGLE_PLACES_KEY_STORAGE); } catch {}
     if (googleKeyInput) googleKeyInput.value = "";
     closeAllSuggestions();
     updateGooglePlacesKeyStatus();
+    restartVehicleMapForSettings();
   }
   function googleMapsSearchUrl(query) {
     const value = normalizedLabel(query);
