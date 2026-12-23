@@ -91,6 +91,10 @@
   .vehicle-search-footer[hidden], .vehicle-google-attribution[hidden], .vehicle-google-link[hidden] { display:none; }
   .vehicle-google-link { color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
   .vehicle-google-link:hover { color:var(--ink); }
+  .vehicle-google-links { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:6px; font-size:12px; line-height:1.5; }
+  .vehicle-google-links[hidden] { display:none; }
+  .vehicle-google-links-label { color:var(--ink-soft); }
+  .vehicle-segment-map-link { align-self:center; font-size:12px; }
   .vehicle-google-attribution { color:#5e5e5e; font-family:Roboto, Arial, sans-serif; font-style:normal; font-weight:400; font-size:12px; letter-spacing:normal; white-space:nowrap; }
   [data-theme="dark"] .vehicle-google-attribution { color:#fff; }
   .vehicle-google-settings { margin-top:10px; padding:10px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface); font-size:13px; }
@@ -215,7 +219,13 @@
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
           <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
-          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과를 함께 사용합니다. Google 지도를 불러오지 못하면 OpenStreetMap 지도로 표시됩니다. 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장되며, 결과가 없거나 키를 설정하지 않았을 때는 목록 아래의 'Google 지도에서 열기' 링크를 사용할 수 있습니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지명·대체 지도: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Google 지도 사용 시 Google Maps 약관 적용 · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
+          <div id="vehicle-google-map-links" class="vehicle-google-links" aria-label="Google 지도에서 위치 확인" hidden>
+            <span class="vehicle-google-links-label">Google 지도 확인:</span>
+            <a id="vehicle-from-google-coord-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>출발 위치 보기</a>
+            <a id="vehicle-to-google-coord-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>도착 위치 보기</a>
+            <a id="vehicle-google-directions-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>길찾기 열기</a>
+          </div>
+          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과를 함께 사용합니다. Google 지도를 불러오지 못하면 OpenStreetMap 지도로 표시됩니다. 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장되며, 결과가 없거나 키를 설정하지 않았을 때는 목록 아래의 'Google 지도에서 열기' 링크를 사용할 수 있습니다. 선택한 위치는 지도 아래의 Google 지도 링크로 새 탭에서 좌표를 확인하거나 길찾기로 비교할 수 있고, Google 지도 링크를 입력칸에 붙여넣으면 링크의 좌표를 읽어 위치를 채웁니다(짧은 공유 링크는 제외). 이 Google 지도 링크와 붙여넣기 기능은 API 키 없이 동작합니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지명·대체 지도: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Google 지도 사용 시 Google Maps 약관 적용 · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
           <details class="vehicle-google-settings">
             <summary>Google 지도·장소 검색 설정 (선택)</summary>
             <div class="vehicle-google-settings-body">
@@ -226,7 +236,7 @@
                 <button id="vehicle-google-key-clear" type="button">삭제</button>
               </div>
               <p id="vehicle-google-key-status" class="vehicle-help" role="status" aria-live="polite"></p>
-              <p class="vehicle-help">키는 이 브라우저에만 저장되고 계정 동기화·백업 파일에는 포함되지 않습니다. 키가 없거나 Google 지도를 불러오지 못하면 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다. Google Cloud에서 Maps JavaScript API와 Places API(New)를 사용 설정하고 키에 HTTP 리퍼러·API 제한을 설정하세요. 지도 ID를 따로 만들지 않으면 DEMO_MAP_ID를 사용하며, Google Maps Platform은 결제 계정 연결 후 API별 월 무료 한도 내에서 무료이고 한도를 넘으면 과금됩니다.</p>
+              <p class="vehicle-help">키는 이 브라우저에만 저장되고 계정 동기화·백업 파일에는 포함되지 않습니다. 키가 없거나 Google 지도를 불러오지 못하면 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다. Google 지도 확인·길찾기 링크와 Google 지도 링크 붙여넣기는 API 키 없이 동작합니다. Google Cloud에서 Maps JavaScript API와 Places API(New)를 사용 설정하고 키에 HTTP 리퍼러·API 제한을 설정하세요. 지도 ID를 따로 만들지 않으면 DEMO_MAP_ID를 사용하며, Google Maps Platform은 결제 계정 연결 후 API별 월 무료 한도 내에서 무료이고 한도를 넘으면 과금됩니다.</p>
             </div>
           </details>
         </div>
@@ -299,6 +309,7 @@
   const GOOGLE_MAPS_LOAD_TIMEOUT_MS = 8000;
   const GOOGLE_MAPS_FALLBACK_MESSAGE = "Google 지도를 불러오지 못해 OpenStreetMap 지도로 표시합니다. Google Cloud에서 Maps JavaScript API 사용 설정과 API 키 제한을 확인하세요.";
   const GOOGLE_MAPS_SEARCH_URL = "https://www.google.com/maps/search/?api=1&query=";
+  const GOOGLE_MAPS_DIRECTIONS_URL = "https://www.google.com/maps/dir/?api=1";
   const VIETNAM_BOUNDS = { minLat: 7.5, maxLat: 23.8, minLon: 102.0, maxLon: 110.0 };
   const FALLBACK_SPEED_KMH = 40;
   const PLACE_SEARCH_MIN_LENGTH = 2;
@@ -359,6 +370,10 @@
   const pickFromButton = document.getElementById("vehicle-map-pick-from");
   const pickToButton = document.getElementById("vehicle-map-pick-to");
   const locateButton = document.getElementById("vehicle-map-locate");
+  const mapLinksEl = document.getElementById("vehicle-google-map-links");
+  const fromGoogleCoordLink = document.getElementById("vehicle-from-google-coord-link");
+  const toGoogleCoordLink = document.getElementById("vehicle-to-google-coord-link");
+  const googleDirectionsLink = document.getElementById("vehicle-google-directions-link");
   const autoEnd = document.getElementById("vehicle-end-auto");
   const googleKeyInput = document.getElementById("vehicle-google-key");
   const googleKeySaveButton = document.getElementById("vehicle-google-key-save");
@@ -737,6 +752,7 @@
     } catch {}
   }
   function renderMapMarkers() {
+    updateGoogleMapLinks();
     if (!vehicleMap) return;
     if (mapProvider === "google") {
       ["from", "to"].forEach(endpoint => {
@@ -1104,7 +1120,7 @@
     return "";
   }
   function isCoordinateLabel(label) {
-    return /^(?:지도 선택 위치|현재 위치) \(/.test(normalizedLabel(label));
+    return /^(?:지도 선택 위치|현재 위치|Google 지도 위치) \(/.test(normalizedLabel(label));
   }
   function updateCoordsFromInputs() {
     ["from", "to"].forEach(endpoint => {
@@ -1189,6 +1205,112 @@
   }
   function formatPlaceCoord(coord) {
     return `${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)}`;
+  }
+  function googleMapsUrlKind(url) {
+    const host = url.hostname.toLowerCase();
+    if (host === "maps.app.goo.gl" || (host === "goo.gl" && url.pathname.startsWith("/maps"))) return "short";
+    const googleHost = /^(?:[a-z0-9-]+\.)*google\.[a-z]{2,3}(?:\.[a-z]{2})?$/.test(host);
+    if (!googleHost) return "";
+    const mapsHost = host === "maps.google.com" || host.startsWith("maps.google.");
+    if (!mapsHost && !url.pathname.startsWith("/maps")) return "";
+    return "map";
+  }
+  function parseCoordinatePairText(value) {
+    const text = String(value || "").trim().replace(/^loc:/i, "");
+    const match = /^(-?\d{1,3}(?:\.\d+)?)\s*[, ]\s*(-?\d{1,3}(?:\.\d+)?)(?:\s|$|\()/.exec(text);
+    if (!match) return null;
+    return validCoord({ lat: Number(match[1]), lon: Number(match[2]) });
+  }
+  function googleMapsUrlPlaceName(url) {
+    const match = /\/maps\/(?:place|search)\/([^/]+)/i.exec(url.pathname);
+    if (!match) return "";
+    let name = "";
+    try {
+      name = decodeURIComponent(match[1].replace(/\+/g, " "));
+    } catch {
+      return "";
+    }
+    name = normalizedLabel(name);
+    if (!name || name.length > 120) return "";
+    if (/^(?:data=|@)/i.test(name)) return "";
+    if (/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/.test(name)) return "";
+    return name;
+  }
+  function parseGoogleMapsPaste(value, endpoint) {
+    const raw = String(value || "").trim();
+    const match = /https?:\/\/[^\s<>"']+/i.exec(raw);
+    if (!match) return null;
+    let url = null;
+    try {
+      url = new URL(match[0].replace(/[),.;]+$/, ""));
+    } catch {
+      return null;
+    }
+    const kind = googleMapsUrlKind(url);
+    if (!kind) return null;
+    if (kind === "short") return { short: true };
+    const params = url.searchParams;
+    const keys = endpoint === "from"
+      ? ["origin", "query", "q", "ll", "center", "destination", "daddr", "sll"]
+      : ["destination", "daddr", "query", "q", "ll", "center", "origin", "sll"];
+    for (const key of keys) {
+      const param = params.get(key);
+      if (!param) continue;
+      const coord = parseCoordinatePairText(param);
+      if (coord) return { coord, name: googleMapsUrlPlaceName(url) };
+    }
+    const inlineMatches = [...match[0].matchAll(/!3d(-?\d{1,3}(?:\.\d+)?)!4d(-?\d{1,3}(?:\.\d+)?)/g)];
+    if (inlineMatches.length) {
+      const chosen = endpoint === "from" ? inlineMatches[0] : inlineMatches[inlineMatches.length - 1];
+      const coord = validCoord({ lat: Number(chosen[1]), lon: Number(chosen[2]) });
+      if (coord) return { coord, name: googleMapsUrlPlaceName(url) };
+    }
+    const atMatch = /@(-?\d{1,3}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)(?=,|\/|$)/.exec(url.pathname);
+    if (atMatch) {
+      const coord = validCoord({ lat: Number(atMatch[1]), lon: Number(atMatch[2]) });
+      if (coord) return { coord, name: googleMapsUrlPlaceName(url) };
+    }
+    return { missingCoord: true };
+  }
+  function applyGoogleMapsPaste(endpoint, parsed) {
+    const coord = validCoord(parsed?.coord);
+    const input = controls[endpoint];
+    if (!coord || !input) return false;
+    closeAllSuggestions();
+    geocodeSeq[endpoint]++;
+    const seq = geocodeSeq[endpoint];
+    const pastedName = normalizedLabel(parsed.name);
+    const named = Boolean(pastedName) && placeKey(pastedName).length <= 120;
+    const label = named ? pastedName : `Google 지도 위치 (${coord.lat.toFixed(4)}, ${coord.lon.toFixed(4)})`;
+    input.value = label;
+    formCoords[endpoint] = coord;
+    autoFillDistance = true;
+    autoFillArrival = true;
+    manualDistanceKey = "";
+    rememberPlace(label, coord);
+    if (named) rememberLocation(label);
+    renderMapMarkers();
+    fitMapToPoints();
+    setPickMode(nextMissingEndpoint());
+    queueRouteCalculation({ immediate: true, fill: true });
+    if (!named) reverseGeocode(endpoint, coord, label, seq);
+    return true;
+  }
+  function handlePlacePaste(endpoint, event) {
+    const text = event.clipboardData?.getData("text/plain") || event.clipboardData?.getData("text") || "";
+    const parsed = parseGoogleMapsPaste(text, endpoint);
+    if (!parsed) return;
+    event.preventDefault();
+    if (parsed.short) {
+      status.textContent = "Google 지도 짧은 공유 링크(maps.app.goo.gl)는 좌표를 바로 읽을 수 없습니다. 링크를 연 뒤 주소창의 전체 URL을 복사해 붙여넣거나 지도를 클릭해 위치를 고르세요.";
+      return;
+    }
+    if (!parsed.coord) {
+      status.textContent = "붙여넣은 Google 지도 링크에서 좌표를 찾지 못했습니다. 위치가 표시된 전체 지도 URL을 복사해 붙여넣거나 지도를 클릭해 위치를 고르세요.";
+      return;
+    }
+    if (!applyGoogleMapsPaste(endpoint, parsed)) return;
+    status.textContent = `Google 지도 링크의 좌표를 ${endpoint === "from" ? "출발" : "도착"} 위치로 입력했습니다.`;
   }
   function readStoredGooglePlacesKey() {
     try {
@@ -1300,6 +1422,41 @@
   function googleMapsSearchUrl(query) {
     const value = normalizedLabel(query);
     return value ? `${GOOGLE_MAPS_SEARCH_URL}${encodeURIComponent(value)}` : "https://www.google.com/maps/";
+  }
+  function googleCoordQuery(coord) {
+    const parsed = validCoord(coord);
+    return parsed ? `${parsed.lat.toFixed(6)},${parsed.lon.toFixed(6)}` : "";
+  }
+  function googleMapsCoordUrl(coord) {
+    const query = googleCoordQuery(coord);
+    return query ? `${GOOGLE_MAPS_SEARCH_URL}${encodeURIComponent(query)}` : "";
+  }
+  function googleMapsDirectionsUrl(first, second) {
+    const origin = googleCoordQuery(first);
+    const destination = googleCoordQuery(second);
+    if (!origin || !destination) return "";
+    return `${GOOGLE_MAPS_DIRECTIONS_URL}&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=driving`;
+  }
+  function setGoogleMapLink(link, url, title) {
+    if (!link) return;
+    const href = url || "";
+    link.hidden = !href;
+    link.href = href || "https://www.google.com/maps/";
+    if (href && title) link.title = title;
+    else link.removeAttribute("title");
+  }
+  function updateGoogleMapLinks() {
+    const fromCoord = validCoord(formCoords.from);
+    const toCoord = validCoord(formCoords.to);
+    const fromUrl = fromCoord ? googleMapsCoordUrl(fromCoord) : "";
+    const toUrl = toCoord ? googleMapsCoordUrl(toCoord) : "";
+    const directionsUrl = fromCoord && toCoord ? googleMapsDirectionsUrl(fromCoord, toCoord) : "";
+    const fromName = normalizedLabel(controls.from?.value);
+    const toName = normalizedLabel(controls.to?.value);
+    setGoogleMapLink(fromGoogleCoordLink, fromUrl, fromName ? `출발 위치: ${fromName}` : "");
+    setGoogleMapLink(toGoogleCoordLink, toUrl, toName ? `도착 위치: ${toName}` : "");
+    setGoogleMapLink(googleDirectionsLink, directionsUrl, fromName && toName ? `${fromName} → ${toName}` : "");
+    if (mapLinksEl) mapLinksEl.hidden = !(fromUrl || toUrl || directionsUrl);
   }
   function googleSearchRectangle(viewbox) {
     const parts = String(viewbox || VIETNAM_SEARCH_VIEWBOX).split(",").map(Number);
@@ -2311,6 +2468,24 @@
         remove.addEventListener("click", () => deleteSegment(segment.id));
         actions.append(remove);
       }
+      const fromCoord = placePosition(segment.from);
+      const toCoord = placePosition(segment.to);
+      if (fromCoord || toCoord) {
+        const mapLink = document.createElement("a");
+        mapLink.className = "vehicle-google-link vehicle-segment-map-link";
+        mapLink.target = "_blank";
+        mapLink.rel = "noopener";
+        if (fromCoord && toCoord) {
+          mapLink.href = googleMapsDirectionsUrl(fromCoord, toCoord);
+          mapLink.textContent = "Google 지도 경로";
+          mapLink.setAttribute("aria-label", `${index + 1}번 이동 기록 경로를 Google 지도에서 확인`);
+        } else {
+          mapLink.href = googleMapsCoordUrl(fromCoord || toCoord);
+          mapLink.textContent = "Google 지도 위치";
+          mapLink.setAttribute("aria-label", `${index + 1}번 이동 기록의 ${fromCoord ? "출발" : "도착"} 위치를 Google 지도에서 확인`);
+        }
+        actions.append(mapLink);
+      }
       main.append(title, meta); row.append(main, actions);
       segmentsList.append(row);
     });
@@ -2659,6 +2834,7 @@
     const field = suggestionsUI[endpoint].field;
     const panel = suggestionsUI[endpoint].panel;
     input.addEventListener("input", () => handlePlaceInput(endpoint));
+    input.addEventListener("paste", event => handlePlacePaste(endpoint, event));
     input.addEventListener("focus", () => { if (!suppressFocusSuggest) openSuggestions(endpoint); });
     input.addEventListener("click", () => { if (!suggestionState[endpoint].open && !suppressFocusSuggest) openSuggestions(endpoint); });
     input.addEventListener("keydown", event => handlePlaceKeydown(endpoint, event));
@@ -2782,6 +2958,7 @@
     setSyncStatus("계정과 동기화하는 중입니다...");
     syncNow();
   }
+  updateGoogleMapLinks();
   startVehicleMap();
 })();
 </script>

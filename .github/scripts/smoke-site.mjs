@@ -1166,6 +1166,12 @@ try {
             ];
         return json(data);
       }
+      if (url.includes("nominatim.openstreetmap.org/reverse")) {
+        return Promise.resolve(new Response(JSON.stringify({
+          name: "Cầu Rồng",
+          address: { road: "Phạm Văn Đồng", suburb: "An Hải" }
+        }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
       if (url.includes("router.project-osrm.org")) {
         window.__vehicleSearchCalls.push("osrm");
         return Promise.resolve(new Response(JSON.stringify({
@@ -1317,6 +1323,30 @@ try {
     && vehicleSearchPicked.options.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
     && vehicleSearchPicked.osrmCalls >= 1,
     "검색 결과를 선택하면 좌표를 저장하고 도로 경로로 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleSearchPicked));
+
+  const vehicleSearchGoogleLinks = await evaluate(`(() => {
+    const container = document.getElementById("vehicle-google-map-links");
+    const from = document.getElementById("vehicle-from-google-coord-link");
+    const to = document.getElementById("vehicle-to-google-coord-link");
+    const directions = document.getElementById("vehicle-google-directions-link");
+    return {
+      containerHidden: container.hidden,
+      fromHidden: from.hidden, fromHref: from.href, fromTitle: from.title,
+      toHidden: to.hidden, toHref: to.href, toTitle: to.title,
+      directionsHidden: directions.hidden, directionsHref: directions.href, directionsTitle: directions.title
+    };
+  })()`);
+  check(!vehicleSearchGoogleLinks.containerHidden && !vehicleSearchGoogleLinks.fromHidden
+    && vehicleSearchGoogleLinks.fromHref === "https://www.google.com/maps/search/?api=1&query=21.028580%2C105.852470"
+    && vehicleSearchGoogleLinks.fromTitle === "출발 위치: Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
+    && !vehicleSearchGoogleLinks.toHidden
+    && vehicleSearchGoogleLinks.toHref === "https://www.google.com/maps/search/?api=1&query=21.036200%2C105.834600"
+    && vehicleSearchGoogleLinks.toTitle === "도착 위치: Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập"
+    && !vehicleSearchGoogleLinks.directionsHidden
+    && vehicleSearchGoogleLinks.directionsHref === "https://www.google.com/maps/dir/?api=1&origin=21.028580%2C105.852470&destination=21.036200%2C105.834600&travelmode=driving"
+    && vehicleSearchGoogleLinks.directionsTitle === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ → Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập",
+    "선택한 출발·도착 좌표의 Google 지도 확인·길찾기 링크를 API 키 없이 표시합니다",
+    JSON.stringify(vehicleSearchGoogleLinks));
 
   const vehicleSearchRequestParams = await evaluate(`(() => {
     const requests = window.__vehicleSearchRequests || [];
@@ -1699,6 +1729,97 @@ try {
     && vehicleGoogleSelected.locationStored,
     "Google 장소 검색 결과를 선택하면 위치 이름과 좌표를 저장합니다", JSON.stringify(vehicleGoogleSelected));
 
+  const vehicleGooglePasteNamed = await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    const url = "https://www.google.com/maps/place/Ho%C3%A0n+Ki%E1%BA%BFm/@21.028511,105.85247,17z/data=!3m1!4b1!4m6!3m5!1s0x0!8m2!3d21.02858!4d105.85247";
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { getData: type => type === "text/plain" ? url : "" } });
+    input.dispatchEvent(event);
+    const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+    const fromLink = document.getElementById("vehicle-from-google-coord-link");
+    const directions = document.getElementById("vehicle-google-directions-link");
+    return {
+      prevented: event.defaultPrevented,
+      value: input.value,
+      coord: places["hoàn kiếm"] || null,
+      locations: JSON.parse(localStorage.getItem("sap-vietnam-vehicle-locations-v1") || "[]"),
+      panelHidden: document.getElementById("vehicle-from-suggest-panel").hidden,
+      status: document.getElementById("vehicle-status").textContent,
+      fromHref: fromLink.href,
+      directionsHref: directions.href,
+      directionsHidden: directions.hidden
+    };
+  })()`);
+  check(vehicleGooglePasteNamed.prevented && vehicleGooglePasteNamed.value === "Hoàn Kiếm"
+    && vehicleGooglePasteNamed.coord?.lat === 21.02858 && vehicleGooglePasteNamed.coord?.lon === 105.85247
+    && vehicleGooglePasteNamed.locations.includes("Hoàn Kiếm")
+    && vehicleGooglePasteNamed.panelHidden
+    && vehicleGooglePasteNamed.status.includes("출발 위치로 입력했습니다")
+    && vehicleGooglePasteNamed.fromHref === "https://www.google.com/maps/search/?api=1&query=21.028580%2C105.852470"
+    && !vehicleGooglePasteNamed.directionsHidden
+    && vehicleGooglePasteNamed.directionsHref === "https://www.google.com/maps/dir/?api=1&origin=21.028580%2C105.852470&destination=21.036200%2C105.834600&travelmode=driving",
+    "Google 지도 장소 URL을 붙여넣으면 장소 이름과 정확한 좌표를 읽어 위치를 채웁니다", JSON.stringify(vehicleGooglePasteNamed));
+
+  await evaluate(`(() => {
+    const input = document.getElementById("vehicle-to");
+    const url = "https://www.google.com/maps/search/?api=1&query=16.0611%2C108.2271";
+    const event = new Event("paste", { bubbles: true, cancelable: true });
+    Object.defineProperty(event, "clipboardData", { value: { getData: type => type === "text/plain" ? url : "" } });
+    input.dispatchEvent(event);
+  })()`);
+  let vehicleGooglePasteReverse = {};
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    vehicleGooglePasteReverse = await evaluate(`(() => {
+      const places = JSON.parse(localStorage.getItem("sap-vietnam-vehicle-places-v1") || "{}");
+      const directions = document.getElementById("vehicle-google-directions-link");
+      return {
+        value: document.getElementById("vehicle-to").value,
+        coord: places["cầu rồng, phạm văn đồng"] || null,
+        tempKeys: Object.keys(places).filter(key => /^google 지도 위치 \\(/.test(key)),
+        directionsHref: directions.href,
+        status: document.getElementById("vehicle-status").textContent
+      };
+    })()`);
+    if (vehicleGooglePasteReverse.value === "Cầu Rồng, Phạm Văn Đồng"
+      && vehicleGooglePasteReverse.coord?.lat === 16.0611) break;
+    await sleep(100);
+  }
+  check(vehicleGooglePasteReverse.value === "Cầu Rồng, Phạm Văn Đồng"
+    && vehicleGooglePasteReverse.coord?.lat === 16.0611 && vehicleGooglePasteReverse.coord?.lon === 108.2271
+    && vehicleGooglePasteReverse.tempKeys.length === 0
+    && vehicleGooglePasteReverse.status.includes("도착 위치로 입력했습니다")
+    && vehicleGooglePasteReverse.directionsHref === "https://www.google.com/maps/dir/?api=1&origin=21.028580%2C105.852470&destination=16.061100%2C108.227100&travelmode=driving",
+    "이름 없는 Google 지도 좌표 URL은 임시 좌표 이름을 만든 뒤 지명으로 바꾸고 길찾기 링크를 갱신합니다",
+    JSON.stringify(vehicleGooglePasteReverse));
+
+  const vehicleGooglePasteWarnings = await evaluate(`(() => {
+    const input = document.getElementById("vehicle-from");
+    const fire = url => {
+      const event = new Event("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: { getData: () => url } });
+      input.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const before = input.value;
+    const shortPrevented = fire("https://maps.app.goo.gl/short-link");
+    const shortStatus = document.getElementById("vehicle-status").textContent;
+    const shortValue = input.value;
+    const missingPrevented = fire("https://www.google.com/maps/place/Hoan+Kiem+Lake/");
+    const missingStatus = document.getElementById("vehicle-status").textContent;
+    const missingValue = input.value;
+    return {
+      before, shortPrevented, shortStatus, shortValue,
+      missingPrevented, missingStatus, missingValue
+    };
+  })()`);
+  check(vehicleGooglePasteWarnings.shortPrevented && vehicleGooglePasteWarnings.missingPrevented
+    && vehicleGooglePasteWarnings.shortValue === vehicleGooglePasteWarnings.before
+    && vehicleGooglePasteWarnings.missingValue === vehicleGooglePasteWarnings.before
+    && vehicleGooglePasteWarnings.shortStatus.includes("짧은 공유 링크")
+    && vehicleGooglePasteWarnings.missingStatus.includes("좌표를 찾지 못했습니다"),
+    "짧은 공유 링크나 좌표가 없는 Google 지도 링크는 입력값을 바꾸지 않고 안내합니다",
+    JSON.stringify(vehicleGooglePasteWarnings));
+
   const googleRequestsBeforeClear = vehicleOsmErrorFallback.googleRequests;
   await evaluate(`(() => {
     window.__vehicleSearchOsmMode = "ok";
@@ -1987,6 +2108,22 @@ try {
     && vehicleAutoSaved.summary.includes("42.7 km") && vehicleAutoSaved.segment?.distance === 42.7
     && vehicleAutoSaved.segment?.endTime === "09:30" && vehicleAutoSaved.segment?.autoEnd === false,
     "자동 계산을 해제한 도착 시간과 자동 거리로 차량 기록을 저장합니다", JSON.stringify(vehicleAutoSaved));
+
+  const vehicleSegmentGoogleLink = await evaluate(`(() => {
+    const link = document.querySelector("#vehicle-segments a.vehicle-segment-map-link");
+    return {
+      text: link?.textContent || "",
+      href: link?.href || "",
+      target: link?.target || "",
+      rel: link?.rel || "",
+      label: link?.getAttribute("aria-label") || ""
+    };
+  })()`);
+  check(vehicleSegmentGoogleLink.text === "Google 지도 경로"
+    && vehicleSegmentGoogleLink.href === "https://www.google.com/maps/dir/?api=1&origin=21.061808%2C105.796774&destination=21.434200%2C105.896200&travelmode=driving"
+    && vehicleSegmentGoogleLink.target === "_blank" && vehicleSegmentGoogleLink.rel === "noopener"
+    && vehicleSegmentGoogleLink.label.includes("1번 이동 기록 경로"),
+    "저장한 이동 구간에서도 Google 지도 경로 링크를 새 탭으로 엽니다", JSON.stringify(vehicleSegmentGoogleLink));
 
   await evaluate(`document.querySelector("#vehicle-segments button").click()`);
   await sleep(350);
