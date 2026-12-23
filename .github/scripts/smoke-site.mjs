@@ -806,6 +806,19 @@ try {
   check(stocksReverse === "200000", "원화 입력으로 베트남동 금액을 역산합니다", stocksReverse);
   check(pageErrors.length === 0, "투자정보 환산 계산기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
+  await navigate("hotel.html#rooms", 700);
+  const hotel = await evaluate(`({
+    open: [...document.querySelectorAll("details.hotel-accordion[open]")].map((el) => el.id),
+    sections: document.querySelectorAll("details.hotel-accordion").length,
+    rooms: document.querySelectorAll("#rooms table.rooms tbody tr").length,
+    officialLinks: document.querySelectorAll('.hotel-quick-links a[href^="https://www.shillahotels.com/"]').length,
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(hotel.open.length === 1 && hotel.open[0] === "rooms" && hotel.sections === 9
+    && hotel.rooms === 5 && hotel.officialLinks === 5 && hotel.overflow <= 1,
+    "호텔 안내 페이지가 해시의 객실 섹션을 열고 객실 표와 공식 링크를 표시합니다", JSON.stringify(hotel));
+  check(pageErrors.length === 0, "호텔 안내 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
   for (const page of ["manual.html", "english.html", "vietnamese.html", "calendar.html"]) {
     await navigate(page, 600);
     const info = await evaluate(`({
