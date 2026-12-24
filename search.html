@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="사피엔스 전체 검색. 게임 52개, 웹제작 매뉴얼, OPIc, 날씨·투자, 게시판 글을 한 번에 찾습니다.">
+<meta name="description" content="사피엔스 전체 검색. 게임 52개, 웹제작 매뉴얼, 앱 실습·공용 도구, 영어·베트남어 OPIc, 독서, 한·베 번역기, 차량 기록, 날씨·투자·호텔, 일정·알림, 게시판·자료실을 한 번에 찾습니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/search.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 검색">
-<meta property="og:description" content="사피엔스 전체 검색. 게임 52개, 웹제작 매뉴얼, OPIc, 날씨·투자, 게시판 글을 한 번에 찾습니다.">
+<meta property="og:description" content="사피엔스 전체 검색. 게임 52개, 웹제작 매뉴얼, 앱 실습·공용 도구, 영어·베트남어 OPIc, 독서, 한·베 번역기, 차량 기록, 날씨·투자·호텔, 일정·알림, 게시판·자료실을 한 번에 찾습니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/search.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-78">
+<link rel="stylesheet" href="assets/style.css?v=labels-79">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-78"></script>
-<script src="assets/auth.js?v=labels-78"></script>
+<script src="assets/common.js?v=labels-79"></script>
+<script src="assets/auth.js?v=labels-79"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -192,6 +192,12 @@
           title: "알림",
           text: "다가오는 일정 새 공지 게시판 글 자료실 업로드 읽지 않은 알림 모두 읽음",
           href: "notifications.html"
+        });
+        staticIndex.push({
+          key: "account",
+          title: "일정",
+          text: "월간 달력 일정 관리 일정 추가 수정 삭제 반복 없음 매일 매주 매월 공개 일정 ICS 내보내기 공휴일 토요일 일요일 다가오는 일정",
+          href: "calendar.html"
         });
 
 
@@ -424,6 +430,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-78"></script>
+<script src="assets/theme.js?v=labels-79"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
   const API_ROOT = window.SAPCommon?.API_ROOT || "https://board-backend-nngx.onrender.com/api";
   const tokenKey = "sap-access-token";
   const userKey = "sap-user";
+  const allowedNextPages = ["index.html", "board.html", "notice.html", "files.html", "calendar.html", "learn.html", "reading.html", "game.html", "admin.html", "chat.html", "search.html", "notifications.html", "profile.html"];
 
   function getToken() {
     try { return localStorage.getItem(tokenKey) || ""; } catch { return ""; }
@@ -39,11 +40,14 @@
     updateAuthLink();
   }
 
+  function nextUrl(value) {
+    return allowedNextPages.includes(value) ? value : "index.html";
+  }
+
   function loginUrl(sessionExpired = false) {
     const next = location.pathname.split("/").pop();
-    const allowed = ["index.html", "board.html", "notice.html", "files.html", "calendar.html", "learn.html", "reading.html", "game.html", "admin.html", "chat.html", "search.html", "notifications.html", "profile.html"];
     const params = new URLSearchParams();
-    if (allowed.includes(next)) params.set("next", next);
+    if (allowedNextPages.includes(next)) params.set("next", next);
     if (sessionExpired) params.set("expired", "1");
     const query = params.toString();
     return `login.html${query ? `?${query}` : ""}`;
@@ -164,6 +168,6 @@
     }
   }
 
-  window.SAPAuth = { API_ROOT, apiFetch, clearSession, getToken, getUser, loginUrl, requireSession, saveSession, updateAuthLink, warmup };
+  window.SAPAuth = { API_ROOT, apiFetch, clearSession, getToken, getUser, loginUrl, nextUrl, requireSession, saveSession, updateAuthLink, warmup };
   updateAuthLink();
 })();
