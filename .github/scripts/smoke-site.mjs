@@ -995,14 +995,28 @@ try {
     heading: document.querySelector("h1")?.textContent || "",
     fields: ["vehicle-from", "vehicle-start-time", "vehicle-to", "vehicle-end-time", "vehicle-distance", "vehicle-end-auto"].every(id => Boolean(document.getElementById(id))),
     map: Boolean(document.getElementById("vehicle-map")),
+    mapPanel: Boolean(document.getElementById("vehicle-map-panel")),
+    mapToggle: document.getElementById("vehicle-map-toggle")?.textContent.trim() || "",
+    mapCollapsed: document.getElementById("vehicle-map-panel")?.hidden === true
+      && document.getElementById("vehicle-map-toggle")?.getAttribute("aria-expanded") === "false"
+      && !document.querySelector("#vehicle-map.leaflet-container"),
     routeStatus: Boolean(document.getElementById("vehicle-route-status")),
     manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "",
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
-  check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.map && vehicleReady.routeStatus
+  check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.map && vehicleReady.mapPanel
+    && vehicleReady.mapToggle === "지도" && vehicleReady.mapCollapsed && vehicleReady.routeStatus
     && vehicleReady.manifest.includes("manifest-vehicle"),
-    "차량 기록 페이지에 간소화 항목과 지도·자동 계산 영역, 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
+    "차량 기록 페이지에 간소화 항목과 지도 버튼·자동 계산 영역, 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
   check(vehicleReady.overflow <= 1, "차량 기록 페이지에 가로 스크롤이 없습니다", String(vehicleReady.overflow));
+  await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
+  const vehicleMapShown = await evaluate(`({
+    hidden: document.getElementById("vehicle-map-panel").hidden,
+    expanded: document.getElementById("vehicle-map-toggle").getAttribute("aria-expanded"),
+    height: document.getElementById("vehicle-map").getBoundingClientRect().height
+  })`);
+  check(!vehicleMapShown.hidden && vehicleMapShown.expanded === "true" && vehicleMapShown.height > 100,
+    "지도 버튼을 누르면 숨겨 두었던 지도 영역이 펼쳐집니다", JSON.stringify(vehicleMapShown));
 
   let vehicleMapReady = false;
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -1015,6 +1029,24 @@ try {
     await sleep(100);
   }
   if (vehicleMapReady) {
+    await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
+    const vehicleMapCollapsedAgain = await evaluate(`({
+      hidden: document.getElementById("vehicle-map-panel").hidden,
+      expanded: document.getElementById("vehicle-map-toggle").getAttribute("aria-expanded"),
+      height: document.getElementById("vehicle-map").getBoundingClientRect().height
+    })`);
+    await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
+    const vehicleMapReopened = await evaluate(`({
+      hidden: document.getElementById("vehicle-map-panel").hidden,
+      expanded: document.getElementById("vehicle-map-toggle").getAttribute("aria-expanded"),
+      height: document.getElementById("vehicle-map").getBoundingClientRect().height,
+      ready: Boolean(document.querySelector("#vehicle-map.leaflet-container")) && !document.getElementById("vehicle-map-pick-from").disabled
+    })`);
+    check(vehicleMapCollapsedAgain.hidden && vehicleMapCollapsedAgain.expanded === "false"
+      && vehicleMapCollapsedAgain.height === 0 && !vehicleMapReopened.hidden
+      && vehicleMapReopened.expanded === "true" && vehicleMapReopened.height > 100 && vehicleMapReopened.ready,
+      "지도 버튼을 다시 누르면 지도를 접고, 펼치면 기존 지도를 유지합니다",
+      JSON.stringify({ collapsed: vehicleMapCollapsedAgain, reopened: vehicleMapReopened }));
     await evaluate(`(() => {
       window.__vehicleRealFetch = window.fetch.bind(window);
       window.__vehicleFetchCalls = { nominatim: 0, osrm: 0 };
@@ -2461,9 +2493,11 @@ try {
   await evaluate(`localStorage.setItem("sap-vietnam-google-places-key-v1", "smoke-google-map-key-789")`);
   const fakeGoogleMapsScript = await send("Page.addScriptToEvaluateOnNewDocument", { source: fakeGoogleMapsSource });
   await navigate("vehicle.html", 600);
+  await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
   let googleMapReady = {};
   for (let attempt = 0; attempt < 80; attempt += 1) {
     googleMapReady = await evaluate(`({
+      panelHidden: document.getElementById("vehicle-map-panel").hidden,
       googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
       leafletContainer: Boolean(document.querySelector("#vehicle-map.leaflet-container")),
       mapId: window.__googleMapTest?.maps?.[0]?.options?.mapId || "",
@@ -2473,10 +2507,11 @@ try {
     if (googleMapReady.googleMapClass && !googleMapReady.pickDisabled) break;
     await sleep(100);
   }
-  check(googleMapReady.googleMapClass && !googleMapReady.leafletContainer
+  check(!googleMapReady.panelHidden && googleMapReady.googleMapClass && !googleMapReady.leafletContainer
     && googleMapReady.mapId === "DEMO_MAP_ID" && !googleMapReady.pickDisabled
     && googleMapReady.hint.includes("지도를 클릭해"),
-    "Google Maps API가 준비되면 Google 지도로 표시하고 마커·경로·클릭 선택을 사용합니다", JSON.stringify(googleMapReady));
+    "지도 버튼으로 펼친 Google 지도가 준비되면 Google 지도로 표시하고 마커·경로·클릭 선택을 사용합니다",
+    JSON.stringify(googleMapReady));
   await evaluate(`(() => {
     window.__vehicleGoogleMapRealFetch = window.fetch.bind(window);
     window.__vehicleGoogleMapFetchCalls = { nominatim: 0, osrm: 0 };
@@ -2678,9 +2713,11 @@ try {
   await evaluate(`localStorage.setItem("sap-vietnam-google-places-key-v1", "smoke-google-map-fallback-key")`);
   const googleMapRequestsBeforeFallback = googleMapsRequests.length;
   await navigate("vehicle.html", 600);
+  await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
   let googleMapFallback = {};
   for (let attempt = 0; attempt < 100; attempt += 1) {
     googleMapFallback = await evaluate(`({
+      panelHidden: document.getElementById("vehicle-map-panel").hidden,
       leafletReady: Boolean(window.L && document.querySelector("#vehicle-map.leaflet-container") && !document.getElementById("vehicle-map-pick-from").disabled),
       googleMapClass: document.getElementById("vehicle-map").classList.contains("is-google-map"),
       hint: document.getElementById("vehicle-map-hint").textContent,
@@ -2692,13 +2729,13 @@ try {
   }
   const fallbackMapRequest = googleMapsRequests.slice(googleMapRequestsBeforeFallback)
     .find(url => url.includes("smoke-google-map-fallback-key")) || "";
-  check(googleMapFallback.leafletReady && !googleMapFallback.googleMapClass && !googleMapFallback.hasGoogleApi
+  check(!googleMapFallback.panelHidden && googleMapFallback.leafletReady && !googleMapFallback.googleMapClass && !googleMapFallback.hasGoogleApi
     && googleMapFallback.hint.includes("Google 지도를 불러오지 못해 OpenStreetMap 지도로 표시합니다")
     && googleMapFallback.hint.includes("Maps JavaScript API")
     && googleMapFallback.keyStatus.includes("Google 지도와 장소 검색 결과")
     && fallbackMapRequest.includes("loading=async") && fallbackMapRequest.includes("libraries=marker")
     && fallbackMapRequest.includes("callback=__sapGoogleMapsReady"),
-    "Google 지도를 불러오지 못하면 요금이 발생하지 않는 기존 OpenStreetMap 지도로 대체하고 안내합니다",
+    "지도 버튼으로 연 뒤 Google 지도를 불러오지 못하면 요금이 발생하지 않는 기존 OpenStreetMap 지도로 대체하고 안내합니다",
     JSON.stringify({ fallback: googleMapFallback, request: fallbackMapRequest }));
   check(pageErrors.length === 0, "Google 지도 대체에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   await evaluate(`localStorage.removeItem("sap-vietnam-google-places-key-v1")`);
@@ -2837,12 +2874,22 @@ try {
   const mobileVehicle = await evaluate(`({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     form: Boolean(document.getElementById("vehicle-segment-form")),
-    map: Boolean(document.getElementById("vehicle-map")?.getBoundingClientRect().height > 100),
+    mapCollapsed: document.getElementById("vehicle-map-panel")?.hidden === true
+      && !document.querySelector("#vehicle-map.leaflet-container"),
+    mapToggleVisible: document.getElementById("vehicle-map-toggle")?.getClientRects().length > 0,
     autoEnd: Boolean(document.getElementById("vehicle-end-auto")),
     submitVisible: Boolean(document.querySelector("#vehicle-segment-form button[type=submit]")?.getClientRects().length)
   })`);
-  check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.map && mobileVehicle.autoEnd && mobileVehicle.submitVisible,
-    "모바일 차량 기록에서 지도·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+  check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.mapCollapsed && mobileVehicle.mapToggleVisible
+    && mobileVehicle.autoEnd && mobileVehicle.submitVisible,
+    "모바일 차량 기록에서 지도는 접힌 채 지도 버튼·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+  await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
+  const mobileVehicleMap = await evaluate(`({
+    map: Boolean(document.getElementById("vehicle-map")?.getBoundingClientRect().height > 100),
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(mobileVehicleMap.map && mobileVehicleMap.overflow <= 1,
+    "모바일 차량 기록에서 지도 버튼을 누르면 지도가 펼쳐지고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicleMap));
   const mobileVehicleSuggest = await evaluate(`(() => {
     const input = document.getElementById("vehicle-from");
     input.scrollIntoView({ block: "center" });

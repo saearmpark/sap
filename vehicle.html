@@ -23,8 +23,6 @@
 <link rel="stylesheet" href="assets/style.css?v=labels-79">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-  .vehicle-lead { max-width:760px; color:var(--ink-soft); line-height:1.7; }
-  .vehicle-notice { margin:14px 0; padding:12px 14px; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; background:var(--surface); color:var(--ink-soft); font-size:13px; line-height:1.65; }
   .vehicle-toolbar, .vehicle-form, .vehicle-actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
   .vehicle-toolbar { margin:18px 0; }
   .vehicle-form { margin:12px 0; }
@@ -33,6 +31,7 @@
   .vehicle-field input, .vehicle-field select { width:100%; min-height:42px; padding:8px 10px; border:1px solid var(--border); border-radius:7px; background:var(--bg); color:var(--ink); font:inherit; }
   .vehicle-card { margin:14px 0; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
   .vehicle-card h2 { margin:0 0 10px; font-size:18px; }
+  .vehicle-card > h2:not(:first-child) { margin-top:20px; }
   .vehicle-kpis { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0; }
   .vehicle-kpi { min-width:145px; padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
   .vehicle-kpi span { display:block; color:var(--ink-soft); font-size:12px; }
@@ -58,11 +57,13 @@
   .vehicle-sync { margin-top:14px; padding-top:14px; border-top:1px solid var(--border); }
   .vehicle-sync .vehicle-actions { margin-top:0; align-items:center; }
   .vehicle-sync-status { flex:1 1 240px; margin:0; color:var(--ink-soft); font-size:13px; line-height:1.55; }
-  .vehicle-auto-check { margin:10px 0 0; font-size:13px; }
+  .vehicle-options { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 0; }
+  .vehicle-auto-check { margin:0; font-size:13px; }
+  .vehicle-map-toggle { min-height:38px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .vehicle-map-toggle[aria-expanded="true"] { box-shadow:inset 0 0 0 2px var(--border); }
   .vehicle-map-panel { margin:14px 0 4px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
-  .vehicle-map-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; margin-bottom:8px; }
-  .vehicle-map-head strong { font-size:14px; }
-  .vehicle-map-hint { color:var(--ink-soft); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
+  .vehicle-map-panel[hidden] { display:none; }
+  .vehicle-map-hint { display:block; margin:0 0 8px; color:var(--ink-soft); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
   .vehicle-map-tools { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
   .vehicle-map-tools button { min-height:38px; padding:6px 12px; font-size:13px; }
   .vehicle-map-tools button:disabled { opacity:.55; cursor:not-allowed; }
@@ -112,6 +113,8 @@
   .vehicle-map.is-google-map.is-picking * { cursor:crosshair !important; }
   .vehicle-map.is-unavailable { display:flex; align-items:center; justify-content:center; padding:18px; text-align:center; color:var(--ink-soft); font-size:13px; line-height:1.6; }
   .vehicle-route-status { margin:9px 0 0; min-height:1.4em; color:var(--ink-soft); font-size:13px; line-height:1.55; overflow-wrap:anywhere; }
+  .vehicle-map-attribution { margin:6px 0 0; color:var(--ink-soft); font-size:11px; line-height:1.5; }
+  .vehicle-map-attribution a { color:inherit; }
   .vehicle-pin-wrap { background:none; border:0; }
   .vehicle-pin { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:700; line-height:1.2; color:#fff; background:#1d4ed8; box-shadow:0 2px 6px rgba(0,0,0,.25); white-space:nowrap; }
   .vehicle-pin-to { background:#b91c1c; }
@@ -132,13 +135,10 @@
 <div class="layout">
   <aside class="sidebar"><nav class="nav-group" data-nav></nav></aside>
   <main class="main">
-    <div class="eyebrow">VIETNAM COMMUTE &amp; TRIP</div>
     <h1>출퇴근·차량 이동 기록</h1>
-    <p class="vehicle-lead">출근·퇴근과 출장 중 회사 차량의 출발 위치·시간, 도착 위치·시간, 이동 거리를 지도에서 고르거나 베트남 전역에서 장소를 검색해 선택하고 자동 계산해 날짜별로 기록한 뒤 월별로 정리하세요.</p>
-    <div class="vehicle-notice">이 기록은 개인 참고용입니다. 회사 종이 양식과 기사님 기록을 확인한 뒤 종이에 직접 서명하세요. 이 앱은 위치를 추적하거나 회사 기록을 대신 제출하지 않습니다. 지도에서 위치를 고르거나 장소를 검색해 선택하면 그 좌표로 OpenStreetMap 지명과 OSRM 도로 경로를 조회하고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과도 함께 표시합니다.</div>
 
     <section class="vehicle-card" aria-labelledby="vehicle-day-heading">
-      <h2 id="vehicle-day-heading">이동 기록 날짜</h2>
+      <h2 id="vehicle-day-heading">기록 입력</h2>
       <div class="vehicle-toolbar">
         <div class="vehicle-field"><label for="vehicle-date">날짜</label><input id="vehicle-date" type="date"></div>
         <div class="vehicle-actions">
@@ -146,10 +146,9 @@
         </div>
       </div>
       <div class="vehicle-presets" role="group" aria-label="출근·퇴근 빠른 기록">
-        <button id="vehicle-preset-in" type="button" title="오늘 날짜에 현재 시각으로 출근 구간을 바로 기록합니다.">출근 빠른 기록</button>
-        <button id="vehicle-preset-out" type="button" title="오늘 날짜에 현재 시각으로 퇴근 구간을 바로 기록합니다.">퇴근 빠른 기록</button>
+        <button id="vehicle-preset-in" type="button">출근 기록</button>
+        <button id="vehicle-preset-out" type="button">퇴근 기록</button>
       </div>
-      <p class="vehicle-help">출근·퇴근 버튼은 신라모노그램 하노이 ↔ SEVT 타이응우옌 구간을 현재 시각으로 오늘 기록에 바로 추가하고, 저장된 좌표로 이동 거리와 도착 예정 시간을 자동 계산합니다. 세부 시간과 거리는 아래 양식에서 직접 수정할 수 있습니다.</p>
       <div class="vehicle-kpis">
         <div class="vehicle-kpi"><span>이동 구간</span><strong id="vehicle-segment-count">0</strong></div>
         <div class="vehicle-kpi"><span>기록 거리 합계</span><strong id="vehicle-total-km">0 km</strong></div>
@@ -198,26 +197,27 @@
             </div>
             <input id="vehicle-end-time" type="time" required>
           </div>
-          <div class="vehicle-field"><label for="vehicle-distance">이동 거리 (km)</label><input id="vehicle-distance" type="number" min="0" max="999999" step="0.1" inputmode="decimal" placeholder="지도 선택 시 자동 계산 · 직접 수정 가능"></div>
+          <div class="vehicle-field"><label for="vehicle-distance">이동 거리 (km)</label><input id="vehicle-distance" type="number" min="0" max="999999" step="0.1" inputmode="decimal" placeholder="자동 계산"></div>
         </div>
-        <label class="vehicle-check vehicle-auto-check"><input id="vehicle-end-auto" type="checkbox" checked> 도착 시간 자동 계산 (시작 시간 + 예상 이동 시간)</label>
+        <div class="vehicle-options">
+          <label class="vehicle-check vehicle-auto-check"><input id="vehicle-end-auto" type="checkbox" checked> 도착 시간 자동 계산</label>
+          <button id="vehicle-map-toggle" class="vehicle-map-toggle" type="button" aria-expanded="false" aria-controls="vehicle-map-panel">지도</button>
+        </div>
         <datalist id="vehicle-place-options">
           <option value="신라모노그램 하노이"></option>
           <option value="SEVT 타이응우옌"></option>
           <option value="차고지"></option>
           <option value="대기 장소"></option>
         </datalist>
-        <div class="vehicle-map-panel">
-          <div class="vehicle-map-head">
-            <strong>지도에서 위치 선택</strong>
-            <span id="vehicle-map-hint" class="vehicle-map-hint" role="status" aria-live="polite">지도를 불러오는 중입니다.</span>
-          </div>
+        <div id="vehicle-map-panel" class="vehicle-map-panel" hidden>
+          <p id="vehicle-map-hint" class="vehicle-map-hint" role="status" aria-live="polite">지도를 불러오는 중입니다.</p>
           <div class="vehicle-map-tools">
             <button id="vehicle-map-pick-from" type="button" aria-pressed="false" disabled>지도에서 출발지 선택</button>
             <button id="vehicle-map-pick-to" type="button" aria-pressed="false" disabled>지도에서 도착지 선택</button>
             <button id="vehicle-map-locate" type="button">현재 위치</button>
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
+          <p class="vehicle-map-attribution">지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로 <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
           <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
           <div id="vehicle-google-map-links" class="vehicle-google-links" aria-label="Google 지도에서 위치 확인" hidden>
             <span class="vehicle-google-links-label">Google 지도 확인:</span>
@@ -225,7 +225,6 @@
             <a id="vehicle-to-google-coord-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>도착 위치 보기</a>
             <a id="vehicle-google-directions-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>길찾기 열기</a>
           </div>
-          <p class="vehicle-help vehicle-map-help">위치 입력칸에 장소 이름을 입력하면 저장된 위치와 베트남 전역의 OpenStreetMap 검색 결과가 나타나고, Google API 키를 설정한 경우 Google 지도와 Google 장소 검색 결과를 함께 사용합니다. Google 지도를 불러오지 못하면 OpenStreetMap 지도로 표시됩니다. 결과를 클릭하거나 방향키·Enter로 고르면 이름과 좌표가 저장되며, 결과가 없거나 키를 설정하지 않았을 때는 목록 아래의 'Google 지도에서 열기' 링크를 사용할 수 있습니다. 선택한 위치는 지도 아래의 Google 지도 링크로 새 탭에서 좌표를 확인하거나 길찾기로 비교할 수 있고, Google 지도 링크를 입력칸에 붙여넣으면 링크의 좌표를 읽어 위치를 채웁니다(짧은 공유 링크는 제외). 이 Google 지도 링크와 붙여넣기 기능은 API 키 없이 동작합니다. 장소 이름은 한국어·베트남어·영어로 검색할 수 있으며 도시 이름을 덧붙여도 해당 도시 주변에서 다시 찾습니다. 지도를 클릭해 고르면 이름이 비어 있을 때 지명이 자동으로 입력되며, 이미 이름이 있으면 그 이름에 지도 좌표가 연결됩니다. 두 위치가 정해지면 도로 이동 거리와 예상 이동 시간으로 도착 시간을 자동 계산하며, 도착 시간을 직접 바꾸면 자동 계산이 해제됩니다. 장소 검색·지명·대체 지도: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Google 지도 사용 시 Google Maps 약관 적용 · 경로: <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
           <details class="vehicle-google-settings">
             <summary>Google 지도·장소 검색 설정 (선택)</summary>
             <div class="vehicle-google-settings-body">
@@ -236,17 +235,16 @@
                 <button id="vehicle-google-key-clear" type="button">삭제</button>
               </div>
               <p id="vehicle-google-key-status" class="vehicle-help" role="status" aria-live="polite"></p>
-              <p class="vehicle-help">키는 이 브라우저에만 저장되고 계정 동기화·백업 파일에는 포함되지 않습니다. 키가 없거나 Google 지도를 불러오지 못하면 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다. Google 지도 확인·길찾기 링크와 Google 지도 링크 붙여넣기는 API 키 없이 동작합니다. Google Cloud에서 Maps JavaScript API와 Places API(New)를 사용 설정하고 키에 HTTP 리퍼러·API 제한을 설정하세요. 지도 ID를 따로 만들지 않으면 DEMO_MAP_ID를 사용하며, Google Maps Platform은 결제 계정 연결 후 API별 월 무료 한도 내에서 무료이고 한도를 넘으면 과금됩니다.</p>
+              <p class="vehicle-help">키는 이 브라우저에만 저장되며 백업·계정 동기화에는 포함되지 않습니다.</p>
             </div>
           </details>
         </div>
         <div class="vehicle-actions"><button type="submit">이 구간 기록</button></div>
       </form>
-      <p class="vehicle-help">차고지 이동·대기·공장 검수도 각각 기록할 수 있습니다. 위치를 잘못 골랐다면 기록의 수정 버튼을 누르고 바꾸세요. 새 위치는 다음부터 선택 목록에 저장됩니다. 도로 경로나 지명을 불러오지 못하면 저장된 좌표의 직선거리와 평균 40km/h로 임시 계산하며, 연결이 없어도 입력한 값은 이 기기에 저장됩니다.</p>
       <h2>오늘의 구간</h2>
       <ol id="vehicle-segments" class="vehicle-segments"></ol>
       <div class="vehicle-actions"><button id="vehicle-edit-cancel" type="button" hidden>수정 취소</button></div>
-      <p id="vehicle-status" class="vehicle-status" role="status" aria-live="polite">기록은 이 기기의 브라우저에 자동 저장됩니다. 로그인하면 계정에도 동기화됩니다.</p>
+      <p id="vehicle-status" class="vehicle-status" role="status" aria-live="polite">기록은 이 기기의 브라우저에 자동 저장됩니다.</p>
     </section>
 
     <section class="vehicle-card" aria-labelledby="vehicle-monthly-heading">
@@ -277,11 +275,10 @@
       <div class="vehicle-sync">
         <div class="vehicle-actions">
           <button id="vehicle-sync-now" type="button">계정에 동기화</button>
-          <p id="vehicle-sync-status" class="vehicle-sync-status" role="status" aria-live="polite">로그인하면 기록을 계정에 백업하고 다른 기기와 동기화할 수 있습니다.</p>
+          <p id="vehicle-sync-status" class="vehicle-sync-status" role="status" aria-live="polite">로그인하면 계정에 기록을 백업하고 다른 기기와 동기화할 수 있습니다.</p>
         </div>
       </div>
       <ul id="vehicle-records" class="vehicle-records"></ul>
-      <p class="vehicle-help">기록은 날짜별로 이 기기의 브라우저에 자동 저장되며, 앱에서 자동 삭제하지 않습니다. 기록 조회·수정과 백업 복원은 누구나 할 수 있고, 기록 삭제는 관리자만 할 수 있습니다. 브라우저 데이터 삭제나 기기 변경에 대비해 백업 파일을 저장하거나 로그인 후 계정에 동기화하세요.</p>
     </section>
   </main>
 </div>
@@ -343,6 +340,8 @@
   const syncButton = document.getElementById("vehicle-sync-now");
   const syncStatus = document.getElementById("vehicle-sync-status");
   const mapEl = document.getElementById("vehicle-map");
+  const mapPanel = document.getElementById("vehicle-map-panel");
+  const mapToggle = document.getElementById("vehicle-map-toggle");
   const mapScript = document.getElementById("vehicle-map-script");
   let leafletScriptState = window.L ? "loaded" : (mapScript ? "loading" : "error");
   const leafletReadyWaiters = [];
@@ -983,6 +982,41 @@
       mapEl.className = "vehicle-map";
     }
   }
+  function isMapPanelOpen() {
+    return Boolean(mapPanel && !mapPanel.hidden);
+  }
+  function refreshMapLayout() {
+    if (!vehicleMap || !isMapPanelOpen()) return;
+    if (mapProvider === "leaflet" && leafletMap && typeof leafletMap.invalidateSize === "function") {
+      leafletMap.invalidateSize({ pan: false });
+    } else if (mapProvider === "google" && googleMap) {
+      try { window.google?.maps?.event?.trigger?.(googleMap, "resize"); } catch {}
+    }
+    fitMapToPoints();
+  }
+  function showVehicleMap() {
+    if (!mapPanel || !mapToggle) return;
+    const wasHidden = mapPanel.hidden;
+    mapPanel.hidden = false;
+    mapToggle.setAttribute("aria-expanded", "true");
+    if (!wasHidden) return;
+    if (vehicleMap && mapState === "ready") {
+      refreshMapLayout();
+      return;
+    }
+    startVehicleMap();
+  }
+  function hideVehicleMap() {
+    if (!mapPanel || !mapToggle) return;
+    mapPanel.hidden = true;
+    mapToggle.setAttribute("aria-expanded", "false");
+    setPickMode("");
+  }
+  function toggleVehicleMap() {
+    if (!mapPanel) return;
+    if (mapPanel.hidden) showVehicleMap();
+    else hideVehicleMap();
+  }
   function ensureLeafletMap() {
     if (mapProvider === "leaflet" && vehicleMap) return vehicleMap;
     if (!window.L || !mapEl) return null;
@@ -1345,6 +1379,7 @@
     googleKeyStatusEl.textContent = `${current} 새 Google 지도 키는 페이지를 새로고침한 뒤 지도에 적용됩니다.`.trim();
   }
   function restartVehicleMapForSettings() {
+    if (mapPanel?.hidden && !vehicleMap) return;
     const key = normalizedLabel(readConfiguredGooglePlacesKey());
     const loadedKey = normalizedLabel(googleMapsLoadedKey);
     const pendingKey = googleMapsLoadPromise ? normalizedLabel(googleMapsLoadKey) : "";
@@ -2887,6 +2922,7 @@
     manualDistanceKey = currentRouteKey() || "manual";
     lastAutoDistance = "";
   });
+  mapToggle?.addEventListener("click", toggleVehicleMap);
   pickFromButton?.addEventListener("click", () => {
     if (mapState !== "ready") return;
     setPickMode(pickMode === "from" ? "" : "from");
@@ -2959,7 +2995,6 @@
     syncNow();
   }
   updateGoogleMapLinks();
-  startVehicleMap();
 })();
 </script>
 </body>
