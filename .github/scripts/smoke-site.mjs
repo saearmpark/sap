@@ -1000,15 +1000,36 @@ try {
     mapCollapsed: document.getElementById("vehicle-map-panel")?.hidden === true
       && document.getElementById("vehicle-map-toggle")?.getAttribute("aria-expanded") === "false"
       && !document.querySelector("#vehicle-map.leaflet-container"),
+    monthPanel: Boolean(document.getElementById("vehicle-monthly-panel")),
+    monthToggle: document.getElementById("vehicle-monthly-toggle")?.textContent.trim() || "",
+    monthCollapsed: document.getElementById("vehicle-monthly-panel")?.hidden === true
+      && document.getElementById("vehicle-monthly-toggle")?.getAttribute("aria-expanded") === "false"
+      && document.getElementById("vehicle-month")?.getClientRects().length === 0,
     routeStatus: Boolean(document.getElementById("vehicle-route-status")),
     manifest: document.querySelector('link[rel="manifest"]')?.getAttribute("href") || "",
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
   check(vehicleReady.heading.includes("차량 이동 기록") && vehicleReady.fields && vehicleReady.map && vehicleReady.mapPanel
-    && vehicleReady.mapToggle === "지도" && vehicleReady.mapCollapsed && vehicleReady.routeStatus
+    && vehicleReady.mapToggle === "지도" && vehicleReady.mapCollapsed && vehicleReady.monthPanel
+    && vehicleReady.monthToggle === "월별 요약" && vehicleReady.monthCollapsed && vehicleReady.routeStatus
     && vehicleReady.manifest.includes("manifest-vehicle"),
-    "차량 기록 페이지에 간소화 항목과 지도 버튼·자동 계산 영역, 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
+    "차량 기록 페이지에 간소화 항목과 지도·월별 요약 버튼, 자동 계산 영역, 전용 앱 매니페스트가 있습니다", JSON.stringify(vehicleReady));
   check(vehicleReady.overflow <= 1, "차량 기록 페이지에 가로 스크롤이 없습니다", String(vehicleReady.overflow));
+  await evaluate(`document.getElementById("vehicle-monthly-toggle").click()`);
+  const vehicleMonthShown = await evaluate(`({
+    hidden: document.getElementById("vehicle-monthly-panel").hidden,
+    expanded: document.getElementById("vehicle-monthly-toggle").getAttribute("aria-expanded"),
+    inputVisible: document.getElementById("vehicle-month").getClientRects().length > 0
+  })`);
+  await evaluate(`document.getElementById("vehicle-monthly-toggle").click()`);
+  const vehicleMonthCollapsed = await evaluate(`({
+    hidden: document.getElementById("vehicle-monthly-panel").hidden,
+    expanded: document.getElementById("vehicle-monthly-toggle").getAttribute("aria-expanded")
+  })`);
+  check(!vehicleMonthShown.hidden && vehicleMonthShown.expanded === "true" && vehicleMonthShown.inputVisible
+    && vehicleMonthCollapsed.hidden && vehicleMonthCollapsed.expanded === "false",
+    "월별 요약 버튼을 누르면 숨겨 두었던 월별 요약을 펼치고 다시 누르면 접습니다",
+    JSON.stringify({ shown: vehicleMonthShown, collapsed: vehicleMonthCollapsed }));
   await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
   const vehicleMapShown = await evaluate(`({
     hidden: document.getElementById("vehicle-map-panel").hidden,
@@ -2877,12 +2898,16 @@ try {
     mapCollapsed: document.getElementById("vehicle-map-panel")?.hidden === true
       && !document.querySelector("#vehicle-map.leaflet-container"),
     mapToggleVisible: document.getElementById("vehicle-map-toggle")?.getClientRects().length > 0,
+    monthCollapsed: document.getElementById("vehicle-monthly-panel")?.hidden === true
+      && document.getElementById("vehicle-month").getClientRects().length === 0,
+    monthToggleVisible: document.getElementById("vehicle-monthly-toggle")?.getClientRects().length > 0,
     autoEnd: Boolean(document.getElementById("vehicle-end-auto")),
     submitVisible: Boolean(document.querySelector("#vehicle-segment-form button[type=submit]")?.getClientRects().length)
   })`);
   check(mobileVehicle.overflow <= 1 && mobileVehicle.form && mobileVehicle.mapCollapsed && mobileVehicle.mapToggleVisible
+    && mobileVehicle.monthCollapsed && mobileVehicle.monthToggleVisible
     && mobileVehicle.autoEnd && mobileVehicle.submitVisible,
-    "모바일 차량 기록에서 지도는 접힌 채 지도 버튼·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
+    "모바일 차량 기록에서 지도·월별 요약은 접힌 채 버튼·자동 계산 입력 양식과 저장 버튼이 보이고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicle));
   await evaluate(`document.getElementById("vehicle-map-toggle").click()`);
   const mobileVehicleMap = await evaluate(`({
     map: Boolean(document.getElementById("vehicle-map")?.getBoundingClientRect().height > 100),
@@ -2890,6 +2915,14 @@ try {
   })`);
   check(mobileVehicleMap.map && mobileVehicleMap.overflow <= 1,
     "모바일 차량 기록에서 지도 버튼을 누르면 지도가 펼쳐지고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicleMap));
+  await evaluate(`document.getElementById("vehicle-monthly-toggle").click()`);
+  const mobileVehicleMonth = await evaluate(`({
+    visible: document.getElementById("vehicle-monthly-panel").getClientRects().length > 0
+      && document.getElementById("vehicle-month").getClientRects().length > 0,
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  check(mobileVehicleMonth.visible && mobileVehicleMonth.overflow <= 1,
+    "모바일 차량 기록에서 월별 요약 버튼을 누르면 월별 요약이 펼쳐지고 가로 스크롤이 없습니다", JSON.stringify(mobileVehicleMonth));
   const mobileVehicleSuggest = await evaluate(`(() => {
     const input = document.getElementById("vehicle-from");
     input.scrollIntoView({ block: "center" });

@@ -59,8 +59,10 @@
   .vehicle-sync-status { flex:1 1 240px; margin:0; color:var(--ink-soft); font-size:13px; line-height:1.55; }
   .vehicle-options { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin:10px 0 0; }
   .vehicle-auto-check { margin:0; font-size:13px; }
-  .vehicle-map-toggle { min-height:38px; padding:6px 14px; font-size:13px; font-weight:600; }
-  .vehicle-map-toggle[aria-expanded="true"] { box-shadow:inset 0 0 0 2px var(--border); }
+  .vehicle-map-toggle, .vehicle-monthly-toggle { min-height:38px; padding:6px 14px; font-size:13px; font-weight:600; }
+  .vehicle-map-toggle[aria-expanded="true"], .vehicle-monthly-toggle[aria-expanded="true"] { box-shadow:inset 0 0 0 2px var(--border); }
+  .vehicle-monthly-toggle-row { display:flex; justify-content:flex-end; margin:14px 0 0; }
+  .vehicle-monthly-panel[hidden] { display:none; }
   .vehicle-map-panel { margin:14px 0 4px; padding:14px; border:1px solid var(--border); border-radius:10px; background:var(--bg); }
   .vehicle-map-panel[hidden] { display:none; }
   .vehicle-map-hint { display:block; margin:0 0 8px; color:var(--ink-soft); font-size:12px; line-height:1.5; overflow-wrap:anywhere; }
@@ -247,7 +249,11 @@
       <p id="vehicle-status" class="vehicle-status" role="status" aria-live="polite">기록은 이 기기의 브라우저에 자동 저장됩니다.</p>
     </section>
 
-    <section class="vehicle-card" aria-labelledby="vehicle-monthly-heading">
+    <div class="vehicle-monthly-toggle-row">
+      <button id="vehicle-monthly-toggle" class="vehicle-monthly-toggle" type="button" aria-expanded="false" aria-controls="vehicle-monthly-panel">월별 요약</button>
+    </div>
+
+    <section id="vehicle-monthly-panel" class="vehicle-card vehicle-monthly-panel" aria-labelledby="vehicle-monthly-heading" hidden>
       <h2 id="vehicle-monthly-heading">월별 요약</h2>
       <div class="vehicle-toolbar">
         <div class="vehicle-field"><label for="vehicle-month">기준 월</label><input id="vehicle-month" type="month"></div>
@@ -337,6 +343,8 @@
   const submitButton = form.querySelector('button[type="submit"]');
   const status = document.getElementById("vehicle-status");
   const monthInput = document.getElementById("vehicle-month");
+  const monthPanel = document.getElementById("vehicle-monthly-panel");
+  const monthToggle = document.getElementById("vehicle-monthly-toggle");
   const syncButton = document.getElementById("vehicle-sync-now");
   const syncStatus = document.getElementById("vehicle-sync-status");
   const mapEl = document.getElementById("vehicle-map");
@@ -2654,6 +2662,12 @@
     const rest = dates.length > 8 ? ` 외 ${dates.length - 8}일` : "";
     summary.textContent = `기록한 날짜: ${shown}${rest}`;
   }
+  function toggleMonthlySummary() {
+    if (!monthPanel || !monthToggle) return;
+    const open = monthPanel.hidden;
+    monthPanel.hidden = !open;
+    monthToggle.setAttribute("aria-expanded", String(open));
+  }
   function isLoggedIn() {
     return Boolean(common.fetchUserData && common.saveUserData && window.SAPAuth?.getToken?.());
   }
@@ -2935,6 +2949,7 @@
   dateInput.addEventListener("change", () => loadDate(dateInput.value || today()));
   document.getElementById("vehicle-today").addEventListener("click", () => loadDate(today()));
   cancelEdit.addEventListener("click", () => { clearEdit(); status.textContent = "수정을 취소했습니다."; });
+  monthToggle?.addEventListener("click", toggleMonthlySummary);
   monthInput.addEventListener("change", () => {
     if (!/^\d{4}-\d{2}$/.test(monthInput.value)) monthInput.value = today().slice(0, 7);
     renderMonthly();
