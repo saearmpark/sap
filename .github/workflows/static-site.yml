@@ -8,7 +8,7 @@ on:
       - "tests/**"
       - "assets/**"
       - "sw.js"
-      - "manifest.webmanifest"
+      - "*.webmanifest"
       - "robots.txt"
       - "sitemap.xml"
       - ".github/scripts/**"
@@ -19,7 +19,7 @@ on:
       - "tests/**"
       - "assets/**"
       - "sw.js"
-      - "manifest.webmanifest"
+      - "*.webmanifest"
       - "robots.txt"
       - "sitemap.xml"
       - ".github/scripts/**"
@@ -61,7 +61,9 @@ jobs:
       - name: Check PWA files
         run: |
           node --check sw.js
-          node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+          for file in *.webmanifest; do
+            node -e "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))" "$file"
+          done
 
   browser-smoke:
     runs-on: ubuntu-latest
