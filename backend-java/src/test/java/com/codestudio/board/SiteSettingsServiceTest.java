@@ -56,6 +56,15 @@ class SiteSettingsServiceTest {
     }
 
     @Test
+    void acceptsTranslatorMenuKeys() {
+        when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.empty());
+        when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        assertEquals(List.of("translator", "translator-en"),
+                service.updateHiddenNavKeys(List.of("translator-en", "translator")));
+    }
+
+    @Test
     void rejectsUnknownMenuKeys() {
         assertThrows(ResponseStatusException.class,
                 () -> service.updateHiddenNavKeys(List.of("news", "not-a-menu")));
@@ -73,9 +82,9 @@ class SiteSettingsServiceTest {
     @Test
     void ignoresUnknownStoredAppKeys() {
         when(repository.findById(SiteSettingsService.SETTINGS_ID))
-                .thenReturn(Optional.of(new SiteSetting(SiteSettingsService.SETTINGS_ID, "", "translator,notes,removed-app")));
+                .thenReturn(Optional.of(new SiteSetting(SiteSettingsService.SETTINGS_ID, "", "todo,notes,removed-app")));
 
-        assertEquals(List.of("notes", "translator"), service.hiddenAppKeys());
+        assertEquals(List.of("notes", "todo"), service.hiddenAppKeys());
     }
 
     @Test
@@ -83,32 +92,32 @@ class SiteSettingsServiceTest {
         when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.empty());
         when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        assertEquals(List.of("notes", "translator"),
-                service.updateHiddenAppKeys(List.of("translator", "notes", "translator")));
+        assertEquals(List.of("notes", "todo"),
+                service.updateHiddenAppKeys(List.of("todo", "notes", "todo")));
 
         ArgumentCaptor<SiteSetting> saved = ArgumentCaptor.forClass(SiteSetting.class);
         verify(repository).save(saved.capture());
-        assertEquals("notes,translator", saved.getValue().getHiddenAppKeys());
+        assertEquals("notes,todo", saved.getValue().getHiddenAppKeys());
     }
 
     @Test
     void rejectsUnknownAppKeys() {
         assertThrows(ResponseStatusException.class,
-                () -> service.updateHiddenAppKeys(List.of("translator", "not-an-app")));
+                () -> service.updateHiddenAppKeys(List.of("todo", "not-an-app")));
 
         verify(repository, never()).save(any(SiteSetting.class));
     }
 
     @Test
     void updatingHiddenMenusKeepsHiddenApps() {
-        SiteSetting existing = new SiteSetting(SiteSettingsService.SETTINGS_ID, "", "translator,notes");
+        SiteSetting existing = new SiteSetting(SiteSettingsService.SETTINGS_ID, "", "todo,notes");
         when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.of(existing));
         when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         service.updateHiddenNavKeys(List.of("news"));
 
         assertEquals("news", existing.getHiddenNavKeys());
-        assertEquals("translator,notes", existing.getHiddenAppKeys());
+        assertEquals("todo,notes", existing.getHiddenAppKeys());
     }
 
     @Test
@@ -117,9 +126,9 @@ class SiteSettingsServiceTest {
         when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.of(existing));
         when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        service.updateHiddenAppKeys(List.of("translator"));
+        service.updateHiddenAppKeys(List.of("todo"));
 
         assertEquals("news,stocks", existing.getHiddenNavKeys());
-        assertEquals("translator", existing.getHiddenAppKeys());
+        assertEquals("todo", existing.getHiddenAppKeys());
     }
 }

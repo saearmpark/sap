@@ -19,12 +19,12 @@ public class SiteSettingsService {
     private static final Set<String> ALLOWED_NAV_KEYS = Set.of(
             "index", "news", "stocks", "hotel", "manual", "english", "vietnamese",
             "learn", "game", "reading", "board", "chat", "files", "apps",
-            "calendar", "notifications", "profile", "login");
+            "translator", "translator-en", "calendar", "notifications", "profile", "login");
 
     // assets/common.js의 APP_ITEMS와 assets/learn.html의 data-app 값과 같은 키를 사용합니다.
     private static final Set<String> ALLOWED_APP_KEYS = Set.of(
             "todo", "notes", "expenses", "calculator", "drawing", "timer",
-            "unit", "password", "random", "contacts", "translator", "translator-en");
+            "unit", "password", "random", "contacts");
 
     private final SiteSettingRepository settings;
 

@@ -42,7 +42,9 @@
     ] },
     { label: "출장", items: [
       { href: "vehicle.html", label: "출퇴근 기록" },
-      { href: "hotel.html", label: "호텔" }
+      { href: "hotel.html", label: "호텔" },
+      { href: "learn.html?app=translator", label: "한·베 말 번역기", key: "translator" },
+      { href: "learn.html?app=translator-en", label: "한·영 말 번역기", key: "translator-en" }
     ] },
     { label: "계정", items: [
       { href: "calendar.html", label: "일정" },
@@ -62,9 +64,7 @@
     { key: "unit", label: "단위 변환기" },
     { key: "password", label: "비밀번호 생성기" },
     { key: "random", label: "랜덤 추첨기" },
-    { key: "contacts", label: "연락처 관리" },
-    { key: "translator", label: "한·베 말 번역기" },
-    { key: "translator-en", label: "한·영 말 번역기" }
+    { key: "contacts", label: "연락처 관리" }
   ];
 
   const ACCOUNT_PAGES = ["admin.html"];
@@ -87,7 +87,30 @@
   }
 
   function navKey(entry) {
+    if (entry && typeof entry.key === "string" && entry.key) return entry.key.toLowerCase();
     return String(entry && entry.href || "").replace(/\.html$/i, "").toLowerCase();
+  }
+
+  function isNavActive(entry, file) {
+    const [pathAndQuery, hash = ""] = String(entry && entry.href || "").split("#");
+    const [path, query = ""] = pathAndQuery.split("?");
+    const target = path.split("/").pop().toLowerCase();
+    const wanted = new URLSearchParams(query);
+    const current = new URLSearchParams(location.search);
+    if (wanted.toString()) {
+      if (target !== file || (hash && location.hash !== `#${hash}`)) return false;
+      for (const [key, value] of wanted) {
+        const hashMatch = key === "app" && !current.has("app") && location.hash === `#app-${value}`;
+        if (current.get(key) !== value && !hashMatch) return false;
+      }
+      return true;
+    }
+    if (target === file) {
+      if (location.hash.startsWith("#app-")) return false;
+      if (hash) return location.hash === `#${hash}`;
+      return !current.has("app");
+    }
+    return (entry && entry.pages || []).includes(file);
   }
 
   function navItems() {
@@ -229,12 +252,11 @@
       badge.hidden = true;
       link.appendChild(badge);
     }
-    const pages = entry.pages || [];
-    if (entry.href.toLowerCase() === file) {
+    if (isNavActive(entry, file)) {
       link.classList.add("active");
-      link.setAttribute("aria-current", "page");
-    } else if (pages.includes(file)) {
-      link.classList.add("active");
+      if (String(entry.href || "").split(/[?#]/)[0].split("/").pop().toLowerCase() === file) {
+        link.setAttribute("aria-current", "page");
+      }
     }
     return link;
   }

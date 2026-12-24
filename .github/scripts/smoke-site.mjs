@@ -215,6 +215,24 @@ try {
   check(home.overflow <= 1, "홈에 가로 스크롤이 없습니다", String(home.overflow));
   check(pageErrors.length === 0, "홈에서 처리되지 않은 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
+  const tripNav = await evaluate(`(() => {
+    const group = [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "출장");
+    return {
+      items: [...(group?.querySelectorAll(".nav-submenu a") || [])].map(link => ({
+        label: link.textContent.trim(),
+        href: link.getAttribute("href")
+      }))
+    };
+  })()`);
+  const tripItems = Object.fromEntries(tripNav.items.map(item => [item.label, item.href]));
+  check(tripNav.items.length === 4
+    && tripItems["출퇴근 기록"] === "vehicle.html"
+    && tripItems["호텔"] === "hotel.html"
+    && tripItems["한·베 말 번역기"] === "learn.html?app=translator"
+    && tripItems["한·영 말 번역기"] === "learn.html?app=translator-en",
+    "출장 메뉴에 출퇴근 기록·호텔과 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(tripNav));
+
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),
     items: [
@@ -832,12 +850,22 @@ try {
   await navigate("learn.html?app=translator", 700);
   const translatorReady = await evaluate(`({
     visible: !document.getElementById("app-translator").hidden,
+    standalone: document.body.classList.contains("app-standalone"),
     inputLanguage: Boolean(document.getElementById("translator-input-language")),
     memory: Boolean(document.getElementById("translator-memory-form")),
-    photo: Boolean(document.getElementById("translator-photo-button"))
+    photo: Boolean(document.getElementById("translator-photo-button")),
+    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+    tripOpen: [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "출장")?.open === true,
+    appEntries: [...document.querySelectorAll("#app-menu [data-app]")].map(button => button.dataset.app)
   })`);
-  check(translatorReady.visible && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo,
-    "한·베 번역기에 직접 입력 언어와 표현 보정이 있고 사진 OCR은 없습니다", JSON.stringify(translatorReady));
+  check(translatorReady.visible && translatorReady.standalone && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo
+    && JSON.stringify(translatorReady.activeNav) === JSON.stringify(["한·베 말 번역기"])
+    && translatorReady.tripOpen
+    && translatorReady.appEntries.length === 10
+    && !translatorReady.appEntries.includes("translator")
+    && !translatorReady.appEntries.includes("translator-en"),
+    "출장 메뉴에서 한·베 말 번역기를 바로 열면 번역기와 메뉴가 활성 표시되고 앱 제작 목록에서는 빠집니다", JSON.stringify(translatorReady));
   await evaluate(`(() => {
     const input = document.getElementById("translator-input");
     input.value = "Xin chào";
@@ -985,10 +1013,29 @@ try {
   await navigate("learn.html?app=translator-en", 500);
   const translatorEnReady = await evaluate(`({
     visible: !document.getElementById("app-translator-en").hidden,
-    input: Boolean(document.getElementById("translator-en-input"))
+    standalone: document.body.classList.contains("app-standalone"),
+    input: Boolean(document.getElementById("translator-en-input")),
+    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+    tripOpen: [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "출장")?.open === true,
+    menuVisible: !document.getElementById("app-menu").hidden
   })`);
-  check(translatorEnReady.visible && translatorEnReady.input, "한·영 번역기가 정상적으로 열립니다", JSON.stringify(translatorEnReady));
+  check(translatorEnReady.visible && translatorEnReady.standalone && translatorEnReady.input
+    && JSON.stringify(translatorEnReady.activeNav) === JSON.stringify(["한·영 말 번역기"])
+    && translatorEnReady.tripOpen && !translatorEnReady.menuVisible,
+    "출장 메뉴에서 한·영 말 번역기를 바로 열면 번역기와 메뉴가 활성 표시됩니다", JSON.stringify(translatorEnReady));
   check(pageErrors.length === 0, "한·영 번역기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await navigate("learn.html", 500);
+  const learnMenu = await evaluate(`({
+    menuVisible: !document.getElementById("app-menu").hidden,
+    apps: [...document.querySelectorAll("#app-menu [data-app]")].map(button => button.dataset.app),
+    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim())
+  })`);
+  check(learnMenu.menuVisible && learnMenu.apps.length === 10
+    && !learnMenu.apps.includes("translator") && !learnMenu.apps.includes("translator-en")
+    && JSON.stringify(learnMenu.activeNav) === JSON.stringify(["앱"]),
+    "앱 제작 페이지에는 번역기 항목이 빠지고 제작 메뉴의 앱만 활성 표시됩니다", JSON.stringify(learnMenu));
 
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({
