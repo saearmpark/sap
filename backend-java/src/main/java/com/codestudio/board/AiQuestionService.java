@@ -19,10 +19,11 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * Google Gemini Interactions API로 로그인한 사용자의 간단한 질문 하나를 처리합니다.
+ * Google Gemini Interactions API로 로그인한 사용자의 질문과 후속 대화를 처리합니다.
  * API 키는 서버 환경변수에서만 읽으며 응답이나 로그에 남기지 않습니다.
  */
 @Service
@@ -31,6 +32,8 @@ public class AiQuestionService {
     private static final Logger log = LoggerFactory.getLogger(AiQuestionService.class);
 
     static final int MAX_QUESTION_LENGTH = 1000;
+    static final int MAX_CONTEXT_TURNS = 5;
+    static final int MAX_CONTEXT_ANSWER_LENGTH = 12_000;
     static final int MAX_REQUESTS_PER_WINDOW = 5;
     static final long RATE_LIMIT_WINDOW_MILLIS = 60_000L;
     static final String DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -50,6 +53,9 @@ public class AiQuestionService {
     }
 
     record UpstreamResponse(int status, String body) {
+    }
+
+    public record ConversationTurn(String question, String answer) {
     }
 
     private final ObjectMapper mapper;
@@ -81,6 +87,10 @@ public class AiQuestionService {
     }
 
     public String ask(long userId, String rawQuestion) {
+        return ask(userId, rawQuestion, List.of());
+    }
+
+    public String ask(long userId, String rawQuestion, List<ConversationTurn> history) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
         if (question.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문을 입력해주세요.");
@@ -88,6 +98,7 @@ public class AiQuestionService {
         if (question.length() > MAX_QUESTION_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문은 1000자 이하로 입력해주세요.");
         }
+        String input = buildInput(question, history);
         if (apiKey.isEmpty()) {
             log.warn("AI question requested but GEMINI_API_KEY is not configured.");
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -100,7 +111,7 @@ public class AiQuestionService {
 
         UpstreamResponse response;
         try {
-            response = transport.send(URI.create(endpoint), headers(), requestBody(question), timeout);
+            response = transport.send(URI.create(endpoint), headers(), requestBody(input), timeout);
         } catch (HttpTimeoutException error) {
             log.warn("Gemini request timed out: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
@@ -125,6 +136,31 @@ public class AiQuestionService {
                     "AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
         }
         return answer;
+    }
+
+    private String buildInput(String question, List<ConversationTurn> history) {
+        if (history == null || history.isEmpty()) {
+            return question;
+        }
+
+        int start = Math.max(0, history.size() - MAX_CONTEXT_TURNS);
+        StringBuilder input = new StringBuilder("이전 대화 내용입니다. 현재 질문에 답할 때 필요한 문맥으로 참고하세요.\n");
+        for (int index = start; index < history.size(); index++) {
+            ConversationTurn turn = history.get(index);
+            if (turn == null || turn.question() == null || turn.answer() == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이전 대화 내용이 올바르지 않습니다.");
+            }
+            String previousQuestion = turn.question().trim();
+            String previousAnswer = turn.answer().trim();
+            if (previousQuestion.isEmpty() || previousAnswer.isEmpty()
+                    || previousQuestion.length() > MAX_QUESTION_LENGTH
+                    || previousAnswer.length() > MAX_CONTEXT_ANSWER_LENGTH) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이전 대화 내용이 올바르지 않습니다.");
+            }
+            input.append("\n사용자: ").append(previousQuestion)
+                    .append("\nAI: ").append(previousAnswer).append('\n');
+        }
+        return input.append("\n현재 질문: ").append(question).toString();
     }
 
     private Map<String, String> headers() {

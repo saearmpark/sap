@@ -110,16 +110,27 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 
 ### AI 문의
 
-로그인한 사용자의 간단한 질문 하나를 Google Gemini API로 보내 답변을 받습니다. 질문과 답변은 서버 DB에 저장하지 않으며 Gemini 요청에도 `store: false`를 지정합니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
+로그인한 사용자의 질문을 Google Gemini API로 보내 답변을 받습니다. 같은 페이지에서 후속 질문을 이어갈 수 있으며, 최근 5개 대화를 문맥으로 함께 보냅니다. 대화 내용은 브라우저 메모리에만 유지되고 새로고침하면 초기화됩니다. 질문과 답변은 서버 DB에 저장하지 않으며 Gemini 요청에도 `store: false`를 지정합니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| POST | `/api/ai/ask` | 질문(`question`)을 보내 답변(`answer`)을 반환. `Authorization: Bearer <token>` 필요 |
+| POST | `/api/ai/ask` | 질문(`question`)과 선택 대화 이력(`history`)을 보내 답변(`answer`)을 반환. `Authorization: Bearer <token>` 필요 |
 
 요청·응답 예시:
 
 ```json
 { "question": "하노이는 어느 나라 수도인가요?" }
+```
+
+후속 질문은 최근 대화를 `history`로 함께 보냅니다. `history`는 생략할 수 있으며, 최대 최근 5개 대화만 문맥으로 사용합니다.
+
+```json
+{
+  "question": "그 나라의 공식 언어는 무엇인가요?",
+  "history": [
+    { "question": "하노이는 어느 나라 수도인가요?", "answer": "하노이는 베트남의 수도입니다." }
+  ]
+}
 ```
 
 ```json

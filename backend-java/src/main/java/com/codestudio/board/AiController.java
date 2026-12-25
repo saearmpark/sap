@@ -1,5 +1,6 @@
 package com.codestudio.board;
 
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
@@ -23,10 +24,15 @@ public class AiController {
     public ResponseEntity<Map<String, String>> ask(@RequestBody(required = false) AskRequest request,
             Authentication authentication) {
         Long userId = (Long) authentication.getPrincipal();
-        String answer = service.ask(userId, request == null ? null : request.question());
+        String question = request == null ? null : request.question();
+        List<AiQuestionService.ConversationTurn> history =
+                request == null || request.history() == null ? List.of() : request.history();
+        String answer = history.isEmpty()
+                ? service.ask(userId, question)
+                : service.ask(userId, question, history);
         return ResponseEntity.ok(Map.of("answer", answer));
     }
 
-    public record AskRequest(String question) {
+    public record AskRequest(String question, List<AiQuestionService.ConversationTurn> history) {
     }
 }

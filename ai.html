@@ -31,8 +31,12 @@
   .ai-status { color: var(--ink-soft); font-size: 13px; }
   .ai-status.is-error { color: #b42318; }
   :root[data-theme="dark"] .ai-status.is-error { color: #ff8585; }
-  .ai-answer h2 { margin: 0 0 10px; font-size: 17px; }
-  .ai-answer-text { min-height: 1.5em; color: var(--ink); font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai-answer h2 { margin: 0 0 14px; font-size: 17px; }
+  .ai-conversation { display: grid; gap: 14px; }
+  .ai-turn { display: grid; gap: 8px; }
+  .ai-message-label { color: var(--ink-soft); font-size: 12px; font-weight: 700; }
+  .ai-message { color: var(--ink); font-size: 15px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ai-message.is-question { padding: 10px 12px; border-radius: 10px; background: var(--surface-soft, var(--surface)); }
   .ai-note { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
 </style>
@@ -45,7 +49,7 @@
   <main class="main">
     <div class="eyebrow">AI 문의</div>
     <h1>AI 문의</h1>
-    <p class="ai-intro">궁금한 내용을 간단히 질문하면 Google Gemini가 답변합니다. 로그인한 사용자만 이용할 수 있습니다.</p>
+    <p class="ai-intro">궁금한 내용을 질문하고 답변에 이어 추가 질문도 할 수 있습니다. 로그인한 사용자만 이용할 수 있습니다.</p>
 
     <form id="ai-form" class="card ai-form" novalidate>
       <div class="form-row">
@@ -53,7 +57,7 @@
         <textarea id="ai-question" maxlength="1000" rows="5" required aria-describedby="ai-count ai-help" placeholder="예: 하노이에서 많이 쓰는 베트남어 인사말을 알려줘" disabled></textarea>
         <div class="ai-meta">
           <span id="ai-count">0 / 1000</span>
-          <span id="ai-help">Ctrl+Enter 또는 Cmd+Enter로 질문하기</span>
+          <span id="ai-help">Enter로 질문하기 · Shift+Enter로 줄바꿈</span>
         </div>
       </div>
       <div class="ai-actions">
@@ -63,11 +67,11 @@
     </form>
 
     <section id="ai-answer-card" class="card ai-answer" aria-labelledby="ai-answer-title" hidden>
-      <h2 id="ai-answer-title">답변</h2>
-      <div id="ai-answer" class="ai-answer-text" aria-live="polite"></div>
+      <h2 id="ai-answer-title">대화</h2>
+      <div id="ai-answer" class="ai-conversation" aria-live="polite"></div>
     </section>
 
-    <p class="ai-note">답변은 참고용이며 틀린 내용이 포함될 수 있습니다. 질문과 답변은 서버에 저장되지 않고, 질문은 1분에 5번까지 보낼 수 있습니다.</p>
+    <p class="ai-note">답변은 참고용이며 틀린 내용이 포함될 수 있습니다. 대화는 새로고침하면 초기화되고 서버 DB에는 저장되지 않습니다. 후속 질문에는 최근 5개 대화가 문맥으로 포함되며, 질문은 1분에 5번까지 보낼 수 있습니다.</p>
   </main>
 </div>
 <script src="assets/common.js?v=labels-83"></script>
@@ -83,6 +87,7 @@
     const status = document.getElementById("ai-status");
     const answerCard = document.getElementById("ai-answer-card");
     const answerEl = document.getElementById("ai-answer");
+    const conversation = [];
     let ready = false;
     let busy = false;
 
@@ -100,14 +105,14 @@
       count.textContent = `${questionInput.value.length} / ${MAX_LENGTH}`;
     }
 
-    async function requestAnswer(question) {
+    async function requestAnswer(question, history) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
       try {
         return await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}/ai/ask`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question }),
+          body: JSON.stringify({ question, history }),
           signal: controller.signal
         });
       } finally {
@@ -115,10 +120,58 @@
       }
     }
 
+    async function handleUnauthorizedResponse() {
+      const token = SAPAuth.getToken();
+      let sessionResponse;
+      try {
+        sessionResponse = await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}/auth/me`, {
+          cache: "no-store",
+          suppressAuthRedirect: true
+        });
+      } catch {
+        throw new Error("로그인 상태를 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.");
+      }
+
+      if (sessionResponse.ok) {
+        throw new Error("로그인은 유지되고 있지만 AI 문의 서버가 요청을 승인하지 않았습니다. 잠시 후 다시 시도해주세요.");
+      }
+      if (sessionResponse.status === 401 && SAPAuth.getToken() === token) {
+        SAPAuth.clearSession();
+        location.replace(SAPAuth.loginUrl(true));
+        return;
+      }
+      throw new Error("로그인 상태를 확인하지 못했습니다. 잠시 후 다시 시도해주세요.");
+    }
+
+    function renderConversation() {
+      answerEl.replaceChildren();
+      for (const turn of conversation) {
+        const turnEl = document.createElement("article");
+        turnEl.className = "ai-turn";
+
+        const questionLabel = document.createElement("span");
+        questionLabel.className = "ai-message-label";
+        questionLabel.textContent = "질문";
+        const questionText = document.createElement("div");
+        questionText.className = "ai-message is-question";
+        questionText.textContent = turn.question;
+
+        const answerLabel = document.createElement("span");
+        answerLabel.className = "ai-message-label";
+        answerLabel.textContent = "답변";
+        const answerText = document.createElement("div");
+        answerText.className = "ai-message";
+        answerText.textContent = turn.answer;
+
+        turnEl.append(questionLabel, questionText, answerLabel, answerText);
+        answerEl.append(turnEl);
+      }
+    }
+
     async function ask(question) {
       let response;
       try {
-        response = await requestAnswer(question);
+        response = await requestAnswer(question, conversation.slice(-5));
       } catch (error) {
         if (error?.name === "AbortError") {
           throw new Error("응답이 늦어지고 있습니다. 잠시 후 다시 시도해주세요.");
@@ -127,8 +180,7 @@
       }
 
       if (response.status === 401) {
-        SAPAuth.clearSession();
-        location.replace(SAPAuth.loginUrl(true));
+        await handleUnauthorizedResponse();
         return;
       }
 
@@ -143,8 +195,11 @@
       if (!answer) {
         throw new Error("AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
       }
-      answerEl.textContent = answer;
+      conversation.push({ question, answer });
+      renderConversation();
       answerCard.hidden = false;
+      questionInput.value = "";
+      updateCounter();
       setStatus("답변을 받았습니다.");
       answerCard.scrollIntoView?.({ block: "nearest" });
     }
@@ -167,8 +222,6 @@
       busy = true;
       submitButton.disabled = true;
       questionInput.readOnly = true;
-      answerCard.hidden = true;
-      answerEl.replaceChildren();
       setStatus("답변을 생성하는 중입니다...");
       try {
         await ask(question);
@@ -183,7 +236,8 @@
 
     questionInput.addEventListener("input", updateCounter);
     questionInput.addEventListener("keydown", event => {
-      if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) return;
+      if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         if (!busy) form.requestSubmit();
       }
