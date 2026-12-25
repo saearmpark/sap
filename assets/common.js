@@ -43,6 +43,7 @@
     { label: "출장", items: [
       { href: "vehicle.html", label: "출퇴근 기록" },
       { href: "hotel.html", label: "호텔" },
+      { href: "nearby.html", label: "호텔 주변 지도" },
       { href: "learn.html?app=translator", label: "한·베 말 번역기", key: "translator" },
       { href: "learn.html?app=translator-en", label: "한·영 말 번역기", key: "translator-en" }
     ] },

@@ -226,12 +226,13 @@ try {
     };
   })()`);
   const tripItems = Object.fromEntries(tripNav.items.map(item => [item.label, item.href]));
-  check(tripNav.items.length === 4
+  check(tripNav.items.length === 5
     && tripItems["출퇴근 기록"] === "vehicle.html"
     && tripItems["호텔"] === "hotel.html"
+    && tripItems["호텔 주변 지도"] === "nearby.html"
     && tripItems["한·베 말 번역기"] === "learn.html?app=translator"
     && tripItems["한·영 말 번역기"] === "learn.html?app=translator-en",
-    "출장 메뉴에 출퇴근 기록·호텔과 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(tripNav));
+    "출장 메뉴에 출퇴근 기록·호텔·호텔 주변 지도와 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(tripNav));
 
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),
@@ -830,12 +831,118 @@ try {
     sections: document.querySelectorAll("details.hotel-accordion").length,
     rooms: document.querySelectorAll("#rooms table.rooms tbody tr").length,
     officialLinks: document.querySelectorAll('.hotel-quick-links a[href^="https://www.shillahotels.com/"]').length,
+    nearbyLinks: document.querySelectorAll('.hotel-quick-links a[href="nearby.html"], #travel a[href="nearby.html"]').length,
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
   check(hotel.open.length === 1 && hotel.open[0] === "rooms" && hotel.sections === 9
-    && hotel.rooms === 5 && hotel.officialLinks === 5 && hotel.overflow <= 1,
-    "호텔 안내 페이지가 해시의 객실 섹션을 열고 객실 표와 공식 링크를 표시합니다", JSON.stringify(hotel));
+    && hotel.rooms === 5 && hotel.officialLinks === 5 && hotel.nearbyLinks === 2 && hotel.overflow <= 1,
+    "호텔 안내 페이지가 해시의 객실 섹션을 열고 객실 표·공식 링크·주변 지도 링크를 표시합니다", JSON.stringify(hotel));
   check(pageErrors.length === 0, "호텔 안내 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await navigate("nearby.html", 500);
+  let nearbyMapState = {};
+  for (let attempt = 0; attempt < 170; attempt += 1) {
+    nearbyMapState = await evaluate(`({
+      mapReady: Boolean(window.L && document.querySelector("#nearby-map.leaflet-container")),
+      mapHidden: document.getElementById("nearby-map")?.hidden === true,
+      fallbackHidden: document.getElementById("nearby-map-fallback")?.hidden === true,
+      pins: document.querySelectorAll("#nearby-map .nearby-pin").length,
+      status: document.getElementById("nearby-status")?.textContent || ""
+    })`);
+    if (nearbyMapState.mapReady || !nearbyMapState.fallbackHidden) break;
+    await sleep(100);
+  }
+  const nearbyInitial = await evaluate(`({
+    heading: document.querySelector("h1")?.textContent || "",
+    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+    tripOpen: [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "출장")?.open === true,
+    itemCount: document.querySelectorAll("#nearby-list .nearby-item").length,
+    names: [...document.querySelectorAll("#nearby-list .nearby-item")].map(item => ({
+      id: item.dataset.id,
+      category: item.dataset.category,
+      name: item.querySelector("h3")?.textContent || "",
+      distance: item.querySelector(".nearby-distance")?.textContent || "",
+      hidden: item.hidden
+    })),
+    filters: [...document.querySelectorAll("#nearby-filters button[data-category]")].map(button => ({
+      category: button.dataset.category,
+      text: button.textContent.trim(),
+      pressed: button.getAttribute("aria-pressed")
+    })),
+    count: document.getElementById("nearby-count")?.textContent || "",
+    sourceLinks: [...document.querySelectorAll(".nearby-sources a")].map(link => link.href),
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  })`);
+  const nearbyFilterTexts = Object.fromEntries(nearbyInitial.filters.map(filter => [filter.category, filter.text]));
+  check(nearbyInitial.heading.includes("호텔 주변") && nearbyInitial.itemCount === 13
+    && JSON.stringify(nearbyInitial.activeNav) === JSON.stringify(["호텔 주변 지도"]) && nearbyInitial.tripOpen
+    && nearbyInitial.names[0].id === "doncook-starlake"
+    && nearbyInitial.names[0].distance.includes("270m")
+    && nearbyInitial.names[1].id === "gs25-ngoai-giao-doan"
+    && nearbyInitial.names[1].distance.includes("420m")
+    && nearbyInitial.names[2].id === "gs25-ngoai-giao-doan-2"
+    && nearbyInitial.names.every(item => !item.hidden)
+    && nearbyInitial.filters.length === 6
+    && nearbyInitial.filters.every(filter => filter.pressed === String(filter.category === "all"))
+    && nearbyFilterTexts.all === "전체 13" && nearbyFilterTexts.convenience === "편의점 3"
+    && nearbyFilterTexts.mart === "마트·쇼핑 3" && nearbyFilterTexts.food === "한식·식당 3"
+    && nearbyFilterTexts.care === "병원·약국 3" && nearbyFilterTexts.admin === "영사·행정 1"
+    && nearbyInitial.count === "전체 13곳"
+    && nearbyInitial.sourceLinks.some(href => href.includes("openstreetmap.org"))
+    && nearbyInitial.overflow <= 1,
+    "호텔 주변 지도 페이지가 출장 메뉴에서 열리고 거리순 시설 13곳과 분류 버튼·출처 링크를 표시합니다",
+    JSON.stringify(nearbyInitial));
+  if (nearbyMapState.mapReady) {
+    check(nearbyMapState.pins === 14 && nearbyMapState.fallbackHidden && !nearbyMapState.mapHidden
+      && nearbyMapState.status.includes("전체 13곳을 지도에 표시"),
+      "주변 지도에 호텔과 시설 13곳 마커가 표시되고 상태를 안내합니다", JSON.stringify(nearbyMapState));
+  } else {
+    check(nearbyMapState.mapHidden && !nearbyMapState.fallbackHidden && nearbyMapState.status.length > 0,
+      "지도 스크립트를 불러오지 못하면 목록과 외부 지도 링크 안내를 표시합니다", JSON.stringify(nearbyMapState));
+  }
+  await evaluate(`document.querySelector('#nearby-filters button[data-category="convenience"]').click()`);
+  const nearbyConvenience = await evaluate(`({
+    visible: [...document.querySelectorAll("#nearby-list .nearby-item")].filter(item => !item.hidden).map(item => item.dataset.id),
+    pressed: [...document.querySelectorAll('#nearby-filters button[aria-pressed="true"]')].map(button => button.dataset.category),
+    count: document.getElementById("nearby-count")?.textContent || "",
+    status: document.getElementById("nearby-status")?.textContent || "",
+    pins: document.querySelectorAll("#nearby-map .nearby-pin").length,
+    mapReady: Boolean(document.querySelector("#nearby-map.leaflet-container"))
+  })`);
+  check(nearbyConvenience.visible.length === 3
+    && nearbyConvenience.visible.every(id => id.startsWith("gs25-"))
+    && nearbyConvenience.pressed.length === 1 && nearbyConvenience.pressed[0] === "convenience"
+    && nearbyConvenience.count === "편의점 3곳"
+    && (!nearbyConvenience.mapReady
+      ? nearbyConvenience.pins === 0
+      : nearbyConvenience.pins === 4 && nearbyConvenience.status.includes("편의점 3곳을 지도에 표시")),
+    "분류 버튼을 누르면 목록과 지도 마커를 함께 거릅니다", JSON.stringify(nearbyConvenience));
+  await evaluate(`document.querySelector('#nearby-filters button[data-category="all"]').click()`);
+  const nearbyPopup = await evaluate(`(async () => {
+    document.querySelector('#nearby-list button[data-focus="lotte-mall-west-lake"]').click();
+    await new Promise(resolve => setTimeout(resolve, 350));
+    const popup = document.querySelector("#nearby-map .leaflet-popup .nearby-popup");
+    return {
+      mapReady: Boolean(document.querySelector("#nearby-map.leaflet-container")),
+      active: document.querySelector("#nearby-list .nearby-item.is-active")?.dataset.id || "",
+      popupText: popup?.textContent || "",
+      directions: [...(popup?.querySelectorAll("a") || [])].some(link => link.href.includes("google.com/maps/dir")),
+      osm: [...(popup?.querySelectorAll("a") || [])].some(link => link.href.includes("openstreetmap.org")),
+      status: document.getElementById("nearby-status")?.textContent || ""
+    };
+  })()`);
+  if (nearbyPopup.mapReady) {
+    check(nearbyPopup.active === "lotte-mall-west-lake"
+      && nearbyPopup.popupText.includes("롯데몰 웨스트레이크 하노이")
+      && nearbyPopup.popupText.includes("롯데마트")
+      && nearbyPopup.directions && nearbyPopup.osm,
+      "목록의 지도에서 보기를 누르면 해당 마커 팝업과 길찾기 링크를 엽니다", JSON.stringify(nearbyPopup));
+  } else {
+    check(nearbyPopup.active === "" && nearbyPopup.status.includes("지도를 아직 불러오지 못했습니다"),
+      "지도가 없을 때 지도에서 보기는 목록의 외부 지도 링크를 안내합니다", JSON.stringify(nearbyPopup));
+  }
+  check(pageErrors.length === 0, "호텔 주변 지도 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   for (const page of ["manual.html", "english.html", "vietnamese.html", "calendar.html"]) {
     await navigate(page, 600);
@@ -2993,7 +3100,27 @@ try {
     && mobileVehicleSuggest.overflow <= 1,
     "모바일에서도 저장된 위치 추천 목록이 입력칸 아래에 가려지지 않고 표시됩니다", JSON.stringify(mobileVehicleSuggest));
   check(pageErrors.length === 0, "모바일 차량 기록에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
-  check(pageErrors.length === 0, "모바일 홈에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await navigate("nearby.html", 600);
+  const mobileNearby = await evaluate(`(() => {
+    const map = document.getElementById("nearby-map");
+    const fallback = document.getElementById("nearby-map-fallback");
+    const list = document.getElementById("nearby-list");
+    return {
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      heading: document.querySelector("h1")?.textContent || "",
+      filters: [...document.querySelectorAll("#nearby-filters button")].filter(button => button.getClientRects().length > 0).length,
+      items: list?.querySelectorAll(".nearby-item").length || 0,
+      columns: getComputedStyle(list).gridTemplateColumns.split(" ").length,
+      mapHeight: map ? map.getBoundingClientRect().height : 0,
+      fallbackVisible: fallback ? fallback.getClientRects().length > 0 : false
+    };
+  })()`);
+  check(mobileNearby.overflow <= 1 && mobileNearby.heading.includes("호텔 주변")
+    && mobileNearby.filters === 6 && mobileNearby.items === 13 && mobileNearby.columns === 1
+    && (mobileNearby.mapHeight > 250 || mobileNearby.fallbackVisible),
+    "모바일 호텔 주변 지도에서 시설 목록이 한 열로 표시되고 가로 스크롤이 없습니다", JSON.stringify(mobileNearby));
+  check(pageErrors.length === 0, "모바일 호텔 주변 지도에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {
   console.error(error);
   failures.push(error.message);

@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="신라모노그램 하노이 웨스트레이크 주변의 GS25 편의점, 롯데몰·롯데마트, K-Market, 한식당, 병원·약국, 대한민국 대사관 영사부를 지도와 목록으로 정리했습니다. 분류별로 골라 보고 Google 지도·OpenStreetMap 길찾기를 바로 열 수 있습니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/nearby.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 호텔 주변 편의시설 지도">
+<meta property="og:description" content="신라모노그램 하노이 웨스트레이크 주변의 GS25 편의점, 롯데몰·롯데마트, K-Market, 한식당, 병원·약국, 대한민국 대사관 영사부를 지도와 목록으로 정리했습니다. 분류별로 골라 보고 Google 지도·OpenStreetMap 길찾기를 바로 열 수 있습니다.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/nearby.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>사피엔스 — 호텔 주변 편의시설 지도</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-81">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+  .nearby-lead { max-width: 820px; margin: 0 0 12px; color: var(--ink-soft); font-size: 15px; line-height: 1.8; }
+  .nearby-hotel-line { margin: 0 0 18px; color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+  .nearby-hotel-line strong { color: var(--ink); }
+  .nearby-hotel-line a, .nearby-note a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+  .nearby-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .nearby-filter { display: inline-flex; align-items: center; min-height: 40px; padding: 7px 13px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .nearby-filter:hover { border-color: var(--accent); }
+  .nearby-filter[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+  .nearby-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nearby-count { color: var(--ink-soft); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+  .nearby-map-panel { margin: 0; }
+  .nearby-map { height: 460px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
+  .nearby-map-fallback { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
+  .nearby-map-fallback[hidden], .nearby-map[hidden] { display: none; }
+  .nearby-map-fallback strong { color: var(--ink); font-size: 15px; }
+  .nearby-map-fallback p { margin: 0; }
+  .nearby-map-fallback a { align-self: flex-start; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-status { margin: 8px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
+  .nearby-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
+  .nearby-item { min-width: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); scroll-margin-top: 18px; transition: border-color .15s ease, box-shadow .15s ease; }
+  .nearby-item[hidden] { display: none; }
+  .nearby-item.is-active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .nearby-item-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 7px; }
+  .nearby-badge { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; color: #fff; font-size: 11px; font-weight: 700; line-height: 1.4; white-space: nowrap; }
+  .nearby-badge-convenience, .nearby-pin-convenience { background: #157347; }
+  .nearby-badge-mart, .nearby-pin-mart { background: #b45309; }
+  .nearby-badge-food, .nearby-pin-food { background: #b42318; }
+  .nearby-badge-care, .nearby-pin-care { background: #1d4ed8; }
+  .nearby-badge-admin, .nearby-pin-admin { background: #6d28d9; }
+  .nearby-badge-hotel, .nearby-pin-hotel { background: #202124; }
+  .nearby-distance { color: var(--ink-soft); font-family: var(--mono); font-size: 11.5px; white-space: nowrap; }
+  .nearby-item h3 { margin: 0 0 4px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+  .nearby-address { margin: 0; color: var(--ink-soft); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
+  .nearby-meta { display: grid; gap: 3px; margin: 10px 0 0; font-size: 13px; line-height: 1.6; }
+  .nearby-meta > div { display: flex; gap: 8px; min-width: 0; }
+  .nearby-meta dt { flex: 0 0 auto; min-width: 46px; color: var(--ink-soft); font-family: var(--mono); font-size: 11.5px; }
+  .nearby-meta dd { margin: 0; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+  .nearby-meta a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-desc { margin: 10px 0 0; color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; overflow-wrap: anywhere; }
+  .nearby-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
+  .nearby-action { display: inline-flex; align-items: center; min-height: 38px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .nearby-action:hover { border-color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-action-primary { border-color: var(--ink); }
+  .nearby-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .nearby-note { margin: 18px 0 0; padding: 13px 16px; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; background: var(--accent-soft); color: var(--ink-soft); font-size: 13px; line-height: 1.7; }
+  .nearby-sources { margin: 18px 0 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+  .nearby-sources h2 { margin: 0 0 8px; font-size: 14.5px; }
+  .nearby-sources ul { margin: 0; padding-left: 18px; color: var(--ink-soft); font-size: 13px; line-height: 1.8; }
+  .nearby-sources li + li { margin-top: 4px; }
+  .nearby-sources strong { color: var(--ink); }
+  .nearby-sources a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-pin-wrap { background: transparent; border: 0; }
+  .nearby-pin { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 0 6px; border: 2px solid #fff; border-radius: 999px; box-shadow: 0 1px 5px rgba(0, 0, 0, .35); color: #fff; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; box-sizing: border-box; }
+  .nearby-popup { min-width: 200px; max-width: 260px; color: var(--ink); font-size: 12.5px; line-height: 1.6; }
+  .nearby-popup strong { display: block; margin: 4px 0 2px; font-size: 14px; }
+  .nearby-popup p { margin: 4px 0 0; color: var(--ink-soft); overflow-wrap: anywhere; }
+  .nearby-popup .nearby-popup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .nearby-popup a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  [data-theme="dark"] .nearby-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9); }
+  @media (max-width: 900px) {
+    .nearby-list { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .nearby-map { height: 360px; }
+    .nearby-item { padding: 14px 15px; }
+    .nearby-count { white-space: normal; }
+  }
+  @media (max-width: 380px) {
+    .nearby-map { height: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .nearby-item { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="nav-group" data-nav></nav>
+  </aside>
+  <main class="main">
+    <div class="eyebrow">NEARBY MAP</div>
+    <h1>호텔 주변 편의시설</h1>
+    <p class="nearby-lead">신라모노그램 하노이 웨스트레이크(6 Hoàng Minh Thảo)에서 가까운 GS25, 한국 마트, 한식당, 병원·약국, 대한민국 대사관 영사부를 지도에 모았습니다. 위쪽 분류 버튼으로 골라 보거나 마커와 목록을 눌러 위치·영업시간·전화번호를 확인하세요. 거리는 호텔 기준 직선거리입니다.</p>
+    <p class="nearby-hotel-line"><strong>기준 위치</strong> 신라모노그램 하노이 웨스트레이크 · 6 Hoàng Minh Thảo, Xuân Đỉnh, Hà Nội · <a href="https://www.google.com/maps/search/?api=1&amp;query=21.0619316,105.7963358" target="_blank" rel="noopener">Google 지도</a> · <a href="https://www.openstreetmap.org/?mlat=21.0619316&amp;mlon=105.7963358#map=16/21.06193/105.79634" target="_blank" rel="noopener">OpenStreetMap</a> · <a href="hotel.html">호텔 안내</a></p>
+
+    <section class="nearby-toolbar" aria-label="주변 시설 분류와 표시 수">
+      <div id="nearby-filters" class="nearby-filters" role="group" aria-label="시설 분류 고르기"></div>
+      <span id="nearby-count" class="nearby-count" aria-live="polite"></span>
+    </section>
+
+    <section class="nearby-map-panel" aria-label="주변 편의시설 지도">
+      <div id="nearby-map" class="nearby-map" role="region" aria-label="신라모노그램 하노이 웨스트레이크 주변 편의시설 지도"></div>
+      <div id="nearby-map-fallback" class="nearby-map-fallback" hidden>
+        <strong>지도를 불러오지 못했습니다.</strong>
+        <p>인터넷 연결을 확인한 뒤 새로고침하거나, 아래 시설 목록의 'Google 지도 길찾기'와 'OpenStreetMap' 링크를 이용하세요.</p>
+        <a href="https://www.openstreetmap.org/#map=15/21.06193/105.79634" target="_blank" rel="noopener">OpenStreetMap에서 주변 보기</a>
+      </div>
+      <p id="nearby-status" class="nearby-status" role="status" aria-live="polite">지도를 불러오는 중입니다...</p>
+    </section>
+
+    <ul id="nearby-list" class="nearby-list" aria-label="호텔 주변 편의시설 목록"></ul>
+
+    <p class="nearby-note">위치·영업시간·전화번호는 2026년 12월 25일 확인한 공개 지도와 공식 홈페이지 정보를 바탕으로 정리했습니다. 영업시간과 영업 여부는 변경될 수 있으니 방문 전 전화나 공식 채널에서 확인하세요. 직선거리는 호텔 좌표를 기준으로 계산한 참고값입니다.</p>
+
+    <section class="nearby-sources" aria-labelledby="nearby-sources-title">
+      <h2 id="nearby-sources-title">참고 자료</h2>
+      <ul>
+        <li><strong>호텔 위치</strong> — <a href="https://www.shillahotels.com/ko/shillamonogram/hanoi/introduction/location.do" target="_blank" rel="noopener">신라모노그램 하노이 웨스트레이크 공식 홈페이지</a></li>
+        <li><strong>편의점·마트</strong> — <a href="https://gs25.com.vn/" target="_blank" rel="noopener">GS25</a>, <a href="https://lottemallwestlakehanoi.vn/" target="_blank" rel="noopener">롯데몰 웨스트레이크 하노이</a>, <a href="https://lottemart.com.vn/" target="_blank" rel="noopener">롯데마트</a>, <a href="https://www.facebook.com/kmarketvietnam" target="_blank" rel="noopener">K-Market</a></li>
+        <li><strong>한식당</strong> — <a href="https://doncook.vn/locations-ko.html" target="_blank" rel="noopener">DONCOOK 지점 안내</a>, <a href="https://samwongarden.vn/" target="_blank" rel="noopener">Samwon Garden</a></li>
+        <li><strong>병원·약국·영사</strong> — <a href="https://sunmedicare.com/" target="_blank" rel="noopener">썬그룹 국제병원</a>, <a href="https://pharmacity.vn/" target="_blank" rel="noopener">Pharmacity</a>, <a href="https://nhathuoclongchau.com.vn/" target="_blank" rel="noopener">FPT Long Châu</a>, <a href="https://overseas.mofa.go.kr/vn-ko/index.do" target="_blank" rel="noopener">주베트남 대한민국 대사관</a></li>
+        <li><strong>지도·좌표</strong> — <a href="https://www.google.com/maps/search/?api=1&amp;query=Shilla+Monogram+Hanoi+Westlake" target="_blank" rel="noopener">Google 지도</a>, <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a> (지도 데이터 &copy; OpenStreetMap contributors)</li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="assets/common.js?v=labels-81"></script>
+<script src="assets/auth.js?v=labels-81"></script>
+<script src="assets/theme.js?v=labels-81"></script>
+<script id="nearby-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
+<script>
+  (() => {
+    const HOTEL = {
+      name: "신라모노그램 하노이 웨스트레이크",
+      lat: 21.0619316,
+      lng: 105.7963358
+    };
+
+    const CATEGORIES = {
+      all: { label: "전체" },
+      convenience: { label: "편의점", pin: "편의점" },
+      mart: { label: "마트·쇼핑", pin: "마트" },
+      food: { label: "한식·식당", pin: "한식" },
+      care: { label: "병원·약국", pin: "의료" },
+      admin: { label: "영사·행정", pin: "영사" }
+    };
+
+    const PLACES = [
+      {
+        id: "gs25-ngoai-giao-doan",
+        name: "GS25 Ngoại Giao Đoàn",
+        category: "convenience",
+        lat: 21.0654334,
+        lng: 105.7979185,
+        address: "TM-1, tầng 1, tòa N03-T1, Khu Ngoại giao đoàn, Xuân Đỉnh, Hà Nội",
+        hours: "24시간",
+        phones: [],
+        desc: "Khu Ngoại giao đoàn N03-T1 상가 1층의 GS25. 24시간 운영하는 편의점으로 간편식·음료·생활용품을 갖추고 있습니다."
+      },
+      {
+        id: "gs25-ngoai-giao-doan-2",
+        name: "GS25 Ngoại Giao Đoàn 2 (N03-T5)",
+        category: "convenience",
+        lat: 21.064223,
+        lng: 105.7996203,
+        address: "Lô TM06, tầng 1, tòa N03-T5, Khu Ngoại giao đoàn, Xuân Đỉnh, Hà Nội",
+        hours: "24시간",
+        phones: [],
+        desc: "N03-T5 1층 TM06 자리의 GS25. 24시간 운영하며 N03-T1 지점과 가까워 둘 중 편한 곳을 이용하면 됩니다."
+      },
+      {
+        id: "gs25-sunshine-city-ciputra",
+        name: "GS25 Sunshine City Ciputra",
+        category: "convenience",
+        lat: 21.0857705,
+        lng: 105.7907492,
+        address: "S1 Sunshine City, Khu đô thị Ciputra, Phú Thượng, Tây Hồ, Hà Nội",
+        hours: "24시간",
+        phones: [],
+        desc: "Ciputra 국제 신도시 Sunshine City 단지 상가의 GS25. 24시간 운영합니다."
+      },
+      {
+        id: "k-market-quang-minh",
+        name: "K-Market Quang Minh",
+        category: "mart",
+        lat: 21.0661981,
+        lng: 105.798544,
+        address: "N02-T3 Quang Minh Tower, Khu Ngoại giao đoàn, Xuân Đỉnh, Hà Nội",
+        hours: "07:00–22:00",
+        phones: [{ label: "전화", display: "+84 24 3201 0470", tel: "+842432010470" }],
+        website: { label: "K-Market Facebook", href: "https://www.facebook.com/kmarketvietnam" },
+        desc: "한국 식품·라면·반찬·생활용품을 주로 파는 슈퍼마켓. Quang Minh Tower 1층에 있으며 호텔에서 걸어갈 수 있는 거리입니다."
+      },
+      {
+        id: "lotte-mall-west-lake",
+        name: "롯데몰 웨스트레이크 하노이 · 롯데마트",
+        category: "mart",
+        lat: 21.0759511,
+        lng: 105.812662,
+        address: "272 Võ Chí Công, Tây Hồ, Hà Nội (지하 1층 롯데마트 · 부출입구 683 Lạc Long Quân)",
+        hours: "롯데몰 09:30–22:00 · 롯데마트 08:30–22:00",
+        phones: [
+          { label: "롯데몰", display: "+84 24 3333 8000", tel: "+842433338000" },
+          { label: "롯데마트", display: "0901 057 057", tel: "+84901057057" }
+        ],
+        website: { label: "롯데몰 공식 홈페이지", href: "https://lottemallwestlakehanoi.vn/" },
+        desc: "지하 1층 롯데마트 하이퍼마켓과 한국·수입 식품, 푸드홀, 영화관, 수족관 등이 있는 대형 복합몰입니다."
+      },
+      {
+        id: "k-market-tay-ho",
+        name: "K-Market Xuân Diệu (Tây Hồ)",
+        category: "mart",
+        lat: 21.0656279,
+        lng: 105.8274488,
+        address: "148 Đường Xuân Diệu, Tây Hồ, Hà Nội",
+        hours: "07:00–24:00",
+        phones: [{ label: "전화", display: "+84 24 3202 6085", tel: "+842432026085" }],
+        desc: "Xuân Diệu 거리변의 한국 식품 슈퍼마켓. 반찬·라면·과자·생활용품을 취급합니다."
+      },
+      {
+        id: "doncook-starlake",
+        name: "돈쿡 하노이 스타레이크점 (DONCOOK)",
+        category: "food",
+        lat: 21.0631504,
+        lng: 105.7940902,
+        address: "Tầng 1, tòa N01-T2, Khu Ngoại giao đoàn, Xuân Đỉnh, Hà Nội",
+        hours: "10:00–23:00",
+        phones: [{ label: "전화", display: "098 968 6497", tel: "+84989686497" }],
+        website: { label: "DONCOOK 지점 안내", href: "https://doncook.vn/locations-ko.html" },
+        desc: "숯불구이와 해장국·전골을 파는 한식당. N01-T2 1층에 있으며 프라이빗 룸이 마련되어 있습니다."
+      },
+      {
+        id: "samwon-garden",
+        name: "삼원가든 (Samwon Garden)",
+        category: "food",
+        lat: 21.0664447,
+        lng: 105.8261698,
+        address: "Tầng 4, Somerset West Point, 2 Đường Tây Hồ, Quảng An, Tây Hồ, Hà Nội",
+        hours: "11:00–14:00 · 17:00–22:00",
+        phones: [
+          { label: "전화", display: "+84 365 606 096", tel: "+84365606096" },
+          { label: "한국어", display: "096 603 4506", tel: "+84966034506" }
+        ],
+        website: { label: "Samwon Garden 홈페이지", href: "https://samwongarden.vn/" },
+        desc: "숯불 갈비·한정식으로 알려진 한식당. Somerset West Point 4층에 있으며 점심·저녁 영업합니다. 예약을 권장합니다."
+      },
+      {
+        id: "uri-tay-ho",
+        name: "우리 식당 (Nhà hàng Uri Hồ Tây)",
+        category: "food",
+        lat: 21.0704118,
+        lng: 105.8227101,
+        address: "47 Ngõ 52 Đường Tô Ngọc Vân, Quảng An, Tây Hồ, Hà Nội",
+        hours: "전화 문의",
+        phones: [{ label: "전화", display: "+84 967 617 804", tel: "+84967617804" }],
+        desc: "서호 Tô Ngọc Vân 골목 안의 한식당. 방문 전 전화로 영업시간을 확인하세요."
+      },
+      {
+        id: "sun-group-hospital",
+        name: "썬그룹 국제병원 (Bệnh viện Quốc tế Mặt Trời)",
+        category: "care",
+        lat: 21.0639274,
+        lng: 105.7904028,
+        address: "Số 1 Nguyễn Hữu Liêu, Khu Ngoại giao đoàn, Xuân Đỉnh, Hà Nội",
+        hours: "응급 24시간",
+        phones: [{ label: "전화", display: "+84 24 3333 8888", tel: "+842433338888" }],
+        website: { label: "병원 공식 홈페이지", href: "https://sunmedicare.com/" },
+        desc: "2024년 개관한 135병상 규모의 국제 기준 병원. 응급실은 24시간 운영하며, 외국인 진료·통역 지원 여부는 방문 전 전화로 확인하세요."
+      },
+      {
+        id: "pharmacity-333-xuan-dinh",
+        name: "Pharmacity 333 Xuân Đỉnh",
+        category: "care",
+        lat: 21.0711658,
+        lng: 105.7907934,
+        address: "333 Đường Xuân Đỉnh, Xuân Đỉnh, Tây Hồ, Hà Nội",
+        hours: "07:00–23:00",
+        phones: [{ label: "전화", display: "1800 6821", tel: "18006821" }],
+        website: { label: "Pharmacity 홈페이지", href: "https://pharmacity.vn/" },
+        desc: "베트남 전역에서 운영하는 약국 체인. 일반 의약품·건강용품·생활용품을 살 수 있습니다."
+      },
+      {
+        id: "long-chau-354-xuan-dinh",
+        name: "Nhà thuốc FPT Long Châu (354 Xuân Đỉnh)",
+        category: "care",
+        lat: 21.071622,
+        lng: 105.7904478,
+        address: "354 Đường Xuân Đỉnh, Xuân Đỉnh, Tây Hồ, Hà Nội",
+        hours: "07:00–22:00",
+        phones: [],
+        desc: "FPT Long Châu 약국 체인. 처방 조제와 일반 의약품·건강용품·모자용품을 취급합니다."
+      },
+      {
+        id: "korean-embassy-consular",
+        name: "주베트남 대한민국 대사관 영사부",
+        category: "admin",
+        lat: 21.0671186,
+        lng: 105.7964066,
+        address: "Lô SQ4, Khu Ngoại giao đoàn (Đường Đỗ Nhuận), Xuân Đỉnh, Hà Nội",
+        hours: "월–금 09:00–12:00 · 14:00–16:00",
+        phones: [
+          { label: "대사관", display: "+84 24 3831 5111", tel: "+842438315111" },
+          { label: "영사부", display: "+84 24 3771 0404", tel: "+842437710404" }
+        ],
+        website: { label: "외교부 재외공관 홈페이지", href: "https://overseas.mofa.go.kr/vn-ko/index.do" },
+        desc: "여권·영사 확인·사증(비자) 등 영사 민원을 처리합니다. 접수 시간과 방문 예약 여부는 방문 전 공식 홈페이지나 전화로 확인하세요."
+      }
+    ];
+
+    const mapEl = document.getElementById("nearby-map");
+    const fallbackEl = document.getElementById("nearby-map-fallback");
+    const listEl = document.getElementById("nearby-list");
+    const filtersEl = document.getElementById("nearby-filters");
+    const countEl = document.getElementById("nearby-count");
+    const statusEl = document.getElementById("nearby-status");
+    const scriptEl = document.getElementById("nearby-map-script");
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches === true;
+    const listItems = new Map();
+    const markers = new Map();
+    const sortedPlaces = PLACES
+      .map(place => ({ ...place, distance: distanceMeters(HOTEL, place) }))
+      .sort((a, b) => a.distance - b.distance);
+    const placeById = new Map(sortedPlaces.map(place => [place.id, place]));
+    let activeCategory = "all";
+    let map = null;
+    let poiLayer = null;
+    let mapTimeout = null;
+    let mapScriptDone = false;
+
+    function distanceMeters(from, to) {
+      const rad = value => value * Math.PI / 180;
+      const dLat = rad(to.lat - from.lat);
+      const dLng = rad(to.lng - from.lng);
+      const h = Math.sin(dLat / 2) ** 2
+        + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(dLng / 2) ** 2;
+      return 2 * 6371000 * Math.asin(Math.sqrt(h));
+    }
+
+    function formatDistance(meters) {
+      if (meters < 1000) return `약 ${Math.round(meters / 10) * 10}m`;
+      return `약 ${(meters / 1000).toFixed(1)}km`;
+    }
+
+    function googleDirectionsUrl(lat, lng) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+    }
+
+    function googlePlaceUrl(lat, lng) {
+      return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+
+    function osmUrl(lat, lng) {
+      return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+    }
+
+    function linkEl(text, href, external = false) {
+      const link = document.createElement("a");
+      link.textContent = text;
+      link.href = href;
+      if (external) {
+        link.target = "_blank";
+        link.rel = "noopener";
+      }
+      return link;
+    }
+
+    function categoryCount(category) {
+      return category === "all"
+        ? sortedPlaces.length
+        : sortedPlaces.filter(place => place.category === category).length;
+    }
+
+    function visiblePlaces() {
+      return sortedPlaces.filter(place => activeCategory === "all" || place.category === activeCategory);
+    }
+
+    function renderFilters() {
+      const fragment = document.createDocumentFragment();
+      for (const key of Object.keys(CATEGORIES)) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "nearby-filter";
+        button.dataset.category = key;
+        button.setAttribute("aria-pressed", String(key === activeCategory));
+        button.textContent = `${CATEGORIES[key].label} ${categoryCount(key)}`;
+        fragment.append(button);
+      }
+      filtersEl.replaceChildren(fragment);
+    }
+
+    function addMetaRow(meta, label, valueNode) {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.append(valueNode);
+      row.append(dt, dd);
+      meta.append(row);
+    }
+
+    function renderList() {
+      const fragment = document.createDocumentFragment();
+      for (const place of sortedPlaces) {
+        const category = CATEGORIES[place.category];
+        const item = document.createElement("li");
+        item.className = "nearby-item";
+        item.dataset.id = place.id;
+        item.dataset.category = place.category;
+
+        const head = document.createElement("div");
+        head.className = "nearby-item-head";
+        const badge = document.createElement("span");
+        badge.className = `nearby-badge nearby-badge-${place.category}`;
+        badge.textContent = category.label;
+        const distance = document.createElement("span");
+        distance.className = "nearby-distance";
+        distance.textContent = `호텔에서 ${formatDistance(place.distance)}`;
+        head.append(badge, distance);
+
+        const title = document.createElement("h3");
+        title.textContent = place.name;
+
+        const address = document.createElement("p");
+        address.className = "nearby-address";
+        address.textContent = place.address;
+
+        const meta = document.createElement("dl");
+        meta.className = "nearby-meta";
+        addMetaRow(meta, "영업", document.createTextNode(place.hours));
+        for (const phone of place.phones) {
+          addMetaRow(meta, phone.label, linkEl(phone.display, `tel:${phone.tel}`));
+        }
+        if (place.website) {
+          addMetaRow(meta, "링크", linkEl(place.website.label, place.website.href, true));
+        }
+
+        const desc = document.createElement("p");
+        desc.className = "nearby-desc";
+        desc.textContent = place.desc;
+
+        const actions = document.createElement("div");
+        actions.className = "nearby-actions";
+        const focusButton = document.createElement("button");
+        focusButton.type = "button";
+        focusButton.className = "nearby-action nearby-action-primary";
+        focusButton.dataset.focus = place.id;
+        focusButton.textContent = "지도에서 보기";
+        actions.append(
+          focusButton,
+          linkEl("Google 지도 길찾기", googleDirectionsUrl(place.lat, place.lng), true),
+          linkEl("OpenStreetMap", osmUrl(place.lat, place.lng), true)
+        );
+
+        item.append(head, title, address, meta, desc, actions);
+        listItems.set(place.id, item);
+        fragment.append(item);
+      }
+      listEl.replaceChildren(fragment);
+    }
+
+    function fillPopup(container, place) {
+      const badge = document.createElement("span");
+      badge.className = `nearby-badge nearby-badge-${place.category}`;
+      badge.textContent = CATEGORIES[place.category].label;
+      const title = document.createElement("strong");
+      title.textContent = place.name;
+      const distance = document.createElement("p");
+      distance.textContent = `호텔에서 직선거리 ${formatDistance(place.distance)}`;
+      const address = document.createElement("p");
+      address.textContent = place.address;
+      const hours = document.createElement("p");
+      hours.textContent = `영업: ${place.hours}`;
+      container.append(badge, title, distance, address, hours);
+      for (const phone of place.phones) {
+        const row = document.createElement("p");
+        row.append(`${phone.label}: `, linkEl(phone.display, `tel:${phone.tel}`));
+        container.append(row);
+      }
+      if (place.website) {
+        const row = document.createElement("p");
+        row.append(linkEl(place.website.label, place.website.href, true));
+        container.append(row);
+      }
+      const actions = document.createElement("div");
+      actions.className = "nearby-popup-actions";
+      actions.append(
+        linkEl("Google 지도 길찾기", googleDirectionsUrl(place.lat, place.lng), true),
+        linkEl("OpenStreetMap", osmUrl(place.lat, place.lng), true)
+      );
+      container.append(actions);
+    }
+
+    function highlightPlace(id) {
+      listItems.forEach((item, itemId) => {
+        item.classList.toggle("is-active", id !== null && itemId === id);
+      });
+    }
+
+    function clearHighlight(id) {
+      const item = listItems.get(id);
+      if (item) item.classList.remove("is-active");
+    }
+
+    function createMarker(place) {
+      const category = CATEGORIES[place.category];
+      const icon = L.divIcon({
+        className: "nearby-pin-wrap",
+        html: `<span class="nearby-pin nearby-pin-${place.category}">${category.pin}</span>`,
+        iconSize: [58, 28],
+        iconAnchor: [29, 14],
+        popupAnchor: [0, -16]
+      });
+      const marker = L.marker([place.lat, place.lng], {
+        icon,
+        title: place.name,
+        riseOnHover: true
+      });
+      const popup = document.createElement("div");
+      popup.className = "nearby-popup";
+      fillPopup(popup, place);
+      marker.bindPopup(popup, { maxWidth: 280, minWidth: 210 });
+      marker.on("popupopen", () => highlightPlace(place.id));
+      marker.on("popupclose", () => clearHighlight(place.id));
+      return marker;
+    }
+
+    function initMap() {
+      if (map || !window.L) return Boolean(map);
+      map = L.map(mapEl, {
+        center: [HOTEL.lat, HOTEL.lng],
+        zoom: 15,
+        scrollWheelZoom: false
+      });
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+      }).addTo(map);
+      poiLayer = L.layerGroup().addTo(map);
+
+      const hotelIcon = L.divIcon({
+        className: "nearby-pin-wrap",
+        html: '<span class="nearby-pin nearby-pin-hotel">호텔</span>',
+        iconSize: [58, 28],
+        iconAnchor: [29, 14],
+        popupAnchor: [0, -16]
+      });
+      const hotelPopup = document.createElement("div");
+      hotelPopup.className = "nearby-popup";
+      const hotelBadge = document.createElement("span");
+      hotelBadge.className = "nearby-badge nearby-badge-hotel";
+      hotelBadge.textContent = "기준 위치";
+      const hotelTitle = document.createElement("strong");
+      hotelTitle.textContent = HOTEL.name;
+      const hotelAddress = document.createElement("p");
+      hotelAddress.textContent = "6 Hoàng Minh Thảo, Xuân Đỉnh, Hà Nội";
+      const hotelActions = document.createElement("div");
+      hotelActions.className = "nearby-popup-actions";
+      hotelActions.append(
+        linkEl("Google 지도", googlePlaceUrl(HOTEL.lat, HOTEL.lng), true),
+        linkEl("OpenStreetMap", osmUrl(HOTEL.lat, HOTEL.lng), true)
+      );
+      hotelPopup.append(hotelBadge, hotelTitle, hotelAddress, hotelActions);
+      L.marker([HOTEL.lat, HOTEL.lng], {
+        icon: hotelIcon,
+        title: HOTEL.name,
+        zIndexOffset: 500
+      }).addTo(map).bindPopup(hotelPopup, { maxWidth: 280, minWidth: 210 });
+      return true;
+    }
+
+    function renderMarkers() {
+      if (!map || !poiLayer) return;
+      map.closePopup();
+      highlightPlace(null);
+      poiLayer.clearLayers();
+      markers.clear();
+      const visible = visiblePlaces();
+      const points = [[HOTEL.lat, HOTEL.lng]];
+      for (const place of visible) {
+        const marker = createMarker(place);
+        marker.addTo(poiLayer);
+        markers.set(place.id, marker);
+        points.push([place.lat, place.lng]);
+      }
+      if (visible.length) {
+        map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 16, animate: false });
+      } else {
+        map.setView([HOTEL.lat, HOTEL.lng], 15, { animate: false });
+      }
+      map.invalidateSize();
+    }
+
+    function updateStatus() {
+      if (!map) return;
+      const visible = visiblePlaces();
+      const label = activeCategory === "all" ? "전체" : CATEGORIES[activeCategory].label;
+      statusEl.textContent = `${label} ${visible.length}곳을 지도에 표시했습니다. 마커를 누르거나 목록의 '지도에서 보기'를 눌러 확인하세요.`;
+    }
+
+    function setCategory(category) {
+      if (!CATEGORIES[category]) return;
+      activeCategory = category;
+      for (const button of filtersEl.querySelectorAll("button[data-category]")) {
+        button.setAttribute("aria-pressed", String(button.dataset.category === category));
+      }
+      const visibleIds = new Set(visiblePlaces().map(place => place.id));
+      listItems.forEach((item, id) => {
+        item.hidden = !visibleIds.has(id);
+      });
+      countEl.textContent = category === "all"
+        ? `전체 ${visibleIds.size}곳`
+        : `${CATEGORIES[category].label} ${visibleIds.size}곳`;
+      if (map) {
+        renderMarkers();
+        updateStatus();
+      }
+    }
+
+    function showFallback(message) {
+      mapEl.hidden = true;
+      fallbackEl.hidden = false;
+      statusEl.textContent = message;
+    }
+
+    function onLeafletReady() {
+      if (mapScriptDone) return;
+      mapScriptDone = true;
+      if (mapTimeout) clearTimeout(mapTimeout);
+      mapEl.hidden = false;
+      fallbackEl.hidden = true;
+      try {
+        if (!initMap()) throw new Error("map unavailable");
+        renderMarkers();
+        updateStatus();
+      } catch (error) {
+        showFallback("지도를 초기화하지 못했습니다. 아래 시설 목록과 지도 링크를 이용하세요.");
+      }
+    }
+
+    filtersEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-category]");
+      if (!button) return;
+      setCategory(button.dataset.category);
+    });
+
+    listEl.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-focus]");
+      if (!button) return;
+      const place = placeById.get(button.dataset.focus);
+      const marker = markers.get(button.dataset.focus);
+      const mapPanel = mapEl.closest(".nearby-map-panel");
+      if (mapPanel) {
+        mapPanel.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "center"
+        });
+      }
+      if (!place || !marker || !map) {
+        statusEl.textContent = "지도를 아직 불러오지 못했습니다. 목록의 'Google 지도 길찾기'나 'OpenStreetMap' 링크를 이용하세요.";
+        return;
+      }
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: !reduceMotion });
+      marker.openPopup();
+      highlightPlace(place.id);
+    });
+
+    renderFilters();
+    renderList();
+    setCategory("all");
+
+    if (window.L) {
+      onLeafletReady();
+    } else if (scriptEl) {
+      scriptEl.addEventListener("load", onLeafletReady);
+      scriptEl.addEventListener("error", () => {
+        if (mapTimeout) clearTimeout(mapTimeout);
+        mapScriptDone = true;
+        showFallback("지도를 불러오지 못했습니다. 아래 시설 목록과 지도 링크를 이용하세요.");
+      });
+      mapTimeout = setTimeout(() => {
+        if (window.L || map) return;
+        showFallback("지도 서버 응답이 늦습니다. 아래 시설 목록과 지도 링크를 이용하세요.");
+      }, 15000);
+    } else {
+      showFallback("지도를 불러오지 못했습니다. 아래 시설 목록과 지도 링크를 이용하세요.");
+    }
+  })();
+</script>
+</body>
+</html>

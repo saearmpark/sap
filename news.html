@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 날씨</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-80">
+<link rel="stylesheet" href="assets/style.css?v=labels-81">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>.weather-advice{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.weather-advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.weather-advice-card{padding:12px;border-radius:8px;background:var(--bg)}.weather-advice-card strong{display:block;margin-bottom:5px}</style>
 </head>
@@ -52,8 +52,8 @@
     <p class="app-muted">날씨 자료: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. 예보를 한국어로 번역하고 두 지역의 요약 정보로 가공했습니다.</p>
   </main>
 </div>
-<script src="assets/common.js?v=labels-80"></script>
-<script src="assets/auth.js?v=labels-80"></script>
+<script src="assets/common.js?v=labels-81"></script>
+<script src="assets/auth.js?v=labels-81"></script>
 <script id="weather-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
   (() => {
@@ -411,6 +411,6 @@
     setInterval(load, WEATHER_REFRESH_INTERVAL);
   })();
 </script>
-<script src="assets/theme.js?v=labels-80"></script>
+<script src="assets/theme.js?v=labels-81"></script>
 </body>
 </html>
