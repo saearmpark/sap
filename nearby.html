@@ -34,12 +34,17 @@
   .nearby-filter:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nearby-count { color: var(--ink-soft); font-family: var(--mono); font-size: 12px; white-space: nowrap; }
   .nearby-map-panel { margin: 0; }
-  .nearby-map { height: 460px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; }
+  .nearby-map { height: 460px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); overflow: hidden; transition: border-color .15s ease, box-shadow .15s ease; }
+  .nearby-map.is-wheel-zoom { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .nearby-map:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .nearby-map-fallback { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px dashed var(--border); border-radius: 12px; background: var(--surface); color: var(--ink-soft); font-size: 14px; line-height: 1.7; }
   .nearby-map-fallback[hidden], .nearby-map[hidden] { display: none; }
   .nearby-map-fallback strong { color: var(--ink); font-size: 15px; }
   .nearby-map-fallback p { margin: 0; }
   .nearby-map-fallback a { align-self: flex-start; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .nearby-map-hint { margin: 8px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
+  .nearby-map-hint[hidden] { display: none; }
+  .nearby-map.is-wheel-zoom ~ .nearby-map-hint { color: var(--ink); }
   .nearby-status { margin: 8px 0 0; color: var(--ink-soft); font-size: 12.5px; line-height: 1.6; }
   .nearby-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 0; padding: 0; list-style: none; }
   .nearby-item { min-width: 0; display: flex; flex-direction: column; padding: 16px 18px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); scroll-margin-top: 18px; transition: border-color .15s ease, box-shadow .15s ease; }
@@ -94,7 +99,7 @@
     .nearby-map { height: 300px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .nearby-item { transition: none; }
+    .nearby-item, .nearby-map { transition: none; }
   }
 </style>
 </head>
@@ -121,6 +126,7 @@
         <p>인터넷 연결을 확인한 뒤 새로고침하거나, 아래 시설 목록의 'Google 지도 길찾기'와 'OpenStreetMap' 링크를 이용하세요.</p>
         <a href="https://www.openstreetmap.org/#map=15/21.06193/105.79634" target="_blank" rel="noopener">OpenStreetMap에서 주변 보기</a>
       </div>
+      <p id="nearby-map-hint" class="nearby-map-hint">지도를 클릭한 뒤 마우스 휠을 위·아래로 움직이면 확대·축소됩니다. 지도 밖으로 마우스가 나가면 휠 줌이 꺼집니다.</p>
       <p id="nearby-status" class="nearby-status" role="status" aria-live="polite">지도를 불러오는 중입니다...</p>
     </section>
 
@@ -325,6 +331,7 @@
 
     const mapEl = document.getElementById("nearby-map");
     const fallbackEl = document.getElementById("nearby-map-fallback");
+    const hintEl = document.getElementById("nearby-map-hint");
     const listEl = document.getElementById("nearby-list");
     const filtersEl = document.getElementById("nearby-filters");
     const countEl = document.getElementById("nearby-count");
@@ -540,6 +547,14 @@
       return marker;
     }
 
+    function setWheelZoom(enabled) {
+      if (!map || !map.scrollWheelZoom) return;
+      if (enabled) map.scrollWheelZoom.enable();
+      else map.scrollWheelZoom.disable();
+      mapEl.classList.toggle("is-wheel-zoom", enabled);
+      mapEl.dataset.wheelZoom = enabled ? "on" : "off";
+    }
+
     function initMap() {
       if (map || !window.L) return Boolean(map);
       map = L.map(mapEl, {
@@ -547,6 +562,15 @@
         zoom: 15,
         scrollWheelZoom: false
       });
+      map.on("click focus", () => setWheelZoom(true));
+      map.on("blur", () => setWheelZoom(false));
+      map.on("zoomend", () => {
+        mapEl.dataset.zoom = String(map.getZoom());
+      });
+      mapEl.addEventListener("mouseleave", () => setWheelZoom(false));
+      mapEl.dataset.zoom = String(map.getZoom());
+      mapEl.dataset.wheelZoom = "off";
+      map.scrollWheelZoom.disable();
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
@@ -635,6 +659,7 @@
     function showFallback(message) {
       mapEl.hidden = true;
       fallbackEl.hidden = false;
+      if (hintEl) hintEl.hidden = true;
       statusEl.textContent = message;
     }
 
@@ -644,6 +669,7 @@
       if (mapTimeout) clearTimeout(mapTimeout);
       mapEl.hidden = false;
       fallbackEl.hidden = true;
+      if (hintEl) hintEl.hidden = false;
       try {
         if (!initMap()) throw new Error("map unavailable");
         renderMarkers();

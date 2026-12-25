@@ -897,9 +897,50 @@ try {
     check(nearbyMapState.pins === 14 && nearbyMapState.fallbackHidden && !nearbyMapState.mapHidden
       && nearbyMapState.status.includes("전체 13곳을 지도에 표시"),
       "주변 지도에 호텔과 시설 13곳 마커가 표시되고 상태를 안내합니다", JSON.stringify(nearbyMapState));
+
+    const nearbyWheel = await evaluate(`(async () => {
+      const map = document.getElementById("nearby-map");
+      const hint = document.getElementById("nearby-map-hint");
+      const rect = map.getBoundingClientRect();
+      const point = { clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 };
+      const before = {
+        zoom: map.dataset.zoom,
+        wheel: map.dataset.wheelZoom,
+        hintVisible: Boolean(hint && hint.getClientRects().length > 0)
+      };
+      const ignored = new WheelEvent("wheel", { deltaY: -120, bubbles: true, cancelable: true, ...point });
+      map.dispatchEvent(ignored);
+      map.click();
+      const active = {
+        wheel: map.dataset.wheelZoom,
+        activeClass: map.classList.contains("is-wheel-zoom"),
+        hintEmphasized: hint ? hint.matches(".nearby-map.is-wheel-zoom ~ .nearby-map-hint") : false
+      };
+      map.dispatchEvent(new WheelEvent("wheel", { deltaY: -180, bubbles: true, cancelable: true, ...point }));
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const zoomedIn = map.dataset.zoom;
+      map.dispatchEvent(new WheelEvent("wheel", { deltaY: 180, bubbles: true, cancelable: true, ...point }));
+      await new Promise(resolve => setTimeout(resolve, 800));
+      const zoomedOut = map.dataset.zoom;
+      map.dispatchEvent(new MouseEvent("mouseleave", { bubbles: false }));
+      const afterLeave = {
+        wheel: map.dataset.wheelZoom,
+        activeClass: map.classList.contains("is-wheel-zoom")
+      };
+      return { before, ignoredPrevented: ignored.defaultPrevented, active, zoomedIn, zoomedOut, afterLeave };
+    })()`);
+    check(Number.isFinite(Number(nearbyWheel.before.zoom)) && nearbyWheel.before.wheel === "off" && nearbyWheel.before.hintVisible
+      && !nearbyWheel.ignoredPrevented
+      && nearbyWheel.active.wheel === "on" && nearbyWheel.active.activeClass && nearbyWheel.active.hintEmphasized
+      && nearbyWheel.zoomedIn === String(Number(nearbyWheel.before.zoom) + 1)
+      && nearbyWheel.zoomedOut === nearbyWheel.before.zoom
+      && nearbyWheel.afterLeave.wheel === "off" && !nearbyWheel.afterLeave.activeClass,
+      "지도를 클릭한 뒤 마우스 휠로 확대·축소하고 지도 밖으로 마우스가 나가면 휠 줌을 끕니다", JSON.stringify(nearbyWheel));
   } else {
-    check(nearbyMapState.mapHidden && !nearbyMapState.fallbackHidden && nearbyMapState.status.length > 0,
-      "지도 스크립트를 불러오지 못하면 목록과 외부 지도 링크 안내를 표시합니다", JSON.stringify(nearbyMapState));
+    const fallbackHintHidden = await evaluate(`document.getElementById("nearby-map-hint")?.hidden === true`);
+    check(nearbyMapState.mapHidden && !nearbyMapState.fallbackHidden && nearbyMapState.status.length > 0
+      && fallbackHintHidden,
+      "지도 스크립트를 불러오지 못하면 목록과 외부 지도 링크 안내를 표시하고 휠 줌 안내를 숨깁니다", JSON.stringify(nearbyMapState));
   }
   await evaluate(`document.querySelector('#nearby-filters button[data-category="convenience"]').click()`);
   const nearbyConvenience = await evaluate(`({
