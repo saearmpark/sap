@@ -3,8 +3,10 @@ package com.codestudio.board;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -31,6 +33,12 @@ public class AiController {
                 ? service.ask(userId, question)
                 : service.ask(userId, question, history);
         return ResponseEntity.ok(Map.of("answer", answer));
+    }
+
+    @DeleteMapping("/memory")
+    public ResponseEntity<Void> clearMemory(Authentication authentication) {
+        service.clearMemory((Long) authentication.getPrincipal());
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     public record AskRequest(String question, List<AiQuestionService.ConversationTurn> history) {

@@ -110,11 +110,12 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 
 ### AI 문의
 
-로그인한 사용자의 질문을 Google Gemini API로 보내 답변을 받습니다. 같은 페이지에서 후속 질문을 이어갈 수 있으며, 최근 5개 대화를 문맥으로 함께 보냅니다. 대화 내용은 브라우저 메모리에만 유지되고 새로고침하면 초기화됩니다. 질문과 답변은 서버 DB에 저장하지 않으며 Gemini 요청에도 `store: false`를 지정합니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
+로그인한 사용자의 질문을 Google Gemini API로 보내 답변을 받습니다. 같은 페이지에서 후속 질문을 이어갈 수 있으며, 최근 5개 대화를 문맥으로 함께 보냅니다. Gemini는 답변과 함께 대화의 핵심만 1,200자 이내로 요약하고, 요약은 계정별 `user_data`의 `ai-memory` 항목에 계속 저장합니다. 질문·답변 원문은 DB에 저장하지 않습니다. Gemini 요청에는 `store: false`를 지정하고, 계정을 삭제하면 요약도 함께 지워집니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | POST | `/api/ai/ask` | 질문(`question`)과 선택 대화 이력(`history`)을 보내 답변(`answer`)을 반환. `Authorization: Bearer <token>` 필요 |
+| DELETE | `/api/ai/memory` | 현재 계정의 저장된 AI 요약을 초기화 |
 
 요청·응답 예시:
 
@@ -145,7 +146,7 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 SAP_AI_TIMEOUT_SECONDS=25
 ```
 
-`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)를 사용합니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
+`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받습니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
 
 ### 계정과 일정
 
@@ -168,7 +169,7 @@ SAP_AI_TIMEOUT_SECONDS=25
 | GET | `/api/user-data/{key}` | 로그인한 사용자의 동기화 데이터 조회 (없으면 404) |
 | PUT | `/api/user-data/{key}` | 로그인한 사용자의 동기화 데이터 저장 (JSON 객체·배열, 300KB 이하) |
 
-게시판·자료실·일정·계정 동기화 API에는 `Authorization: Bearer <token>` 헤더가 필요합니다. `user-data` 키는 영문 소문자·숫자·하이픈 1~40자이며, 현재 차량 기록은 `vehicle-log`, 번역 표현 보정은 `translator-memory`를 사용합니다. 데이터는 로그인한 사용자별로 분리되고 계정을 삭제하면 함께 지워집니다. 회원가입은 아이디(영문 소문자·숫자·밑줄 3~30자), 표시 이름(1~30자), 비밀번호(8자 이상)를 받으며, 가입 직후 승인되어 바로 로그인할 수 있습니다. 발급 토큰은 7일 동안 유효합니다.
+게시판·자료실·일정·계정 동기화 API에는 `Authorization: Bearer <token>` 헤더가 필요합니다. `user-data` 키는 영문 소문자·숫자·하이픈 1~40자이며, 현재 차량 기록은 `vehicle-log`, 번역 표현 보정은 `translator-memory`, AI 문의 요약은 `ai-memory`를 사용합니다. 데이터는 로그인한 사용자별로 분리되고 계정을 삭제하면 함께 지워집니다. 회원가입은 아이디(영문 소문자·숫자·밑줄 3~30자), 표시 이름(1~30자), 비밀번호(8자 이상)를 받으며, 가입 직후 승인되어 바로 로그인할 수 있습니다. 발급 토큰은 7일 동안 유효합니다.
 
 첫 관리자 계정은 애플리케이션 시작 시 다음 환경변수로 만듭니다. Render에서는 서비스의 **Environment** 설정에 두 값을 입력하고 재배포하세요. 관리자 비밀번호는 12자 이상이어야 하며 코드나 GitHub에 저장하지 마세요.
 
