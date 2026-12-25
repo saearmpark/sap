@@ -43,4 +43,17 @@ class UserDataRepositoryTest {
         assertTrue(data.findByOwnerIdAndDataKey(1L, "translator-memory").isEmpty());
         assertTrue(data.findByOwnerIdAndDataKey(2L, "vehicle-log").isPresent());
     }
+
+    @Test
+    void deletesOneDataKeyWithoutAffectingOtherRecords() {
+        data.save(new UserData(1L, "ai-memory", "{\"summary\":\"x\"}", 100L));
+        data.save(new UserData(1L, "vehicle-log", "{}", 100L));
+        data.save(new UserData(2L, "ai-memory", "{}", 100L));
+
+        data.deleteByOwnerIdAndDataKey(1L, "ai-memory");
+
+        assertTrue(data.findByOwnerIdAndDataKey(1L, "ai-memory").isEmpty());
+        assertTrue(data.findByOwnerIdAndDataKey(1L, "vehicle-log").isPresent());
+        assertTrue(data.findByOwnerIdAndDataKey(2L, "ai-memory").isPresent());
+    }
 }

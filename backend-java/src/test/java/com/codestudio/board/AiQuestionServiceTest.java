@@ -12,6 +12,7 @@ import java.net.http.HttpTimeoutException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -21,6 +22,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class AiQuestionServiceTest {
 
@@ -233,5 +239,59 @@ class AiQuestionServiceTest {
         now.addAndGet(AiQuestionService.RATE_LIMIT_WINDOW_MILLIS);
         assertEquals("답변", service.ask(1L, "창이 지난 질문"));
         assertEquals(AiQuestionService.MAX_REQUESTS_PER_WINDOW + 2, calls.get());
+    }
+
+    @Test
+    void loadsPreviousSummaryAndPersistsMergedSummary() throws Exception {
+        UserDataRepository repository = mock(UserDataRepository.class);
+        AtomicReference<UserData> stored = new AtomicReference<>();
+        when(repository.findByOwnerIdAndDataKey(9L, AiQuestionService.MEMORY_DATA_KEY))
+                .thenAnswer(invocation -> Optional.ofNullable(stored.get()));
+        when(repository.save(any(UserData.class))).thenAnswer(invocation -> {
+            UserData row = invocation.getArgument(0);
+            stored.set(row);
+            return row;
+        });
+        AtomicReference<String> secondInput = new AtomicReference<>();
+        AtomicInteger calls = new AtomicInteger();
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, timeout) -> {
+                    String input = mapper.readTree(body).path("input").asText();
+                    if (calls.incrementAndGet() == 1) {
+                        return modelOutput("첫 답변", "기존 상황: 사용자는 자바를 공부 중");
+                    }
+                    secondInput.set(input);
+                    return modelOutput("다음 답변", "기존 상황: 자바 학습 중, 스프링 질문도 진행");
+                }, ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
+                new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
+
+        assertEquals("첫 답변", service.ask(9L, "자바를 공부합니다"));
+        assertEquals("다음 답변", service.ask(9L, "스프링 질문", List.of(
+                new AiQuestionService.ConversationTurn("자바를 공부합니다", "첫 답변"))));
+
+        assertTrue(secondInput.get().contains("기존 상황: 사용자는 자바를 공부 중"));
+        assertTrue(secondInput.get().contains("스프링 질문"));
+        assertTrue(stored.get().getPayload().contains("기존 상황: 자바 학습 중, 스프링 질문도 진행"));
+        assertEquals(AiQuestionService.MEMORY_DATA_KEY, stored.get().getDataKey());
+        verify(repository, org.mockito.Mockito.times(2)).save(any(UserData.class));
+    }
+
+    @Test
+    void clearMemoryDeletesOnlyTheAiMemoryRecord() {
+        UserDataRepository repository = mock(UserDataRepository.class);
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, timeout) -> new AiQuestionService.UpstreamResponse(200, "{}"),
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
+                new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
+
+        service.clearMemory(27L);
+
+        verify(repository).deleteByOwnerIdAndDataKey(27L, AiQuestionService.MEMORY_DATA_KEY);
+    }
+
+    private AiQuestionService.UpstreamResponse modelOutput(String answer, String summary) throws IOException {
+        String output = mapper.writeValueAsString(Map.of("answer", answer, "memory_summary", summary));
+        return new AiQuestionService.UpstreamResponse(200,
+                mapper.writeValueAsString(Map.of("status", "completed", "output_text", output)));
     }
 }

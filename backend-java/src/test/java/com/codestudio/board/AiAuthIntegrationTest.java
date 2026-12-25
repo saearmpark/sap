@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -77,6 +78,19 @@ class AiAuthIntegrationTest {
                         .content("{\"question\":\"안녕하세요\"}"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(aiQuestionService);
+    }
+
+    @Test
+    void requiresLoginToClearAiMemory() throws Exception {
+        mvc.perform(delete("/api/ai/memory"))
+                .andExpect(status().isUnauthorized());
+
+        String token = registerAndLogin("ai_memory_clear", "AI memory clear");
+        mvc.perform(delete("/api/ai/memory")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+
+        verify(aiQuestionService).clearMemory(anyLong());
     }
 
     @Test

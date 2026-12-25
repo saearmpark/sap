@@ -21,6 +21,7 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * Google Gemini Interactions API로 로그인한 사용자의 질문과 후속 대화를 처리합니다.
@@ -42,6 +43,7 @@ public class AiQuestionService {
     static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
     static final String API_REVISION = "2026-05-20";
     static final int MAX_OUTPUT_TOKENS = 2048;
+    private static final int USER_LOCK_STRIPES = 64;
 
     private static final String SYSTEM_INSTRUCTION =
             "당신은 사피엔스 사이트의 친절한 한국어 AI 도우미입니다. "
@@ -73,6 +75,8 @@ public class AiQuestionService {
     private final Duration timeout;
     private final AiRateLimiter rateLimiter;
     private final UserDataRepository userDataRepository;
+    // Bounded lock stripes serialize each account's memory read/merge/write without retaining a lock per account.
+    private final ReentrantLock[] userLocks = createUserLocks();
 
     @Autowired
     public AiQuestionService(ObjectMapper mapper,
@@ -107,6 +111,16 @@ public class AiQuestionService {
     }
 
     public String ask(long userId, String rawQuestion, List<ConversationTurn> history) {
+        ReentrantLock lock = lockForUser(userId);
+        lock.lock();
+        try {
+            return askLocked(userId, rawQuestion, history);
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private String askLocked(long userId, String rawQuestion, List<ConversationTurn> history) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
         if (question.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문을 입력해주세요.");
@@ -159,9 +173,27 @@ public class AiQuestionService {
     }
 
     public void clearMemory(long userId) {
-        if (userDataRepository != null) {
-            userDataRepository.deleteByOwnerIdAndDataKey(userId, MEMORY_DATA_KEY);
+        ReentrantLock lock = lockForUser(userId);
+        lock.lock();
+        try {
+            if (userDataRepository != null) {
+                userDataRepository.deleteByOwnerIdAndDataKey(userId, MEMORY_DATA_KEY);
+            }
+        } finally {
+            lock.unlock();
         }
+    }
+
+    private ReentrantLock lockForUser(long userId) {
+        return userLocks[Math.floorMod(Long.hashCode(userId), userLocks.length)];
+    }
+
+    private static ReentrantLock[] createUserLocks() {
+        ReentrantLock[] locks = new ReentrantLock[USER_LOCK_STRIPES];
+        for (int index = 0; index < locks.length; index++) {
+            locks[index] = new ReentrantLock();
+        }
+        return locks;
     }
 
     private String buildInput(String question, List<ConversationTurn> history, String memorySummary) {

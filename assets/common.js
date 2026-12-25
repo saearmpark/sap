@@ -1,5 +1,9 @@
 (() => {
-  const API_ROOT = "https://board-backend-nngx.onrender.com/api";
+  const isLocalDevelopment = ["localhost", "127.0.0.1"].includes(location.hostname)
+    && ["5500", "8080"].includes(location.port);
+  const API_ROOT = isLocalDevelopment
+    ? `${location.protocol}//${location.hostname}:8080/api`
+    : "https://board-backend-nngx.onrender.com/api";
 
   const NAV = [
     { href: "index.html", label: "홈" },
