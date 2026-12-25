@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 검색</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-81">
+<link rel="stylesheet" href="assets/style.css?v=labels-83">
 <style>
   .search-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .search-form input[type="search"] {
@@ -61,8 +61,8 @@
     <div id="search-results"></div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-81"></script>
-<script src="assets/auth.js?v=labels-81"></script>
+<script src="assets/common.js?v=labels-83"></script>
+<script src="assets/auth.js?v=labels-83"></script>
 <script>
   (() => {
     const form = document.getElementById("search-form");
@@ -159,9 +159,15 @@
         });
         staticIndex.push({
           key: "apps",
-          title: "업무용 데스크톱 도구",
-          text: "공용자료 InputRecorder FileRenamer DuplicateFinder FolderOrganizer ImageBatch 키보드 마우스 녹화 파일 이름 변경 중복 파일 찾기 폴더 정리 이미지 일괄 변환",
+          title: "공용 도구",
+          text: "공용자료 AI 문의 Google Gemini 제미나이 인공지능 질문 답변 챗봇 데스크톱 도구 InputRecorder FileRenamer DuplicateFinder FolderOrganizer ImageBatch 키보드 마우스 녹화 파일 이름 변경 중복 파일 찾기 폴더 정리 이미지 일괄 변환",
           href: "apps.html"
+        });
+        staticIndex.push({
+          key: "apps",
+          title: "AI 문의",
+          text: "AI 문의 Google Gemini 제미나이 인공지능 질문 답변 챗봇 로그인 공용 도구",
+          href: "ai.html"
         });
         staticIndex.push({
           key: "news",
@@ -447,6 +453,6 @@
     }
   })();
 </script>
-<script src="assets/theme.js?v=labels-81"></script>
+<script src="assets/theme.js?v=labels-83"></script>
 </body>
 </html>

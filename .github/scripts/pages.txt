@@ -20,6 +20,7 @@ notice.html
 chat.html
 files.html
 apps.html
+ai.html
 calendar.html
 login.html
 admin.html

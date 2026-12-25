@@ -34,7 +34,8 @@
     ] },
     { label: "소통", items: [
       { href: "board.html", label: "게시판" },
-      { href: "chat.html", label: "대화" }
+      { href: "chat.html", label: "대화" },
+      { href: "ai.html", label: "AI 문의" }
     ] },
     { label: "자료", items: [
       { href: "files.html", label: "자료실" },

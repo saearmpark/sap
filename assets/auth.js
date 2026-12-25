@@ -2,7 +2,7 @@
   const API_ROOT = window.SAPCommon?.API_ROOT || "https://board-backend-nngx.onrender.com/api";
   const tokenKey = "sap-access-token";
   const userKey = "sap-user";
-  const allowedNextPages = ["index.html", "board.html", "notice.html", "files.html", "calendar.html", "learn.html", "reading.html", "game.html", "admin.html", "chat.html", "search.html", "notifications.html", "profile.html"];
+  const allowedNextPages = ["index.html", "board.html", "notice.html", "files.html", "calendar.html", "learn.html", "reading.html", "game.html", "admin.html", "chat.html", "search.html", "notifications.html", "profile.html", "ai.html"];
 
   function getToken() {
     try { return localStorage.getItem(tokenKey) || ""; } catch { return ""; }

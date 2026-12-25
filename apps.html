@@ -4,22 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="InputRecorder, FileRenamer, DuplicateFinder, FolderOrganizer, ImageBatch 등 업무용 데스크톱 도구를 소개합니다.">
+<meta name="description" content="Google Gemini 기반 AI 문의와 InputRecorder, FileRenamer, DuplicateFinder, FolderOrganizer, ImageBatch 등 공용 도구를 소개합니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/apps.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="사피엔스 — 데스크톱 도구">
-<meta property="og:description" content="InputRecorder, FileRenamer, DuplicateFinder, FolderOrganizer, ImageBatch 등 업무용 데스크톱 도구를 소개합니다.">
+<meta property="og:title" content="사피엔스 — 공용 도구">
+<meta property="og:description" content="Google Gemini 기반 AI 문의와 InputRecorder, FileRenamer, DuplicateFinder, FolderOrganizer, ImageBatch 등 공용 도구를 소개합니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/apps.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="assets/icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<title>사피엔스 — 데스크톱 도구</title>
+<title>사피엔스 — 공용 도구</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-81">
+<link rel="stylesheet" href="assets/style.css?v=labels-83">
 <style>
   .tool-card h2 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; font-size: 16px; }
   .tool-tag { font-family: var(--mono); font-size: 11px; color: var(--accent); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
@@ -56,10 +56,22 @@
     <nav class="nav-group" data-nav></nav>
   </aside>
   <main class="main">
-    <div class="eyebrow">DESKTOP TOOLS</div>
-    <h1>업무용 데스크톱 도구</h1>
+    <div class="eyebrow">TOOLS</div>
+    <h1>공용 도구</h1>
 
     <div class="grid">
+      <div class="card tool-card">
+        <h2>AI 문의 <span class="tool-tag">Google Gemini · 로그인 필요</span></h2>
+        <p>로그인한 사용자만 간단한 질문을 입력해 AI의 답변을 받아볼 수 있습니다.</p>
+        <ul class="tool-points">
+          <li>질문당 1,000자 이내로 한 번에 하나의 답변 제공</li>
+          <li>사용자별 1분에 5번까지 질문 가능</li>
+          <li>질문과 답변은 서버에 저장되지 않음</li>
+        </ul>
+        <div class="tool-actions">
+          <a class="tool-button" href="ai.html">AI 문의 열기</a>
+        </div>
+      </div>
       <div class="card tool-card">
         <h2>InputRecorder <span class="tool-tag">키보드·마우스 녹화/재생</span></h2>
         <p>마우스와 키보드 동작을 녹화해 매크로로 재생합니다.</p>
@@ -143,8 +155,8 @@
     </div>
   </main>
 </div>
-<script src="assets/common.js?v=labels-81"></script>
-<script src="assets/auth.js?v=labels-81"></script>
-<script src="assets/theme.js?v=labels-81"></script>
+<script src="assets/common.js?v=labels-83"></script>
+<script src="assets/auth.js?v=labels-83"></script>
+<script src="assets/theme.js?v=labels-83"></script>
 </body>
 </html>

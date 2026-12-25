@@ -1,0 +1,32 @@
+package com.codestudio.board;
+
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/ai")
+public class AiController {
+
+    private final AiQuestionService service;
+
+    public AiController(AiQuestionService service) {
+        this.service = service;
+    }
+
+    @PostMapping("/ask")
+    public ResponseEntity<Map<String, String>> ask(@RequestBody(required = false) AskRequest request,
+            Authentication authentication) {
+        Long userId = (Long) authentication.getPrincipal();
+        String answer = service.ask(userId, request == null ? null : request.question());
+        return ResponseEntity.ok(Map.of("answer", answer));
+    }
+
+    public record AskRequest(String question) {
+    }
+}

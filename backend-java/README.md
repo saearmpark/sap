@@ -1,6 +1,6 @@
 # Java 백엔드
 
-Spring Boot 기반 게시판·자료실 API입니다. 프로젝트 루트의 정적 화면(`board.html`, `notice.html`, `files.html`)이 운영 API를 호출합니다.
+Spring Boot 기반 게시판·자료실 API입니다. 프로젝트 루트의 정적 화면(`board.html`, `notice.html`, `files.html`, `ai.html`)이 운영 API를 호출합니다.
 
 ## 실행 환경
 
@@ -107,6 +107,34 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 | 메서드 | 경로 | 설명 |
 |---|---|---|
 | GET | `/api/stocks` | 시세 목록(이름, 심볼, 그룹, 현재가, 등락, 통화, 장 세션·마감 여부)과 `partial`(일부 지연) 여부. 로그인 없이 조회 가능 |
+
+### AI 문의
+
+로그인한 사용자의 간단한 질문 하나를 Google Gemini API로 보내 답변을 받습니다. 질문과 답변은 서버 DB에 저장하지 않으며 Gemini 요청에도 `store: false`를 지정합니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
+
+| 메서드 | 경로 | 설명 |
+|---|---|---|
+| POST | `/api/ai/ask` | 질문(`question`)을 보내 답변(`answer`)을 반환. `Authorization: Bearer <token>` 필요 |
+
+요청·응답 예시:
+
+```json
+{ "question": "하노이는 어느 나라 수도인가요?" }
+```
+
+```json
+{ "answer": "하노이는 베트남의 수도입니다." }
+```
+
+Render 서비스의 **Environment**에 Google AI Studio에서 발급받은 API 키를 `GEMINI_API_KEY`로 설정하고 재배포하세요. 키는 저장소나 정적 파일에 기록하지 마세요.
+
+```text
+GEMINI_API_KEY=Google_AI_Studio에서_발급받은_키
+GEMINI_MODEL=gemini-3.5-flash-lite
+SAP_AI_TIMEOUT_SECONDS=25
+```
+
+`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)를 사용합니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
 
 ### 계정과 일정
 

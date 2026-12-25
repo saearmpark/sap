@@ -1,0 +1,125 @@
+package com.codestudio.board;
+
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.util.Map;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.server.ResponseStatusException;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestPropertySource(properties = {
+        "spring.datasource.url=jdbc:h2:mem:ai-auth-test;DB_CLOSE_DELAY=-1",
+        "spring.datasource.driver-class-name=org.h2.Driver",
+        "spring.datasource.username=sa",
+        "spring.datasource.password=",
+        "spring.jpa.hibernate.ddl-auto=create-drop",
+        "sap.admin.username=admin",
+        "sap.admin.password=integration-test-password"
+})
+class AiAuthIntegrationTest {
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private ObjectMapper json;
+
+    @MockBean
+    private AiQuestionService aiQuestionService;
+
+    private String registerAndLogin(String username, String displayName) throws Exception {
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of(
+                                "username", username,
+                                "displayName", displayName,
+                                "password", "password123"))))
+                .andExpect(status().isCreated());
+        String response = mvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of(
+                                "username", username,
+                                "password", "password123"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return json.readTree(response).get("accessToken").asText();
+    }
+
+    @Test
+    void requiresLoginForAiQuestions() throws Exception {
+        mvc.perform(post("/api/ai/ask")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"안녕하세요\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"안녕하세요\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(aiQuestionService);
+    }
+
+    @Test
+    void authenticatedUserReceivesAnswer() throws Exception {
+        String token = registerAndLogin("ai_tester", "AI 테스터");
+        when(aiQuestionService.ask(anyLong(), eq("하노이는 어느 나라인가요?"))).thenReturn("베트남입니다.");
+
+        mvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("question", "하노이는 어느 나라인가요?"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value("베트남입니다."));
+        verify(aiQuestionService).ask(anyLong(), eq("하노이는 어느 나라인가요?"));
+    }
+
+    @Test
+    void returnsFriendlyJsonMessageWhenAiRejectsRequest() throws Exception {
+        String token = registerAndLogin("ai_limited", "제한 사용자");
+        when(aiQuestionService.ask(anyLong(), anyString()))
+                .thenThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "질문은 1분에 5번까지 보낼 수 있습니다. 잠시 후 다시 시도해주세요."));
+
+        mvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"question\":\"질문\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message")
+                        .value("질문은 1분에 5번까지 보낼 수 있습니다. 잠시 후 다시 시도해주세요."));
+    }
+
+    @Test
+    void missingQuestionIsPassedToValidation() throws Exception {
+        String token = registerAndLogin("ai_blank", "빈 질문 사용자");
+        when(aiQuestionService.ask(anyLong(), isNull()))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문을 입력해주세요."));
+
+        mvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("질문을 입력해주세요."));
+    }
+}
