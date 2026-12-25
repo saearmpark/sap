@@ -17,6 +17,10 @@ tools/desktop/*.spec
 *.lock.db
 backend-java/backups/
 
+# 개인 차량 기록 백업 파일은 저장소에 올리지 않습니다.
+/vehicle-signed-records-backup.json
+/베트남-회사차량-기록-백업.json
+
 # 실행 중 생성되는 로컬 H2 DB 폴더
 /data/
 backend-java/data/
