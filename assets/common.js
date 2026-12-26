@@ -34,6 +34,7 @@
     { label: "제작", items: [
       { href: "learn.html", label: "앱" },
       { href: "game.html", label: "게임" },
+      { href: "survival.html", label: "생존 RPG" },
       { href: "reading.html", label: "독서" }
     ] },
     { label: "소통", items: [

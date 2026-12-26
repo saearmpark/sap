@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#202124">
+<meta name="description" content="약 30만 년 전 호모 사피엔스의 첫 생존자가 되어 사바나에서 살아남는 2D 탑다운 생존 RPG. 물과 먹이를 찾고, 돌칼·창·모닥불·간이 잠자리를 만들며 밤과 포식자를 피해 다음 날을 맞이합니다. 진행은 브라우저에 자동 저장됩니다.">
+<link rel="canonical" href="https://saearmpark.github.io/sap/survival.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="사피엔스">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="사피엔스 — 호모 사피엔스 첫 생존자">
+<meta property="og:description" content="약 30만 년 전 동아프리카 사바나, 호모 사피엔스의 첫 생존자가 되어 물과 먹이, 도구, 불, 잠자리를 마련하며 다음 날을 살아남는 2D 탑다운 생존 RPG입니다.">
+<meta property="og:url" content="https://saearmpark.github.io/sap/survival.html">
+<meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="assets/icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>사피엔스 — 호모 사피엔스 첫 생존자</title>
+<script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
+<link rel="stylesheet" href="assets/style.css?v=labels-86">
+<style>
+  .survival-main { max-width: 1060px; }
+  .survival-lead { max-width: 780px; margin: 0 0 18px; color: var(--ink-soft); font-size: 14.5px; line-height: 1.7; }
+  .survival-shell { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 14px; }
+  .survival-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 10px; }
+  .survival-clock { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; }
+  .survival-clock strong { font-size: 16px; }
+  #survival-clock { font-family: var(--mono); font-size: 15px; }
+  .survival-pill { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .survival-place { background: #e7d8b4; color: #3b2d17; }
+  :root[data-theme="dark"] .survival-place { background: #4d3e25; color: #f4e6c8; }
+  .survival-top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .survival-save { color: var(--ink-soft); font-size: 12px; }
+  .survival-btn { font-family: var(--sans); font-size: 13px; line-height: 1.35; min-height: 38px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; text-align: center; }
+  .survival-btn:hover { opacity: 0.92; }
+  .survival-btn:disabled { opacity: 0.48; cursor: not-allowed; }
+  .survival-btn-quiet { background: var(--bg); color: var(--ink); border-color: var(--border); }
+  .survival-btn-primary { background: #d99a3d; color: #1f1508 !important; font-weight: 700; border-color: #b77d27; }
+  .survival-btn-sand { background: #ecd9ae; color: #2b1f10 !important; font-weight: 600; border-color: #c8ae7a; }
+  .survival-btn:focus-visible, .survival-dpad-btn:focus-visible { outline: 3px solid #e2a544; outline-offset: 2px; }
+  .survival-goals { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .survival-goal { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--ink-soft); font-size: 12px; }
+  .survival-goal.is-done { border-color: #6f8a3e; background: #e6edd4; color: #334412; font-weight: 700; }
+  :root[data-theme="dark"] .survival-goal.is-done { background: #2f3b1f; color: #dbe8b7; border-color: #73884a; }
+  .survival-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+  .survival-stat { min-width: 0; padding: 7px 9px 8px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); }
+  .survival-stat-top { display: flex; align-items: baseline; justify-content: space-between; gap: 4px; margin-bottom: 6px; font-size: 12px; color: var(--ink-soft); }
+  .survival-stat-top strong { color: var(--ink); font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  .survival-bar { height: 8px; border-radius: 999px; background: var(--accent-soft); overflow: hidden; }
+  .survival-bar span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--bar-color, #7c8d4f); transition: width 0.18s linear; }
+  .survival-stat.is-low { border-color: #c25a4c; }
+  .survival-stat.is-low .survival-stat-top strong { color: #b7332a; }
+  :root[data-theme="dark"] .survival-stat.is-low .survival-stat-top strong { color: #ff9a8f; }
+  .survival-warnings { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .survival-warnings[hidden] { display: none; }
+  .survival-warning { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 6px; background: #fbe9d6; border: 1px solid #e2ae74; color: #7a3e09; font-size: 12px; font-weight: 600; }
+  .survival-warning.is-danger { background: #fbe0db; border-color: #d98277; color: #8d1f16; }
+  :root[data-theme="dark"] .survival-warning { background: #47331d; border-color: #8b6332; color: #ffdbad; }
+  :root[data-theme="dark"] .survival-warning.is-danger { background: #4b2320; border-color: #9f4c42; color: #ffc1b8; }
+  .survival-stage { position: relative; border: 1px solid #8a7447; border-radius: 10px; overflow: hidden; background: #3f5f66; line-height: 0; }
+  .survival-stage canvas { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; background: #bca665; touch-action: none; }
+  .survival-context { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); max-width: calc(100% - 24px); width: max-content; padding: 7px 13px; border-radius: 999px; background: rgba(22, 18, 12, 0.84); color: #fff7e6; font-size: 13px; font-weight: 600; line-height: 1.4; text-align: center; pointer-events: none; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25); }
+  .survival-context:empty { display: none; }
+  .survival-context.is-alert { background: rgba(122, 27, 20, 0.9); }
+  .survival-overlay { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(14, 11, 8, 0.78); line-height: 1.6; }
+  .survival-overlay[hidden] { display: none; }
+  .survival-overlay-box { width: min(520px, 100%); max-height: 100%; overflow-y: auto; padding: 20px 22px; border-radius: 12px; background: var(--surface); color: var(--ink); border: 1px solid var(--border); text-align: left; }
+  .survival-overlay-box h2 { margin: 0 0 8px; font-size: 22px; }
+  .survival-overlay-box p { margin: 0 0 10px; color: var(--ink-soft); font-size: 13.5px; line-height: 1.7; }
+  .survival-overlay-box .eyebrow { margin-bottom: 4px; }
+  .survival-overlay-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .survival-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 12px 0; }
+  .survival-dpad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(3, 44px); gap: 4px; user-select: none; -webkit-user-select: none; touch-action: none; }
+  .survival-dpad-btn { display: grid; place-items: center; padding: 0; margin: 0; border-radius: 10px; background: #e8d5a8; color: #2a1d10 !important; border: 1px solid #bca269; font-size: 16px; line-height: 1; cursor: pointer; touch-action: none; }
+  .survival-dpad-btn.is-pressed { background: #d19a45; transform: translateY(1px); }
+  .survival-dpad-up { grid-column: 2; grid-row: 1; }
+  .survival-dpad-left { grid-column: 1; grid-row: 2; }
+  .survival-dpad-center { grid-column: 2; grid-row: 2; display: grid; place-items: center; color: var(--ink-soft); font-size: 11px; }
+  .survival-dpad-right { grid-column: 3; grid-row: 2; }
+  .survival-dpad-down { grid-column: 2; grid-row: 3; }
+  .survival-controls-info { flex: 1 1 220px; min-width: 0; }
+  .survival-action-btn { width: 100%; max-width: 260px; min-height: 46px; font-size: 15px; }
+  .survival-keys { margin: 7px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+  .survival-keys kbd { display: inline-block; min-width: 20px; padding: 1px 5px; border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 4px; background: var(--bg); color: var(--ink); font-family: var(--mono); font-size: 11px; text-align: center; }
+  .survival-keys-sub { margin-top: 2px; }
+  .survival-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+  .survival-panel { min-width: 0; padding: 13px 14px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .survival-panel h2 { margin: 0 0 10px; font-size: 16px; }
+  .survival-panel h3 { margin: 13px 0 7px; font-size: 13px; color: var(--ink-soft); font-weight: 700; }
+  .survival-panel h3:first-of-type { margin-top: 0; }
+  .survival-panel-note { margin-left: 4px; color: var(--ink-soft); font-weight: 400; font-size: 11.5px; }
+  .survival-inventory { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; }
+  .survival-item { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); font-size: 12.5px; }
+  .survival-item.is-empty { opacity: 0.55; }
+  .survival-item strong { margin-left: auto; font-family: var(--mono); font-size: 13px; }
+  .survival-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #999; }
+  .survival-dot-berry { background: #9b2f55; }
+  .survival-dot-rawMeat { background: #c65a5a; }
+  .survival-dot-cookedMeat { background: #a1612d; }
+  .survival-dot-grass { background: #b79b45; }
+  .survival-dot-branch { background: #7c5a3a; }
+  .survival-dot-stone { background: #8a8d91; }
+  .survival-dot-flint { background: #3c4c5c; }
+  .survival-tools { display: grid; gap: 7px; }
+  .survival-tool { padding: 8px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .survival-tool.is-missing { opacity: 0.62; }
+  .survival-tool-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 12.5px; }
+  .survival-tool-top span:last-child { flex: none; font-family: var(--mono); font-size: 12px; color: var(--ink-soft); }
+  .survival-tool small { display: block; margin-top: 5px; color: var(--ink-soft); font-size: 11.5px; }
+  .survival-skills { display: grid; gap: 7px; }
+  .survival-skill { padding: 7px 9px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  .survival-skill-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 5px; font-size: 12.5px; }
+  .survival-skill-top span:last-child { flex: none; font-family: var(--mono); font-size: 11.5px; color: var(--ink-soft); }
+  .survival-skill small { display: block; margin-top: 5px; color: var(--ink-soft); font-size: 11px; line-height: 1.45; }
+  .survival-actions, .survival-foods, .survival-recipes { display: grid; gap: 7px; }
+  .survival-foods { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .survival-action, .survival-recipe { background: var(--surface); color: var(--ink) !important; border: 1px solid var(--border); text-align: left; padding: 8px 10px; min-height: 40px; }
+  .survival-action strong, .survival-recipe strong { display: block; font-size: 13px; }
+  .survival-action small, .survival-recipe small { display: block; margin-top: 2px; color: var(--ink-soft); font-size: 11.5px; line-height: 1.45; }
+  .survival-action.is-ready, .survival-recipe.is-ready { border-color: #b9853b; background: #fbefd9; }
+  :root[data-theme="dark"] .survival-action.is-ready, :root[data-theme="dark"] .survival-recipe.is-ready { background: #46351d; border-color: #b98a46; }
+  :root[data-theme="dark"] .survival-action.is-ready small, :root[data-theme="dark"] .survival-recipe.is-ready small { color: #f0d3a4; }
+  .survival-food { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 54px; padding: 7px 8px; background: var(--surface); color: var(--ink) !important; border: 1px solid var(--border); text-align: left; }
+  .survival-food strong { font-size: 12px; line-height: 1.35; }
+  .survival-food small { color: var(--ink-soft); font-size: 10.5px; line-height: 1.35; }
+  .survival-food.is-warn { border-color: #d2a06b; }
+  .survival-log-panel { margin-top: 12px; }
+  .survival-log { list-style: none; margin: 0; padding: 0; max-height: 168px; overflow-y: auto; display: grid; gap: 4px; }
+  .survival-log li { display: flex; gap: 8px; align-items: baseline; padding: 5px 7px; border-radius: 6px; background: var(--surface); font-size: 12.5px; line-height: 1.5; }
+  .survival-log-time { flex: none; color: var(--ink-soft); font-family: var(--mono); font-size: 11px; }
+  .survival-log-list { min-width: 0; overflow-wrap: anywhere; }
+  .survival-help { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .survival-help > summary { padding: 10px 13px; cursor: pointer; font-size: 13.5px; font-weight: 700; }
+  .survival-help-body { padding: 0 13px 13px; color: var(--ink-soft); font-size: 12.5px; line-height: 1.7; }
+  .survival-help-body ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+  .survival-help-body strong { color: var(--ink); }
+  .survival-footnote { margin: 12px 0 0; color: var(--ink-soft); font-size: 12px; line-height: 1.6; }
+  @media (max-width: 900px) {
+    .survival-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .survival-shell { padding: 10px; }
+    .survival-grid { grid-template-columns: 1fr; }
+    .survival-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .survival-foods { grid-template-columns: 1fr; }
+    .survival-food { min-height: 0; }
+    .survival-context { bottom: 8px; padding: 6px 11px; font-size: 12px; }
+    .survival-controls { gap: 10px; }
+    .survival-controls-info { flex-basis: 150px; }
+    .survival-action-btn { max-width: none; }
+    .survival-overlay-box { padding: 16px; }
+  }
+  @media (max-width: 380px) {
+    .survival-stats { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="survival-page">
+<div class="layout">
+  <aside class="sidebar">
+    <nav class="nav-group" data-nav></nav>
+  </aside>
+  <main class="main survival-main">
+    <div class="eyebrow">SURVIVAL · 300,000 YEARS AGO</div>
+    <h1>호모 사피엔스 — 첫 생존자</h1>
+    <p class="survival-lead">약 30만 년 전 동아프리카 사바나. 작은 무리의 청년이 되어 물과 먹이를 찾고, 도구를 만들고, 불을 피워 다음 날을 맞이하세요. 행동과 날짜 변경은 이 브라우저에 자동 저장되어 언제든 이어서 플레이할 수 있습니다.</p>
+
+    <section class="survival-shell" aria-label="호모 사피엔스 생존 게임">
+      <div class="survival-topbar">
+        <div class="survival-clock">
+          <strong id="survival-day">1일차</strong>
+          <span id="survival-clock">07:30</span>
+          <span id="survival-period" class="survival-pill">아침</span>
+          <span id="survival-place" class="survival-pill survival-place">무리의 야영지</span>
+        </div>
+        <div class="survival-top-actions">
+          <span id="survival-save" class="survival-save">자동 저장</span>
+          <button id="survival-reset" class="survival-btn survival-btn-quiet" type="button">처음부터</button>
+        </div>
+      </div>
+
+      <div id="survival-goals" class="survival-goals" aria-label="생존 목표"></div>
+      <div id="survival-stats" class="survival-stats" aria-label="생존 상태"></div>
+      <div id="survival-warnings" class="survival-warnings" aria-live="polite" hidden></div>
+
+      <div class="survival-stage">
+        <canvas id="survival-canvas" width="960" height="600" aria-label="동아프리카 사바나 지도. 무리의 야영지와 강, 물웅덩이, 관목숲, 바위 지대가 있습니다."></canvas>
+        <div id="survival-context" class="survival-context" aria-live="polite"></div>
+        <div id="survival-overlay" class="survival-overlay" hidden>
+          <div class="survival-overlay-box" role="dialog" aria-modal="true" aria-labelledby="survival-overlay-title">
+            <div class="eyebrow">SURVIVAL ENDED</div>
+            <h2 id="survival-overlay-title">쓰러졌습니다</h2>
+            <p id="survival-overlay-text"></p>
+            <p id="survival-overlay-summary"></p>
+            <div class="survival-overlay-actions">
+              <button id="survival-revive" class="survival-btn survival-btn-primary" type="button">다음 날 아침, 무리 곁에서 다시 일어나기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="survival-controls">
+        <div class="survival-dpad" role="group" aria-label="이동 조작">
+          <button type="button" class="survival-dpad-btn survival-dpad-up" data-dir="up" aria-label="위로 이동">▲</button>
+          <button type="button" class="survival-dpad-btn survival-dpad-left" data-dir="left" aria-label="왼쪽으로 이동">◀</button>
+          <span class="survival-dpad-center" aria-hidden="true">이동</span>
+          <button type="button" class="survival-dpad-btn survival-dpad-right" data-dir="right" aria-label="오른쪽으로 이동">▶</button>
+          <button type="button" class="survival-dpad-btn survival-dpad-down" data-dir="down" aria-label="아래로 이동">▼</button>
+        </div>
+        <div class="survival-controls-info">
+          <button id="survival-action" class="survival-btn survival-btn-primary survival-action-btn" type="button">E · 주변 행동</button>
+          <p class="survival-keys">키보드 <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키로 이동 · <kbd>E</kbd>로 주변 행동</p>
+          <p class="survival-keys survival-keys-sub">터치 기기에서는 왼쪽 방향 버튼을 누르고 있는 동안 이동합니다. 하루는 약 10분입니다.</p>
+        </div>
+      </div>
+
+      <div class="survival-grid">
+        <section class="survival-panel" aria-labelledby="survival-bag-title">
+          <h2 id="survival-bag-title">가방과 도구</h2>
+          <div id="survival-inventory" class="survival-inventory"></div>
+          <h3>도구</h3>
+          <div id="survival-tools" class="survival-tools"></div>
+          <h3>숙련도 <span class="survival-panel-note">행동을 반복하면 오릅니다</span></h3>
+          <div id="survival-skills" class="survival-skills"></div>
+        </section>
+
+        <section class="survival-panel" aria-labelledby="survival-act-title">
+          <h2 id="survival-act-title">행동과 제작</h2>
+          <h3>지금 할 수 있는 행동</h3>
+          <div id="survival-actions" class="survival-actions"></div>
+          <h3>먹기</h3>
+          <div id="survival-foods" class="survival-foods"></div>
+          <h3>제작</h3>
+          <div id="survival-recipes" class="survival-recipes"></div>
+        </section>
+      </div>
+
+      <section class="survival-panel survival-log-panel" aria-labelledby="survival-log-title">
+        <h2 id="survival-log-title">생활 기록</h2>
+        <ul id="survival-log" class="survival-log" aria-live="polite"></ul>
+      </section>
+
+      <details class="survival-help">
+        <summary>생존 안내와 현실 규칙</summary>
+        <div class="survival-help-body">
+          <ul>
+            <li><strong>이동과 행동</strong>: WASD·방향키 또는 화면의 방향 버튼으로 이동하고, E 또는 <strong>E · 주변 행동</strong>으로 가까운 사냥감 사냥, 자원 채집, 물 마시기를 합니다. 오른쪽 패널에서 먹기·불 피우기·잠자기·제작을 직접 고릅니다.</li>
+            <li><strong>하루</strong>: 현실 시간 약 10분이 사바나의 하루입니다. 해가 진 뒤에는 어두워지고 기온이 내려가며, 표범이 더 넓은 범위에서 움직입니다.</li>
+            <li><strong>생존 수치</strong>: 배고픔·수분·기력이 줄면 이동이 느려지고, 0이 되면 체력이 닳습니다. 체온은 36.5°C 안팎이 정상이며 35°C 아래로 내려가면 저체온으로 체력이 줄고 이동이 느려집니다.</li>
+            <li><strong>물과 음식</strong>: 물가에 가까이 서면 물을 마실 수 있습니다. 베리는 안전하지만 회복량이 적고, 생고기는 배가 불러도 55% 확률로 배탈이 나서 체력과 기력이 빠르게 상합니다. 불에 구운 고기는 안전하고 회복량이 큽니다.</li>
+            <li><strong>불</strong>: 부싯돌을 가지고 있을 때만 모닥불을 피울 수 있습니다. 모닥불과 야영지 화덕 곁은 따뜻하고 포식자가 들어오지 않으며, 고기를 구울 수 있습니다. 나뭇가지로 연료를 보충할 수 있고 불 숙련도가 높을수록 오래 탑니다.</li>
+            <li><strong>사냥과 포식자</strong>: 작은 사냥감은 가까이 가면 도망치며 발자국을 남깁니다. 창이나 돌칼로 E를 눌러 사냥하고, 사냥감을 잡으면 생고기를 얻습니다. 표범은 밤과 생고기 냄새에 더 잘 끌리며, 불 곁이나 야영지 안으로 들어오지 않습니다. 창으로 맞서 상처를 입히면 물러나지만, 도구는 쓸 때마다 내구도가 줄어 0이 되면 부러집니다.</li>
+            <li><strong>잠자기</strong>: 야영지, 직접 만든 간이 잠자리, 타오르는 모닥불 곁에서 잠을 잴 수 있습니다. 밤잠은 다음 날 06:00까지 이어지고, 낮잠은 90분 동안 기력을 조금 회복합니다. 불이나 야영지 없이 간이 잠자리에서 자면 체온이 조금 내려갑니다.</li>
+            <li><strong>숙련도</strong>: 채집·사냥·불·제작은 레벨업 대신 행동을 반복할수록 Lv 1~5로 오릅니다. 채집은 추가 재료 확률, 사냥은 명중률과 피해, 불은 연료 지속 시간, 제작은 도구 내구도를 높입니다.</li>
+            <li><strong>저장과 이어하기</strong>: 행동할 때, 날짜가 바뀔 때, 10초마다, 페이지를 닫을 때 이 브라우저의 저장소에 자동 저장됩니다. 계정 동기화는 아직 없으므로 다른 기기나 브라우저에서는 처음부터 시작합니다.</li>
+            <li><strong>쓰러지면</strong>: 체력이 0이 되면 그날은 끝나지만, 다음 날 아침 무리의 야영지에서 다시 일어납니다. 음식과 재료의 절반을 잃고 도구·모닥불·간이 잠자리는 남습니다. <strong>처음부터</strong>를 누르면 모든 진행이 초기화됩니다.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <p class="survival-footnote">이 게임은 약 30만 년 전 호모 사피엔스의 생존을 단순하게 추상화한 학습용 2D 프로토타입입니다. 실제 고고학·인류학의 세부 사실과는 차이가 있으며, 외부 이미지 없이 브라우저의 Canvas로만 그립니다.</p>
+  </main>
+</div>
+<script src="assets/common.js?v=labels-86"></script>
+<script src="assets/auth.js?v=labels-86"></script>
+<script src="assets/survival.js?v=labels-86"></script>
+<script src="assets/theme.js?v=labels-86"></script>
+</body>
+</html>

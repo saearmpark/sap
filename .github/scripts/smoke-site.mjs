@@ -3071,6 +3071,295 @@ try {
     "기초 과정 확인 문제가 채점됩니다", JSON.stringify(courseQuiz));
   check(pageErrors.length === 0, "기초 과정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
+  {
+    const survivalSaved = () => evaluate(`JSON.parse(localStorage.getItem("sap-survival-save-v1"))`);
+    const survivalDom = () => evaluate(`({
+      stats: [...document.querySelectorAll("#survival-stats .survival-stat")].map(el => el.querySelector(".survival-stat-top")?.textContent || ""),
+      inventory: Object.fromEntries([...document.querySelectorAll("#survival-inventory .survival-item")].map(el => [el.querySelector(".survival-dot").className.replace("survival-dot survival-dot-", "").replace("survival-dot ", ""), Number(el.querySelector("strong").textContent)])),
+      tools: [...document.querySelectorAll("#survival-tools .survival-tool")].map(el => el.querySelector(".survival-tool-top span:last-child")?.textContent || ""),
+      skills: [...document.querySelectorAll("#survival-skills .survival-skill")].map(el => el.querySelector(".survival-skill-top")?.textContent || ""),
+      actions: [...document.querySelectorAll("#survival-actions button")].map(el => ({ id: el.dataset.action, text: el.textContent, disabled: el.disabled })),
+      recipes: [...document.querySelectorAll("#survival-recipes button")].map(el => ({ id: el.dataset.recipe, disabled: el.disabled })),
+      warnings: [...document.querySelectorAll("#survival-warnings .survival-warning")].map(el => el.textContent),
+      log: [...document.querySelectorAll("#survival-log li")].map(el => el.textContent),
+      day: document.getElementById("survival-day").textContent,
+      clock: document.getElementById("survival-clock").textContent,
+      place: document.getElementById("survival-place").textContent,
+      save: document.getElementById("survival-save").textContent,
+      reset: document.getElementById("survival-reset").textContent,
+      overlayHidden: document.getElementById("survival-overlay").hidden,
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    })`);
+    const clickSurvivalRecipe = async (id, wait = 260) => {
+      await evaluate(`document.querySelector('#survival-recipes button[data-recipe="${id}"]').click()`);
+      await sleep(wait);
+    };
+    const clickSurvivalAction = async (id, wait = 280) => {
+      await evaluate(`document.querySelector('#survival-actions button[data-action="${id}"]').click()`);
+      await sleep(wait);
+    };
+    const clickSurvivalFood = async (key, wait = 240) => {
+      await evaluate(`document.querySelector('#survival-foods button[data-food="${key}"]').click()`);
+      await sleep(wait);
+    };
+    // 생존 RPG는 캔버스가 있는 survival.html에서만 시작하므로, 404 화면에서 계산용 스크립트를 불러와 저장 데이터를 만든 뒤 엽니다.
+    const seedSurvival = async (mutator, wait = 420) => {
+      await navigate("404.html", 80);
+      await evaluate(`(async () => {
+        if (!window.SAPSurvival) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "assets/survival.js";
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+          });
+        }
+        const S = window.SAPSurvival;
+        const world = S.createWorld();
+        let state = null;
+        try { state = JSON.parse(localStorage.getItem(S.SAVE_KEY) || "null"); } catch { state = null; }
+        if (!state || state.version !== 1) state = S.createNewState(world);
+        (${mutator.toString()})(state, S, world);
+        localStorage.setItem(S.SAVE_KEY, JSON.stringify(state));
+      })()`);
+      await navigate("survival.html", wait);
+    };
+
+    await navigate("survival.html", 700);
+    const survivalStart = await evaluate(`({
+      api: Boolean(window.SAPSurvival),
+      title: document.title,
+      activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+      day: document.getElementById("survival-day").textContent,
+      clock: document.getElementById("survival-clock").textContent,
+      place: document.getElementById("survival-place").textContent,
+      stats: document.querySelectorAll("#survival-stats .survival-stat").length,
+      items: document.querySelectorAll("#survival-inventory .survival-item").length,
+      tools: document.querySelectorAll("#survival-tools .survival-tool").length,
+      skills: document.querySelectorAll("#survival-skills .survival-skill").length,
+      recipes: document.querySelectorAll("#survival-recipes button").length,
+      recipesDisabled: [...document.querySelectorAll("#survival-recipes button")].every(button => button.disabled),
+      log: document.querySelectorAll("#survival-log li").length,
+      overlayHidden: document.getElementById("survival-overlay").hidden,
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+      canvas: (() => {
+        const canvas = document.getElementById("survival-canvas");
+        const pixel = canvas.getContext("2d").getImageData(480, 300, 1, 1).data;
+        return { width: canvas.getBoundingClientRect().width, alpha: pixel[3], data: canvas.toDataURL("image/png").length };
+      })()
+    })`);
+    check(survivalStart.api && survivalStart.title.includes("호모 사피엔스")
+      && survivalStart.activeNav.includes("생존 RPG")
+      && survivalStart.day === "1일차" && /^\d\d:\d\d$/.test(survivalStart.clock) && survivalStart.place.includes("야영지")
+      && survivalStart.stats === 5 && survivalStart.items === 7 && survivalStart.tools === 2 && survivalStart.skills === 4
+      && survivalStart.recipes === 4 && survivalStart.recipesDisabled && survivalStart.log >= 2
+      && survivalStart.overlayHidden && survivalStart.overflow <= 1
+      && survivalStart.canvas.width > 500 && survivalStart.canvas.alpha === 255 && survivalStart.canvas.data > 50000,
+      "생존 RPG가 야영지와 5개 생존 수치·빈 가방·잠긴 제작 목록으로 시작하고 캔버스가 그려집니다", JSON.stringify(survivalStart));
+    check(pageErrors.length === 0, "생존 RPG 첫 화면에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    const survivalSpawn = await evaluate(`window.SAPSurvival.SPAWN`);
+    await evaluate(`window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyD", key: "d", bubbles: true }))`);
+    await sleep(420);
+    await evaluate(`window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyD", key: "d", bubbles: true })); window.dispatchEvent(new Event("pagehide"))`);
+    const survivalMoved = await survivalSaved();
+    check(survivalMoved.player.x > survivalSpawn.x + 15 && survivalMoved.player.dir === "right" && survivalMoved.clock > 450.5,
+      "생존 RPG에서 키보드로 이동하고 페이지를 떠날 때 자동 저장합니다",
+      JSON.stringify({ x: survivalMoved.player.x, spawnX: survivalSpawn.x, dir: survivalMoved.player.dir, clock: survivalMoved.clock }));
+    check(pageErrors.length === 0, "생존 RPG 이동·저장에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    await seedSurvival((state, S, world) => {
+      const node = world.nodes.filter(item => item.kind === "grass")
+        .sort((a, b) => Math.hypot(a.x - S.CAMP.x, a.y - S.CAMP.y) - Math.hypot(b.x - S.CAMP.x, b.y - S.CAMP.y))[0];
+      state.clock = 8 * 60;
+      state.player.x = node.x; state.player.y = node.y; state.player.dir = "down";
+      state.player.health = 100; state.player.hunger = 100; state.player.thirst = 100; state.player.energy = 100; state.player.bodyTemp = 36.5;
+      state.tools = { knife: null, spear: null };
+      state.inventory = { berry: 0, rawMeat: 0, cookedMeat: 0, grass: 0, branch: 0, stone: 0, flint: 0 };
+      state.skills = { gather: 0, hunt: 0, fire: 0, craft: 0 };
+      state.fires = []; state.leanTos = []; state.poisonUntil = 0;
+    });
+    const survivalPrompt = await evaluate(`document.getElementById("survival-action").textContent`);
+    await evaluate(`document.getElementById("survival-action").click()`);
+    await sleep(280);
+    const survivalGathered = await survivalSaved();
+    const survivalGatheredDom = await survivalDom();
+    check(survivalPrompt.includes("마른풀") && survivalGathered.inventory.grass === 1 && survivalGathered.skills.gather > 0
+      && survivalGatheredDom.inventory.grass === 1 && survivalGatheredDom.log[0]?.includes("마른풀"),
+      "생존 RPG에서 주변 자원을 E로 채집하고 숙련도가 오릅니다",
+      JSON.stringify({ prompt: survivalPrompt, inventory: survivalGathered.inventory, skills: survivalGathered.skills, log: survivalGatheredDom.log[0] }));
+    await navigate("survival.html", 320);
+    const survivalReloaded = await survivalDom();
+    check(survivalReloaded.inventory.grass === 1 && survivalReloaded.skills.some(text => text.includes("Lv 1"))
+      && survivalReloaded.save.includes("이어하기"),
+      "생존 RPG 진행이 새로고침 뒤에도 이어집니다",
+      JSON.stringify({ inventory: survivalReloaded.inventory, skills: survivalReloaded.skills, save: survivalReloaded.save }));
+    check(pageErrors.length === 0, "생존 RPG 채집·이어하기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    await seedSurvival((state, S) => {
+      state.clock = 13 * 60;
+      state.player.x = S.SPAWN.x; state.player.y = S.SPAWN.y; state.player.dir = "up";
+      state.player.health = 100; state.player.hunger = 100; state.player.thirst = 100; state.player.energy = 100; state.player.bodyTemp = 36.5;
+      state.tools = { knife: null, spear: null };
+      state.inventory = { berry: 2, rawMeat: 2, cookedMeat: 0, grass: 7, branch: 9, stone: 2, flint: 1 };
+      state.skills = { gather: 0, hunt: 0, fire: 0, craft: 0 };
+      state.stats = { haresHunted: 0, firesMade: 0, toolsCrafted: 0, daysSurvived: 0 };
+      state.fires = []; state.leanTos = []; state.poisonUntil = 0;
+    });
+    await clickSurvivalRecipe("leanTo");
+    await clickSurvivalRecipe("fire");
+    await clickSurvivalRecipe("knife");
+    await clickSurvivalRecipe("spear");
+    const survivalCrafted = await survivalSaved();
+    const survivalCraftedDom = await survivalDom();
+    check(survivalCrafted.leanTos.length === 1 && survivalCrafted.fires.length === 1
+      && survivalCrafted.tools.knife && survivalCrafted.tools.spear
+      && survivalCrafted.tools.knife.dur === survivalCrafted.tools.knife.max
+      && survivalCrafted.tools.spear.dur === survivalCrafted.tools.spear.max
+      && survivalCrafted.inventory.stone === 0 && survivalCrafted.inventory.grass === 0
+      && survivalCrafted.inventory.branch === 1 && survivalCrafted.inventory.flint === 1
+      && survivalCrafted.skills.craft === 32 && survivalCrafted.skills.fire > 0
+      && survivalCrafted.stats.toolsCrafted === 2 && survivalCrafted.stats.firesMade === 1
+      && survivalCraftedDom.tools.every(text => /\d+ \/ \d+/.test(text))
+      && survivalCraftedDom.actions.some(action => action.id === "cook" && !action.disabled)
+      && survivalCraftedDom.actions.some(action => action.id === "refuel" && !action.disabled)
+      && survivalCraftedDom.actions.some(action => action.id === "sleep" && !action.disabled),
+      "생존 RPG에서 간이 잠자리·모닥불·돌칼·창을 제작하면 재료가 줄고 도구와 숙련도가 오릅니다",
+      JSON.stringify({ tools: survivalCrafted.tools, inventory: survivalCrafted.inventory, skills: survivalCrafted.skills, stats: survivalCrafted.stats }));
+
+    await clickSurvivalAction("cook");
+    const survivalCooked = await survivalSaved();
+    await clickSurvivalAction("refuel");
+    const survivalRefueled = await survivalSaved();
+    await clickSurvivalFood("cookedMeat");
+    const survivalAteMeat = await survivalSaved();
+    await clickSurvivalFood("berry");
+    const survivalAteBerry = await survivalSaved();
+    await evaluate(`(() => { window.__sapSmokeRandom = Math.random; Math.random = () => 0.01; })()`);
+    await clickSurvivalFood("rawMeat");
+    await evaluate(`(() => { Math.random = window.__sapSmokeRandom; delete window.__sapSmokeRandom; })()`);
+    const survivalPoisoned = await survivalSaved();
+    const survivalPoisonedDom = await survivalDom();
+    check(survivalCooked.inventory.rawMeat === 1 && survivalCooked.inventory.cookedMeat === 1
+      && survivalRefueled.fires[0].fuel > survivalCooked.fires[0].fuel + 170
+      && survivalRefueled.skills.fire > survivalCooked.skills.fire
+      && survivalRefueled.inventory.branch === 0
+      && survivalAteMeat.inventory.cookedMeat === 0 && survivalAteMeat.inventory.berry === 2
+      && survivalAteBerry.inventory.berry === 1
+      && survivalPoisoned.inventory.rawMeat === 0 && survivalPoisoned.poisonUntil > survivalPoisoned.clock
+      && survivalPoisonedDom.warnings.some(text => text.includes("배탈")),
+      "생존 RPG에서 고기를 굽고 모닥불에 땔감을 넣고 먹으면 생고기 배탈 위험이 표시됩니다",
+      JSON.stringify({ cooked: survivalCooked.inventory, fire: survivalRefueled.fires[0], berries: survivalAteBerry.inventory.berry, poisoned: survivalPoisonedDom.warnings }));
+    check(pageErrors.length === 0, "생존 RPG 제작·요리·먹기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    await seedSurvival((state, S) => {
+      state.clock = 20 * 60;
+      state.player.x = S.SPAWN.x; state.player.y = S.SPAWN.y; state.player.dir = "up";
+      state.player.health = 90; state.player.hunger = 82; state.player.thirst = 84; state.player.energy = 60; state.player.bodyTemp = 36.4;
+      state.tools = { knife: null, spear: null };
+      state.inventory = { berry: 0, rawMeat: 0, cookedMeat: 0, grass: 0, branch: 0, stone: 0, flint: 0 };
+      state.fires = []; state.leanTos = []; state.poisonUntil = 0;
+      state.stats = { haresHunted: 0, firesMade: 0, toolsCrafted: 0, daysSurvived: 0 };
+    });
+    const survivalNightAction = await evaluate(`(() => {
+      const button = document.querySelector('#survival-actions button[data-action="sleep"]');
+      return { text: button?.textContent || "", disabled: button?.disabled ?? true, overlayHidden: document.getElementById("survival-overlay").hidden };
+    })()`);
+    await clickSurvivalAction("sleep", 360);
+    const survivalSlept = await survivalSaved();
+    const survivalSleptDom = await survivalDom();
+    check(survivalNightAction.overlayHidden && survivalNightAction.text.includes("밤잠") && !survivalNightAction.disabled
+      && survivalSlept.clock === 1800 && survivalSlept.stats.daysSurvived === 1
+      && survivalSlept.player.energy === 100 && survivalSlept.player.bodyTemp >= 36.5
+      && survivalSleptDom.day === "2일차" && survivalSleptDom.clock.startsWith("06:0"),
+      "생존 RPG에서 밤잠을 자면 다음 날 06시에 기력이 회복됩니다",
+      JSON.stringify({ action: survivalNightAction, clock: survivalSlept.clock, player: survivalSlept.player, day: survivalSleptDom.day, clockText: survivalSleptDom.clock }));
+    check(pageErrors.length === 0, "생존 RPG 밤잠에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    await seedSurvival((state, S) => {
+      state.clock = 22 * 60;
+      state.player.x = S.SPAWN.x; state.player.y = S.SPAWN.y; state.player.dir = "up";
+      state.player.health = 100; state.player.hunger = 90; state.player.thirst = 90; state.player.energy = 90; state.player.bodyTemp = 36.5;
+      state.tools = { knife: null, spear: null };
+      state.inventory = { berry: 0, rawMeat: 0, cookedMeat: 0, grass: 0, branch: 0, stone: 0, flint: 0 };
+      state.fires = []; state.leanTos = []; state.poisonUntil = 0;
+      state.predator.x = S.CAMP.x + 185; state.predator.y = S.CAMP.y; state.predator.returnAt = 0;
+    }, 750);
+    const survivalPredatorDom = await survivalDom();
+    check(survivalPredatorDom.warnings.some(text => text.includes("표범")),
+      "생존 RPG에서 밤 야영지 근처의 표범 위험을 경고합니다", JSON.stringify(survivalPredatorDom.warnings));
+    check(pageErrors.length === 0, "생존 RPG 밤 표범 경고에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+    await seedSurvival((state, S, world) => {
+      state.clock = 12 * 60;
+      state.player.x = S.SPAWN.x; state.player.y = S.SPAWN.y; state.player.dir = "up";
+      state.player.health = 0.08; state.player.hunger = 0; state.player.thirst = 60; state.player.energy = 70; state.player.bodyTemp = 36.5;
+      state.inventory = { berry: 5, rawMeat: 3, cookedMeat: 1, grass: 4, branch: 3, stone: 2, flint: 1 };
+      state.tools = { knife: { dur: 7, max: 24 }, spear: null };
+      state.skills = { gather: 0, hunt: 0, fire: 0, craft: 0 };
+      state.fires = [{ x: S.SPAWN.x, y: S.SPAWN.y - 22, fuel: 400 }];
+      state.leanTos = [{ x: S.SPAWN.x, y: S.SPAWN.y - 26 }];
+      state.poisonUntil = 0;
+      state.predator.x = world.predatorSpawn.x; state.predator.y = world.predatorSpawn.y; state.predator.hp = S.PREDATOR_HP; state.predator.returnAt = 0;
+      state.stats = { haresHunted: 0, firesMade: 0, toolsCrafted: 0, daysSurvived: 0 };
+    }, 320);
+    let survivalDeath = { hidden: true, title: "", text: "" };
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      survivalDeath = await evaluate(`({
+        hidden: document.getElementById("survival-overlay").hidden,
+        title: document.getElementById("survival-overlay-title").textContent,
+        text: document.getElementById("survival-overlay-text").textContent
+      })`);
+      if (!survivalDeath.hidden) break;
+      await sleep(150);
+    }
+    const survivalDeadSave = await survivalSaved();
+    await evaluate(`document.getElementById("survival-revive").click()`);
+    await sleep(320);
+    const survivalRevived = await survivalSaved();
+    const survivalRevivedDom = await survivalDom();
+    check(!survivalDeath.hidden && survivalDeath.title.includes("쓰러졌") && survivalDeath.text.includes("굶주림")
+      && survivalDeadSave.player.health > 0,
+      "생존 RPG에서 굶주림으로 쓰러지면 사망 안내를 표시하고 기존 저장을 유지합니다",
+      JSON.stringify({ overlay: survivalDeath, savedHealth: survivalDeadSave.player.health }));
+    check(survivalRevived.clock === 1800 && survivalRevived.stats.daysSurvived === 1
+      && survivalRevived.player.x === survivalSpawn.x && survivalRevived.player.y === survivalSpawn.y
+      && survivalRevived.player.health === 55 && survivalRevived.player.hunger === 45
+      && survivalRevived.player.thirst === 42 && survivalRevived.player.energy === 55 && survivalRevived.player.bodyTemp === 36.5
+      && survivalRevived.inventory.berry === 2 && survivalRevived.inventory.rawMeat === 1 && survivalRevived.inventory.cookedMeat === 0
+      && survivalRevived.inventory.grass === 2 && survivalRevived.inventory.branch === 1 && survivalRevived.inventory.stone === 1 && survivalRevived.inventory.flint === 0
+      && survivalRevived.tools.knife?.dur === 7 && survivalRevived.tools.knife?.max === 24
+      && survivalRevived.fires.length === 1 && survivalRevived.leanTos.length === 1
+      && survivalRevivedDom.overlayHidden && survivalRevivedDom.day === "2일차" && survivalRevivedDom.clock.startsWith("06:0")
+      && survivalRevivedDom.place.includes("야영지"),
+      "생존 RPG에서 다음 날 아침 야영지로 부활하며 음식·재료는 절반만 남고 도구·불·잠자리는 유지됩니다",
+      JSON.stringify({ player: survivalRevived.player, inventory: survivalRevived.inventory, tools: survivalRevived.tools, day: survivalRevivedDom.day }));
+
+    await evaluate(`document.getElementById("survival-reset").click()`);
+    await sleep(180);
+    const survivalConfirmDom = await survivalDom();
+    const survivalConfirmSave = await survivalSaved();
+    check(survivalConfirmDom.reset.includes("정말 초기화") && survivalConfirmSave.player.health === 55
+      && survivalConfirmSave.inventory.berry === 2 && survivalConfirmDom.day === "2일차",
+      "생존 RPG의 처음부터는 첫 클릭에서 확인을 묻고 진행을 유지합니다",
+      JSON.stringify({ reset: survivalConfirmDom.reset, day: survivalConfirmDom.day, health: survivalConfirmSave.player.health }));
+    await evaluate(`document.getElementById("survival-reset").click()`);
+    await sleep(300);
+    const survivalResetSave = await survivalSaved();
+    const survivalResetDom = await survivalDom();
+    check(survivalResetSave.clock === 450 && survivalResetSave.player.x === survivalSpawn.x && survivalResetSave.player.y === survivalSpawn.y
+      && survivalResetSave.player.health === 100 && Object.values(survivalResetSave.inventory).every(value => value === 0)
+      && !survivalResetSave.tools.knife && !survivalResetSave.tools.spear
+      && survivalResetSave.fires.length === 0 && survivalResetSave.leanTos.length === 0
+      && Object.values(survivalResetSave.skills).every(value => value === 0) && survivalResetSave.stats.daysSurvived === 0
+      && survivalResetDom.day === "1일차" && /^07:3\d$/.test(survivalResetDom.clock)
+      && survivalResetDom.reset === "처음부터" && survivalResetDom.log.length >= 2 && survivalResetDom.overlayHidden,
+      "생존 RPG의 처음부터를 한 번 더 누르면 1일차 야영지에서 새로 시작합니다",
+      JSON.stringify({ clock: survivalResetSave.clock, inventory: survivalResetSave.inventory, day: survivalResetDom.day, clockText: survivalResetDom.clock, reset: survivalResetDom.reset }));
+    check(pageErrors.length === 0, "생존 RPG 사망·부활·초기화에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+  }
+
   const notFoundResponse = await fetch(`${base}/no-such-page`, { redirect: "manual" });
   const notFoundHtml = await notFoundResponse.text();
   check(notFoundResponse.status === 404, "없는 주소가 404 상태를 반환합니다", String(notFoundResponse.status));
@@ -3183,6 +3472,40 @@ try {
     && (mobileNearby.mapHeight > 250 || mobileNearby.fallbackVisible),
     "모바일 호텔 주변 지도에서 시설 목록이 한 열로 표시되고 가로 스크롤이 없습니다", JSON.stringify(mobileNearby));
   check(pageErrors.length === 0, "모바일 호텔 주변 지도에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
+
+  await evaluate(`localStorage.removeItem("sap-survival-save-v1")`);
+  await navigate("survival.html", 600);
+  const mobileSurvival = await evaluate(`({
+    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    day: document.getElementById("survival-day").textContent,
+    canvasWidth: document.getElementById("survival-canvas").getBoundingClientRect().width,
+    dpad: document.querySelectorAll(".survival-dpad-btn").length,
+    actionVisible: document.getElementById("survival-action").getClientRects().length > 0,
+    stats: document.querySelectorAll("#survival-stats .survival-stat").length
+  })`);
+  check(mobileSurvival.overflow <= 1 && mobileSurvival.day === "1일차" && mobileSurvival.canvasWidth > 300
+    && mobileSurvival.dpad === 4 && mobileSurvival.actionVisible && mobileSurvival.stats === 5,
+    "모바일 생존 RPG에 가로 스크롤이 없고 캔버스와 이동·행동 버튼이 보입니다", JSON.stringify(mobileSurvival));
+  const mobileSurvivalSpawnX = await evaluate(`window.SAPSurvival.SPAWN.x`);
+  await evaluate(`(() => {
+    const button = document.querySelector('.survival-dpad-btn[data-dir="right"]');
+    button.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 7, pointerType: "touch", button: 0, bubbles: true, cancelable: true }));
+  })()`);
+  await sleep(120);
+  const mobileSurvivalPressed = await evaluate(`document.querySelector('.survival-dpad-btn[data-dir="right"]').classList.contains("is-pressed")`);
+  await sleep(380);
+  await evaluate(`(() => {
+    const button = document.querySelector('.survival-dpad-btn[data-dir="right"]');
+    button.dispatchEvent(new PointerEvent("pointerup", { pointerId: 7, pointerType: "touch", button: 0, bubbles: true }));
+    window.dispatchEvent(new Event("pagehide"));
+  })()`);
+  const mobileSurvivalSave = await evaluate(`JSON.parse(localStorage.getItem("sap-survival-save-v1"))`);
+  const mobileSurvivalReleased = await evaluate(`!document.querySelector('.survival-dpad-btn[data-dir="right"]').classList.contains("is-pressed")`);
+  check(mobileSurvivalPressed && mobileSurvivalReleased
+    && mobileSurvivalSave.player.x > mobileSurvivalSpawnX + 15 && mobileSurvivalSave.player.dir === "right",
+    "모바일 생존 RPG에서 방향 버튼을 누르는 동안 이동하고 떼면 멈추며 자동 저장됩니다",
+    JSON.stringify({ pressed: mobileSurvivalPressed, released: mobileSurvivalReleased, x: mobileSurvivalSave?.player?.x, spawnX: mobileSurvivalSpawnX, dir: mobileSurvivalSave?.player?.dir }));
+  check(pageErrors.length === 0, "모바일 생존 RPG에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 } catch (error) {
   console.error(error);
   failures.push(error.message);

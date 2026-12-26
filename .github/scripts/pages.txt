@@ -15,6 +15,7 @@ vietnamese.html
 translator.html
 vehicle.html
 game.html
+survival.html
 board.html
 notice.html
 chat.html
