@@ -1,5 +1,6 @@
 package com.codestudio.board;
 
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -105,6 +107,26 @@ class AiAuthIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answer").value("베트남입니다."));
         verify(aiQuestionService).ask(anyLong(), eq("하노이는 어느 나라인가요?"));
+    }
+
+    @Test
+    void authenticatedUserCanSendFollowUpHistory() throws Exception {
+        String token = registerAndLogin("ai_followup", "AI 후속 질문");
+        when(aiQuestionService.ask(anyLong(), eq("그 나라의 공식 언어는?"), anyList()))
+                .thenReturn("베트남어입니다.");
+
+        mvc.perform(post("/api/ai/ask")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of(
+                                "question", "그 나라의 공식 언어는?",
+                                "history", List.of(Map.of(
+                                        "question", "하노이는 어느 나라 수도인가요?",
+                                        "answer", "하노이는 베트남의 수도입니다."))))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.answer").value("베트남어입니다."));
+
+        verify(aiQuestionService).ask(anyLong(), eq("그 나라의 공식 언어는?"), anyList());
     }
 
     @Test

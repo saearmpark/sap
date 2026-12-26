@@ -173,12 +173,17 @@ public class AiQuestionService {
     }
 
     public void clearMemory(long userId) {
+        if (userDataRepository == null) {
+            return;
+        }
         ReentrantLock lock = lockForUser(userId);
         lock.lock();
         try {
-            if (userDataRepository != null) {
-                userDataRepository.deleteByOwnerIdAndDataKey(userId, MEMORY_DATA_KEY);
-            }
+            userDataRepository.deleteByOwnerIdAndDataKey(userId, MEMORY_DATA_KEY);
+        } catch (RuntimeException error) {
+            log.warn("Could not clear AI memory: {}", error.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "저장된 AI 요약을 지우지 못했습니다. 잠시 후 다시 시도해주세요.");
         } finally {
             lock.unlock();
         }
@@ -197,6 +202,10 @@ public class AiQuestionService {
     }
 
     private String buildInput(String question, List<ConversationTurn> history, String memorySummary) {
+        if (history != null && history.size() > MAX_CONTEXT_TURNS) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "이전 대화는 최근 5개까지만 보낼 수 있습니다.");
+        }
         boolean hasHistory = history != null && !history.isEmpty();
         if (!hasHistory && (memorySummary == null || memorySummary.isBlank())) {
             return question;
@@ -247,7 +256,8 @@ public class AiQuestionService {
 
     private String summaryFromPayload(String payload) {
         try {
-            return mapper.readTree(payload).path("summary").asText("").trim();
+            String summary = mapper.readTree(payload).path("summary").asText("").trim();
+            return limitCodePoints(summary, MAX_MEMORY_SUMMARY_LENGTH);
         } catch (IOException error) {
             return "";
         }

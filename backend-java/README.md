@@ -260,4 +260,4 @@ try {
 
 ## 프론트엔드 연결
 
-저장소 루트의 `board.html`과 `files.html`에 운영 API 주소가 설정되어 있습니다. 로컬 화면에서 Java 서버를 사용하려면 해당 페이지의 `API_BASE`를 `http://127.0.0.1:8080/api/posts` 또는 `http://127.0.0.1:8080/api/files`로 바꾸세요. 브라우저 요청은 `CorsConfig`의 허용 출처 설정을 따릅니다.
+저장소 루트의 모든 페이지는 `assets/common.js`의 `SAPCommon.API_ROOT`를 사용합니다. 로컬 Live Server(`http://localhost:5500` 또는 `http://127.0.0.1:5500`)에서 열면 API 요청이 자동으로 같은 호스트의 `:8080/api` 로컬 Java 서버로 전송되고, 그 외 호스트에서는 운영 API(`https://board-backend-nngx.onrender.com/api`)를 사용합니다. 브라우저 요청은 `CorsConfig`의 허용 출처 설정을 따릅니다.

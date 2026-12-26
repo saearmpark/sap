@@ -63,7 +63,7 @@ PWA 설치를 지원하며, `manifest.webmanifest`·`sw.js`·`offline.html`로 �
 
 ## 로컬 실행
 
-로컬에서 Live Server를 `http://localhost:5500` 또는 `http://127.0.0.1:5500`으로 열면 API 요청은 자동으로 `http://localhost:8080/api`의 로컬 Java 서버로 전송됩니다. 그 외 호스트에서는 운영 API를 사용합니다.
+로컬에서 Live Server를 `http://localhost:5500` 또는 `http://127.0.0.1:5500`으로 열면 API 요청은 자동으로 같은 호스트의 `:8080/api` 로컬 Java 서버로 전송됩니다. 그 외 호스트에서는 운영 API를 사용합니다.
 
 ### 웹 화면
 

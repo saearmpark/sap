@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="로그인한 사용자가 Google Gemini AI에 간단한 질문을 입력하고 답변을 받는 AI 문의 페이지입니다.">
+<meta name="description" content="로그인한 사용자가 Google Gemini AI에 질문하고 후속 질문까지 이어가며 답변을 받는 AI 문의 페이지입니다.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://saearmpark.github.io/sap/ai.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — AI 문의">
-<meta property="og:description" content="로그인한 사용자가 Google Gemini AI에 간단한 질문을 입력하고 답변을 받는 AI 문의 페이지입니다.">
+<meta property="og:description" content="로그인한 사용자가 Google Gemini AI에 질문하고 후속 질문까지 이어가며 답변을 받는 AI 문의 페이지입니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/ai.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -80,7 +80,9 @@
 <script>
   (() => {
     const MAX_LENGTH = 1000;
-    const REQUEST_TIMEOUT_MS = 75000;
+    const ASK_TIMEOUT_MS = 75000;
+    const MEMORY_CLEAR_TIMEOUT_MS = 25000;
+    const SESSION_CHECK_TIMEOUT_MS = 15000;
     const form = document.getElementById("ai-form");
     const questionInput = document.getElementById("ai-question");
     const count = document.getElementById("ai-count");
@@ -108,14 +110,12 @@
       count.textContent = `${questionInput.value.length} / ${MAX_LENGTH}`;
     }
 
-    async function requestAnswer(question, history) {
+    async function requestWithTimeout(path, options, timeoutMs) {
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        return await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}/ai/ask`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ question, history }),
+        return await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}${path}`, {
+          ...options,
           signal: controller.signal
         });
       } finally {
@@ -123,14 +123,22 @@
       }
     }
 
+    function requestAnswer(question, history) {
+      return requestWithTimeout("/ai/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history })
+      }, ASK_TIMEOUT_MS);
+    }
+
     async function handleUnauthorizedResponse() {
       const token = SAPAuth.getToken();
       let sessionResponse;
       try {
-        sessionResponse = await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}/auth/me`, {
+        sessionResponse = await requestWithTimeout("/auth/me", {
           cache: "no-store",
           suppressAuthRedirect: true
-        });
+        }, SESSION_CHECK_TIMEOUT_MS);
       } catch {
         throw new Error("로그인 상태를 확인하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.");
       }
@@ -139,6 +147,7 @@
         throw new Error("로그인은 유지되고 있지만 AI 문의 서버가 요청을 승인하지 않았습니다. 잠시 후 다시 시도해주세요.");
       }
       if (sessionResponse.status === 401 && SAPAuth.getToken() === token) {
+        ready = false;
         SAPAuth.clearSession();
         location.replace(SAPAuth.loginUrl(true));
         return;
@@ -259,18 +268,28 @@
       clearMemoryButton.disabled = true;
       setStatus("저장된 요약을 지우는 중입니다...");
       try {
-        const response = await SAPAuth.apiFetch(`${SAPAuth.API_ROOT}/ai/memory`, { method: "DELETE" });
+        const response = await requestWithTimeout("/ai/memory", { method: "DELETE" }, MEMORY_CLEAR_TIMEOUT_MS);
         if (response.status === 401) {
           await handleUnauthorizedResponse();
           return;
         }
-        if (!response.ok) throw new Error("저장된 요약을 지우지 못했습니다. 잠시 후 다시 시도해주세요.");
+        if (!response.ok) {
+          const data = await response.json().catch(() => ({}));
+          const message = typeof data.message === "string" && data.message.trim()
+            ? data.message.trim()
+            : "저장된 요약을 지우지 못했습니다. 잠시 후 다시 시도해주세요.";
+          throw new Error(message);
+        }
         conversation.splice(0, conversation.length);
         renderConversation();
         answerCard.hidden = true;
         setStatus("저장된 요약과 현재 대화를 지웠습니다.");
       } catch (error) {
-        setStatus(error.message || "저장된 요약을 지우지 못했습니다.", true);
+        if (error?.name === "AbortError") {
+          setStatus("저장된 요약을 지우는 요청이 지연되고 있습니다. 잠시 후 다시 시도해주세요.", true);
+        } else {
+          setStatus(error.message || "저장된 요약을 지우지 못했습니다. 잠시 후 다시 시도해주세요.", true);
+        }
       } finally {
         busy = false;
         questionInput.readOnly = false;

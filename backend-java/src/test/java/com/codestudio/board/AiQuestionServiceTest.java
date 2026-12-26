@@ -24,7 +24,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -77,6 +79,16 @@ class AiQuestionServiceTest {
         assertFalse(requestJson.path("store").asBoolean(true));
         assertEquals(AiQuestionService.MAX_OUTPUT_TOKENS,
                 requestJson.path("generation_config").path("max_output_tokens").asInt());
+        JsonNode format = requestJson.path("response_format");
+        assertEquals("text", format.path("type").asText());
+        assertEquals("application/json", format.path("mime_type").asText());
+        JsonNode schema = format.path("schema");
+        assertEquals("object", schema.path("type").asText());
+        assertEquals("string", schema.path("properties").path("answer").path("type").asText());
+        assertEquals("string", schema.path("properties").path("memory_summary").path("type").asText());
+        assertEquals(2, schema.path("required").size());
+        assertEquals("answer", schema.path("required").path(0).asText());
+        assertEquals("memory_summary", schema.path("required").path(1).asText());
     }
 
     @Test
@@ -287,6 +299,73 @@ class AiQuestionServiceTest {
         service.clearMemory(27L);
 
         verify(repository).deleteByOwnerIdAndDataKey(27L, AiQuestionService.MEMORY_DATA_KEY);
+    }
+
+    @Test
+    void failsFriendlyWhenMemoryOperationsThrow() throws Exception {
+        UserDataRepository repository = mock(UserDataRepository.class);
+        doThrow(new RuntimeException("db down")).when(repository)
+                .deleteByOwnerIdAndDataKey(5L, AiQuestionService.MEMORY_DATA_KEY);
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, timeout) -> new AiQuestionService.UpstreamResponse(200, "{}"),
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
+                new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
+
+        ResponseStatusException clearError = assertThrows(ResponseStatusException.class,
+                () -> service.clearMemory(5L));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, clearError.getStatusCode());
+        assertTrue(clearError.getReason().contains("지우지 못했습니다"));
+        assertFalse(clearError.getReason().contains("db down"));
+
+        when(repository.findByOwnerIdAndDataKey(6L, AiQuestionService.MEMORY_DATA_KEY))
+                .thenThrow(new RuntimeException("db down"));
+        ResponseStatusException loadError = assertThrows(ResponseStatusException.class,
+                () -> service.ask(6L, "질문"));
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, loadError.getStatusCode());
+        assertTrue(loadError.getReason().contains("읽지 못했습니다"));
+    }
+
+    @Test
+    void capsStoredMemoryAndRejectsInvalidHistoryBeforeCallingGemini() throws Exception {
+        UserDataRepository repository = mock(UserDataRepository.class);
+        String longSummary = "가".repeat(AiQuestionService.MAX_MEMORY_SUMMARY_LENGTH + 50);
+        when(repository.findByOwnerIdAndDataKey(3L, AiQuestionService.MEMORY_DATA_KEY))
+                .thenReturn(Optional.of(new UserData(3L, AiQuestionService.MEMORY_DATA_KEY,
+                        mapper.writeValueAsString(Map.of("summary", longSummary)), 1L)));
+        AtomicReference<String> input = new AtomicReference<>();
+        AtomicInteger calls = new AtomicInteger();
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, timeout) -> {
+                    calls.incrementAndGet();
+                    input.set(mapper.readTree(body).path("input").asText());
+                    return modelOutput("답변", "");
+                }, ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
+                new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
+
+        assertEquals("답변", service.ask(3L, "질문"));
+        assertTrue(input.get().contains("가".repeat(AiQuestionService.MAX_MEMORY_SUMMARY_LENGTH)));
+        assertFalse(input.get().contains("가".repeat(AiQuestionService.MAX_MEMORY_SUMMARY_LENGTH + 1)));
+        assertTrue(input.get().contains("현재 질문: 질문"));
+        verify(repository, never()).save(any(UserData.class));
+
+        List<List<AiQuestionService.ConversationTurn>> invalidHistories = List.of(
+                List.of(new AiQuestionService.ConversationTurn("", "답변")),
+                List.of(new AiQuestionService.ConversationTurn("질문", " ")),
+                List.of(new AiQuestionService.ConversationTurn(
+                        "가".repeat(AiQuestionService.MAX_QUESTION_LENGTH + 1), "답변")),
+                List.of(new AiQuestionService.ConversationTurn(
+                        "질문", "가".repeat(AiQuestionService.MAX_CONTEXT_ANSWER_LENGTH + 1))),
+                java.util.Collections.nCopies(AiQuestionService.MAX_CONTEXT_TURNS + 1,
+                        new AiQuestionService.ConversationTurn("질문", "답변")));
+        for (List<AiQuestionService.ConversationTurn> history : invalidHistories) {
+            ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                    () -> service.ask(3L, "질문", history));
+            assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        }
+        ResponseStatusException nullTurn = assertThrows(ResponseStatusException.class,
+                () -> service.ask(3L, "질문", java.util.Arrays.asList((AiQuestionService.ConversationTurn) null)));
+        assertEquals(HttpStatus.BAD_REQUEST, nullTurn.getStatusCode());
+        assertEquals(1, calls.get());
     }
 
     private AiQuestionService.UpstreamResponse modelOutput(String answer, String summary) throws IOException {
