@@ -368,6 +368,20 @@ class AiQuestionServiceTest {
         assertEquals(1, calls.get());
     }
 
+    @Test
+    void returnsAnswerEvenWhenMemorySaveFails() throws Exception {
+        UserDataRepository repository = mock(UserDataRepository.class);
+        when(repository.findByOwnerIdAndDataKey(4L, AiQuestionService.MEMORY_DATA_KEY))
+                .thenReturn(Optional.empty());
+        when(repository.save(any(UserData.class))).thenThrow(new RuntimeException("db down"));
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, timeout) -> modelOutput("답변", "새 요약"),
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
+                new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
+
+        assertEquals("답변", service.ask(4L, "질문"));
+    }
+
     private AiQuestionService.UpstreamResponse modelOutput(String answer, String summary) throws IOException {
         String output = mapper.writeValueAsString(Map.of("answer", answer, "memory_summary", summary));
         return new AiQuestionService.UpstreamResponse(200,

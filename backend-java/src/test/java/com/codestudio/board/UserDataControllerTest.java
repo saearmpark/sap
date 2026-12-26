@@ -2,8 +2,10 @@ package com.codestudio.board;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Map;
@@ -14,6 +16,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.server.ResponseStatusException;
@@ -58,6 +61,19 @@ class UserDataControllerTest {
                 () -> controller.put(auth(1L), "vehicle-log", mapper.readTree("\"text\"")));
         assertThrows(ResponseStatusException.class,
                 () -> controller.put(auth(1L), "vehicle-log", mapper.readTree("null")));
+    }
+
+    @Test
+    void rejectsReservedAiMemoryKey() throws Exception {
+        ResponseStatusException putError = assertThrows(ResponseStatusException.class,
+                () -> controller.put(auth(1L), "ai-memory", mapper.readTree("{\"summary\":\"fake\"}")));
+        assertEquals(HttpStatus.BAD_REQUEST, putError.getStatusCode());
+        assertTrue(putError.getReason().contains("AI 문의"));
+
+        ResponseStatusException getError = assertThrows(ResponseStatusException.class,
+                () -> controller.get(auth(1L), "ai-memory"));
+        assertEquals(HttpStatus.BAD_REQUEST, getError.getStatusCode());
+        verifyNoInteractions(data);
     }
 
     @Test

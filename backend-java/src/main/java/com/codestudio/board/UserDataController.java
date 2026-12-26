@@ -76,6 +76,10 @@ public class UserDataController {
         if (key == null || !KEY_PATTERN.matcher(key).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "동기화 키 형식이 올바르지 않습니다.");
         }
+        if (AiQuestionService.MEMORY_DATA_KEY.equals(key)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "AI 문의 요약은 AI 문의 화면에서만 관리할 수 있습니다.");
+        }
         return key;
     }
 

@@ -279,9 +279,8 @@ public class AiQuestionService {
             row.update(payload, updatedAt);
             userDataRepository.save(row);
         } catch (IOException | RuntimeException error) {
+            // The answer is already available, so keep it even if refreshing the summary fails.
             log.warn("Could not save AI memory: {}", error.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "AI 요약을 저장하지 못했습니다. 잠시 후 다시 시도해주세요.");
         }
     }
 
