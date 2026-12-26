@@ -915,6 +915,65 @@ code {
   color: var(--ink-soft);
 }
 
+.weather-air-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.weather-air-card {
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.weather-air-city {
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.weather-air-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 10px;
+  font-size: 13px;
+}
+
+.weather-air-label {
+  color: var(--ink-soft);
+}
+
+.weather-air-value {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.weather-air-grade {
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.weather-air-grade.is-good { color: #18794e; }
+.weather-air-grade.is-moderate { color: #8a6100; }
+.weather-air-grade.is-bad { color: #c2410c; }
+.weather-air-grade.is-very-bad { color: #b91c1c; }
+
+[data-theme="dark"] .weather-air-grade.is-good { color: #5fd08f; }
+[data-theme="dark"] .weather-air-grade.is-moderate { color: #e3b341; }
+[data-theme="dark"] .weather-air-grade.is-bad { color: #ff9a62; }
+[data-theme="dark"] .weather-air-grade.is-very-bad { color: #ff7b7b; }
+
+.weather-air-note {
+  margin: 10px 0 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
 .weather-map {
   height: 420px;
   border: 1px solid var(--border);

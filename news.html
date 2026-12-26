@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
+<meta name="description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨와 미세먼지·초미세먼지 농도·등급, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/news.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 날씨">
-<meta property="og:description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
+<meta property="og:description" content="하노이와 타이응우옌(SEVT)의 오늘 날씨와 미세먼지·초미세먼지 농도·등급, 하노이의 현재부터 24시간 시간대별 강수확률·기온, 옷차림·우산 추천을 두 지역이 함께 보이는 지도와 함께 보여줍니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/news.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 날씨</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-84">
+<link rel="stylesheet" href="assets/style.css?v=labels-85">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>.weather-advice{margin-top:18px;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.weather-advice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.weather-advice-card{padding:12px;border-radius:8px;background:var(--bg)}.weather-advice-card strong{display:block;margin-bottom:5px}</style>
 </head>
@@ -32,7 +32,7 @@
     <div class="eyebrow">WEATHER</div>
     <h1>날씨</h1>
     <p>현재 하노이 시각: <time id="weather-hanoi-date">확인 중...</time> ICT</p>
-    <p>하노이와 타이응우옌(SEVT)의 오늘 날씨와 하노이의 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
+    <p>하노이와 타이응우옌(SEVT)의 오늘 날씨와 미세먼지 정보, 하노이의 현재부터 24시간 시간대별 예상을 보여줍니다.</p>
 
     <section class="weather-panel" aria-label="오늘의 날씨">
       <div class="weather-head">
@@ -49,11 +49,19 @@
       </div>
       <section id="weather-advice" class="weather-advice" aria-label="하노이 오늘과 내일 날씨 생활 추천"><h2>오늘·내일 옷차림과 우산</h2><p>날씨 정보를 불러오면 하노이 기준 옷차림과 우산 추천을 표시합니다.</p></section>
     </section>
-    <p class="app-muted">날씨 자료: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. 예보를 한국어로 번역하고 두 지역의 요약 정보로 가공했습니다.</p>
+    <section class="weather-panel" aria-labelledby="weather-air-title">
+      <div class="weather-head">
+        <h2 id="weather-air-title" class="weather-heading">미세먼지</h2>
+        <span id="weather-air-status" class="weather-status" role="status" aria-live="polite">미세먼지 정보를 불러오는 중입니다...</span>
+      </div>
+      <div id="weather-air-grid" class="weather-air-grid" hidden></div>
+      <p class="weather-air-note">미세먼지(PM10)·초미세먼지(PM2.5) 농도(㎍/㎥)와 환경부 기준 등급입니다.</p>
+    </section>
+    <p class="app-muted">날씨·대기질 자료: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. 예보와 대기질 정보를 한국어로 번역하고 두 지역의 요약 정보로 가공했습니다.</p>
   </main>
 </div>
-<script src="assets/common.js?v=labels-84"></script>
-<script src="assets/auth.js?v=labels-84"></script>
+<script src="assets/common.js?v=labels-85"></script>
+<script src="assets/auth.js?v=labels-85"></script>
 <script id="weather-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
   (() => {
@@ -63,7 +71,10 @@
     const statusEl = document.getElementById("weather-status");
     const hanoiDateEl = document.getElementById("weather-hanoi-date");
     const hanoiStripEl = document.getElementById("weather-hanoi-hourly-strip");
+    const airGridEl = document.getElementById("weather-air-grid");
+    const airStatusEl = document.getElementById("weather-air-status");
     const CACHE_KEY = "sap-weather-cache-v5";
+    const AIR_CACHE_KEY = "sap-air-quality-cache-v1";
     const WEATHER_REFRESH_INTERVAL = 30 * 60 * 1000;
     const HANOI = { name: "하노이", lat: 21.0278, lon: 105.8342 };
     const THAI_NGUYEN = { name: "타이응우옌(SEVT)", pinName: "타이응우옌", lat: 21.4342, lon: 105.8962 };
@@ -87,8 +98,32 @@
       return WMO[code] || "흐림";
     }
 
+    const AIR_LEVELS = {
+      pm10: [
+        { max: 30, label: "좋음", tone: "is-good" },
+        { max: 80, label: "보통", tone: "is-moderate" },
+        { max: 150, label: "나쁨", tone: "is-bad" },
+        { max: Infinity, label: "매우 나쁨", tone: "is-very-bad" },
+      ],
+      pm25: [
+        { max: 15, label: "좋음", tone: "is-good" },
+        { max: 35, label: "보통", tone: "is-moderate" },
+        { max: 75, label: "나쁨", tone: "is-bad" },
+        { max: Infinity, label: "매우 나쁨", tone: "is-very-bad" },
+      ],
+    };
+
+    function airMeasurement(value, levels) {
+      if (!Number.isFinite(value)) return null;
+      const rounded = Math.max(0, Math.round(value));
+      const level = levels.find(entry => rounded <= entry.max) || levels[levels.length - 1];
+      return { value: rounded, label: level.label, tone: level.tone };
+    }
+
     const readCache = () => window.SAPCommon.readCache(CACHE_KEY);
     const writeCache = (items) => window.SAPCommon.writeCache(CACHE_KEY, items);
+    const readAirCache = () => window.SAPCommon.readCache(AIR_CACHE_KEY);
+    const writeAirCache = (items) => window.SAPCommon.writeCache(AIR_CACHE_KEY, items);
 
     function formatUpdatedAt(value) {
       if (!value) return "갱신 시각 확인 불가";
@@ -156,6 +191,38 @@
       return el;
     }
 
+    function airCard(item) {
+      const el = document.createElement("article");
+      el.className = "weather-air-card";
+      const city = document.createElement("div");
+      city.className = "weather-air-city";
+      city.textContent = item.name;
+      el.append(city);
+      [
+        ["미세먼지", "PM10", airMeasurement(item.pm10, AIR_LEVELS.pm10)],
+        ["초미세먼지", "PM2.5", airMeasurement(item.pm25, AIR_LEVELS.pm25)],
+      ].forEach(([label, code, measured]) => {
+        const row = document.createElement("div");
+        row.className = "weather-air-row";
+        const name = document.createElement("span");
+        name.className = "weather-air-label";
+        name.textContent = `${label} (${code})`;
+        const value = document.createElement("span");
+        value.className = "weather-air-value";
+        if (!measured) {
+          value.textContent = "확인 불가";
+        } else {
+          const grade = document.createElement("strong");
+          grade.className = `weather-air-grade ${measured.tone}`;
+          grade.textContent = measured.label;
+          value.append(grade, ` ${measured.value}㎍/㎥`);
+        }
+        row.append(name, value);
+        el.append(row);
+      });
+      return el;
+    }
+
     function render(items) {
       const visibleItems = items.filter(item => LOCATION_BY_NAME.has(item?.name));
       gridEl.replaceChildren(...visibleItems.map(card));
@@ -171,6 +238,15 @@
       ];
       advice.innerHTML = `<h2>오늘·내일 옷차림과 우산</h2><div class="weather-advice-grid">${cards.join("")}</div>`;
       advice.hidden = false;
+    }
+
+    function renderAir(items) {
+      const visibleItems = Array.isArray(items)
+        ? items.filter(item => LOCATION_BY_NAME.has(item?.name))
+        : [];
+      airGridEl.replaceChildren(...visibleItems.map(airCard));
+      airGridEl.hidden = visibleItems.length === 0;
+      return visibleItems.length;
     }
 
     const escapeHtml = window.SAPCommon.escapeHtml;
@@ -380,6 +456,24 @@
       return list.map((entry, index) => mapForecast(entry, cities, index));
     }
 
+    async function fetchAirQuality(cities, timezone) {
+      const lat = cities.map(city => city.lat).join(",");
+      const lon = cities.map(city => city.lon).join(",");
+      const url = "https://air-quality-api.open-meteo.com/v1/air-quality"
+        + `?latitude=${lat}&longitude=${lon}`
+        + "&current=pm10,pm2_5"
+        + `&timezone=${encodeURIComponent(timezone)}`;
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = await response.json();
+      const list = Array.isArray(data) ? data : [data];
+      return list.map((entry, index) => ({
+        name: cities[index]?.name || HANOI.name,
+        pm10: Number.isFinite(entry?.current?.pm10) ? entry.current.pm10 : null,
+        pm25: Number.isFinite(entry?.current?.pm2_5) ? entry.current.pm2_5 : null,
+      })).filter(item => Number.isFinite(item.pm10) || Number.isFinite(item.pm25));
+    }
+
     async function load() {
       updateCurrentDate();
       const cached = readCache();
@@ -406,11 +500,43 @@
       }
     }
 
+    async function loadAir() {
+      const cached = readAirCache();
+      const cachedItems = Array.isArray(cached?.items)
+        ? cached.items.filter(item => LOCATION_BY_NAME.has(item?.name))
+        : [];
+      if (cachedItems.length) {
+        renderAir(cachedItems);
+        const cacheAge = Date.now() - Number(cached.savedAt);
+        const isFresh = Number.isFinite(cacheAge) && cacheAge >= 0 && cacheAge < WEATHER_REFRESH_INTERVAL;
+        airStatusEl.textContent = `${isFresh ? "최근 미세먼지" : "저장된 미세먼지"} · 업데이트 ${formatUpdatedAt(cached.savedAt)}`;
+        if (isFresh) return;
+      } else {
+        airStatusEl.textContent = "미세먼지 정보를 불러오는 중입니다...";
+      }
+      try {
+        const items = await fetchAirQuality(LOCATIONS, "Asia/Ho_Chi_Minh");
+        if (!items.length) throw new Error("미세먼지 정보를 불러오지 못했습니다.");
+        renderAir(items);
+        writeAirCache(items);
+        airStatusEl.textContent = `실시간 · 업데이트 ${formatUpdatedAt(new Date())}`;
+      } catch {
+        if (cachedItems.length) {
+          airStatusEl.textContent = `미세먼지 서버 연결이 느립니다. 저장된 정보 · 업데이트 ${formatUpdatedAt(cached.savedAt)}`;
+        } else {
+          airGridEl.hidden = true;
+          airStatusEl.textContent = "미세먼지 정보를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.";
+        }
+      }
+    }
+
     load();
+    loadAir();
     setInterval(updateCurrentDate, 10 * 60 * 1000);
     setInterval(load, WEATHER_REFRESH_INTERVAL);
+    setInterval(loadAir, WEATHER_REFRESH_INTERVAL);
   })();
 </script>
-<script src="assets/theme.js?v=labels-84"></script>
+<script src="assets/theme.js?v=labels-85"></script>
 </body>
 </html>

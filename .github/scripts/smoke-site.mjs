@@ -181,6 +181,7 @@ try {
     urls: [
       "*://board-backend-nngx.onrender.com/*",
       "*://api.open-meteo.com/*",
+      "*://air-quality-api.open-meteo.com/*",
       "*://maps.googleapis.com/*",
       "*://router.project-osrm.org/*",
       "*://nominatim.openstreetmap.org/*",
@@ -768,6 +769,14 @@ try {
       morning: 21, afternoon: 25
     });
     localStorage.setItem("sap-weather-cache-v5", JSON.stringify({ savedAt: Date.now(), items: base }));
+    localStorage.setItem("sap-air-quality-cache-v1", JSON.stringify({
+      savedAt: Date.now(),
+      items: [
+        { name: "천안", pm10: 20, pm25: 10 },
+        { name: "하노이", pm10: 35, pm25: 33 },
+        { name: "타이응우옌(SEVT)", pm10: 85, pm25: 40 }
+      ]
+    }));
   })()`);
   await navigate("news.html", 500);
   const weatherPage = await evaluate(`({
@@ -777,6 +786,10 @@ try {
     oldHourly: Boolean(document.getElementById("weather-hourly-strip")),
     oldDate: Boolean(document.getElementById("weather-current-date")),
     advice: document.getElementById("weather-advice").textContent,
+    airCards: [...document.querySelectorAll("#weather-air-grid .weather-air-city")].map(el => el.textContent),
+    airText: document.getElementById("weather-air-grid").textContent,
+    airHidden: document.getElementById("weather-air-grid").hidden,
+    airStatus: document.getElementById("weather-air-status").textContent,
     date: document.getElementById("weather-hanoi-date").textContent,
     status: document.getElementById("weather-status").textContent,
     mapLabel: document.getElementById("weather-map").getAttribute("aria-label"),
@@ -794,6 +807,14 @@ try {
     && weatherPage.mapLabel.includes("하노이") && weatherPage.mapLabel.includes("타이응우옌(SEVT)")
     && !weatherPage.koreanText && weatherPage.overflow <= 1,
     "날씨 페이지는 하노이·타이응우옌(SEVT) 날씨와 두 지역 지도를 표시합니다", JSON.stringify(weatherPage));
+  check(weatherPage.airCards.length === 2
+    && weatherPage.airCards[0] === "하노이" && weatherPage.airCards[1] === "타이응우옌(SEVT)"
+    && !weatherPage.airHidden
+    && weatherPage.airText.includes("보통 35㎍/㎥") && weatherPage.airText.includes("보통 33㎍/㎥")
+    && weatherPage.airText.includes("나쁨 85㎍/㎥") && weatherPage.airText.includes("나쁨 40㎍/㎥")
+    && !weatherPage.airText.includes("천안")
+    && weatherPage.airStatus.includes("미세먼지") && weatherPage.airStatus.includes("ICT"),
+    "날씨 페이지는 하노이·타이응우옌(SEVT) 미세먼지·초미세먼지 농도와 등급을 표시합니다", JSON.stringify(weatherPage));
   check(weatherPage.sourceLinks.some(href => href.includes("open-meteo.com"))
     && weatherPage.sourceLinks.some(href => href.includes("creativecommons.org/licenses/by/4.0")),
     "날씨 페이지에 Open-Meteo와 CC BY 4.0 출처 링크가 있습니다", JSON.stringify(weatherPage.sourceLinks));
