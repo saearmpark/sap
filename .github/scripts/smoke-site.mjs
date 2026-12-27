@@ -244,13 +244,35 @@ try {
     };
   })()`);
   const talkItems = Object.fromEntries(talkNav.items.map(item => [item.label, item.href]));
-  check(talkNav.items.length === 5
+  check(talkNav.items.length === 6
     && talkItems["게시판"] === "board.html"
+    && talkItems["공지사항"] === "notice.html"
     && talkItems["대화"] === "chat.html"
     && talkItems["AI 문의"] === "ai.html"
     && talkItems["한·베 말 번역기"] === "learn.html?app=translator"
     && talkItems["한·영 말 번역기"] === "learn.html?app=translator-en",
-    "소통 메뉴에 게시판·대화·AI 문의와 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(talkNav));
+    "소통 메뉴에 게시판·공지사항·대화·AI 문의와 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(talkNav));
+
+  const learnAndMakeNav = await evaluate(`(() => {
+    const items = label => [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === label)
+      ?.querySelectorAll(".nav-submenu a") || [];
+    return {
+      learning: [...items("학습")].map(link => ({ label: link.textContent.trim(), href: link.getAttribute("href") })),
+      making: [...items("제작")].map(link => ({ label: link.textContent.trim(), href: link.getAttribute("href") }))
+    };
+  })()`);
+  const learningItems = Object.fromEntries(learnAndMakeNav.learning.map(item => [item.label, item.href]));
+  const makingItems = Object.fromEntries(learnAndMakeNav.making.map(item => [item.label, item.href]));
+  check(learnAndMakeNav.learning.length === 4
+    && learningItems["웹"] === "manual.html"
+    && learningItems["영어"] === "english.html"
+    && learningItems["베트남어"] === "vietnamese.html"
+    && learningItems["독서"] === "reading.html"
+    && learnAndMakeNav.making.length === 2
+    && makingItems["앱"] === "learn.html"
+    && makingItems["게임"] === "game.html",
+    "학습 메뉴에 웹·영어·베트남어·독서가, 제작 메뉴에 앱·게임이 있습니다", JSON.stringify(learnAndMakeNav));
 
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),

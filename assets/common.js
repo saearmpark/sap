@@ -29,15 +29,16 @@
         ]
       },
       { href: "english.html", label: "영어" },
-      { href: "vietnamese.html", label: "베트남어" }
+      { href: "vietnamese.html", label: "베트남어" },
+      { href: "reading.html", label: "독서" }
     ] },
     { label: "제작", items: [
       { href: "learn.html", label: "앱" },
-      { href: "game.html", label: "게임" },
-      { href: "reading.html", label: "독서" }
+      { href: "game.html", label: "게임" }
     ] },
     { label: "소통", items: [
       { href: "board.html", label: "게시판" },
+      { href: "notice.html", label: "공지사항" },
       { href: "chat.html", label: "대화" },
       { href: "ai.html", label: "AI 문의" },
       { href: "learn.html?app=translator", label: "한·베 말 번역기", key: "translator" },
