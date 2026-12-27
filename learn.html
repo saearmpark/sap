@@ -429,6 +429,9 @@
       const manifest = document.querySelector('link[rel="manifest"]');
       if (manifest) manifest.href = enabled ? "manifest-translator.webmanifest" : "manifest.webmanifest";
     }
+    function isStandaloneDisplay() {
+      return Boolean(window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true);
+    }
     function showMenu() {
       panels.forEach(panel => { panel.hidden = true; });
       menu.hidden = false;
@@ -443,7 +446,7 @@
       const name = new URLSearchParams(location.search).get("app")
         || (location.hash.startsWith("#app-") ? location.hash.slice(5) : "");
       if (!name || !panels.some(panel => panel.id === `app-${name}`)) return;
-      const standalone = name === "translator" || name === "translator-en";
+      const standalone = (name === "translator" || name === "translator-en") && isStandaloneDisplay();
       document.body.classList.toggle("app-standalone", standalone);
       setTranslatorManifest(name === "translator");
       openApp(name);

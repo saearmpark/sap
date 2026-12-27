@@ -1074,24 +1074,37 @@ try {
   }
 
   await navigate("learn.html?app=translator", 700);
-  const translatorReady = await evaluate(`({
-    visible: !document.getElementById("app-translator").hidden,
-    standalone: document.body.classList.contains("app-standalone"),
-    inputLanguage: Boolean(document.getElementById("translator-input-language")),
-    memory: Boolean(document.getElementById("translator-memory-form")),
-    photo: Boolean(document.getElementById("translator-photo-button")),
-    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
-    talkOpen: [...document.querySelectorAll(".nav-menu")]
-      .find(menu => menu.querySelector("summary")?.textContent.trim() === "소통")?.open === true,
-    appEntries: [...document.querySelectorAll("#app-menu [data-app]")].map(button => button.dataset.app)
-  })`);
-  check(translatorReady.visible && translatorReady.standalone && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo
+  const translatorReady = await evaluate(`(() => {
+    const sidebar = document.querySelector(".sidebar");
+    const main = document.querySelector(".main");
+    const sidebarRect = sidebar?.getBoundingClientRect();
+    const mainRect = main?.getBoundingClientRect();
+    return {
+      visible: !document.getElementById("app-translator").hidden,
+      standalone: document.body.classList.contains("app-standalone"),
+      sidebarVisible: Boolean(sidebar && sidebar.getClientRects().length > 0),
+      layoutDisplay: getComputedStyle(document.querySelector(".layout")).display,
+      rightFrame: Boolean(sidebarRect && mainRect && sidebarRect.width > 0
+        && mainRect.left >= sidebarRect.right - 1
+        && mainRect.right <= window.innerWidth + 1),
+      inputLanguage: Boolean(document.getElementById("translator-input-language")),
+      memory: Boolean(document.getElementById("translator-memory-form")),
+      photo: Boolean(document.getElementById("translator-photo-button")),
+      activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+      talkOpen: [...document.querySelectorAll(".nav-menu")]
+        .find(menu => menu.querySelector("summary")?.textContent.trim() === "소통")?.open === true,
+      appEntries: [...document.querySelectorAll("#app-menu [data-app]")].map(button => button.dataset.app)
+    };
+  })()`);
+  check(translatorReady.visible && !translatorReady.standalone && translatorReady.sidebarVisible
+    && translatorReady.layoutDisplay === "flex" && translatorReady.rightFrame
+    && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo
     && JSON.stringify(translatorReady.activeNav) === JSON.stringify(["한·베 말 번역기"])
     && translatorReady.talkOpen
     && translatorReady.appEntries.length === 10
     && !translatorReady.appEntries.includes("translator")
     && !translatorReady.appEntries.includes("translator-en"),
-    "소통 메뉴에서 한·베 말 번역기를 바로 열면 번역기와 메뉴가 활성 표시되고 앱 제작 목록에서는 빠집니다", JSON.stringify(translatorReady));
+    "소통 메뉴에서 한·베 말 번역기를 바로 열면 사이드바 옆 본문 영역에 번역기와 메뉴가 활성 표시되고 앱 제작 목록에서는 빠집니다", JSON.stringify(translatorReady));
   await evaluate(`(() => {
     const input = document.getElementById("translator-input");
     input.value = "Xin chào";
@@ -1237,19 +1250,31 @@ try {
   await evaluate(`localStorage.removeItem("sap-user"); localStorage.removeItem("sap-access-token");`);
 
   await navigate("learn.html?app=translator-en", 500);
-  const translatorEnReady = await evaluate(`({
-    visible: !document.getElementById("app-translator-en").hidden,
-    standalone: document.body.classList.contains("app-standalone"),
-    input: Boolean(document.getElementById("translator-en-input")),
-    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
-    talkOpen: [...document.querySelectorAll(".nav-menu")]
-      .find(menu => menu.querySelector("summary")?.textContent.trim() === "소통")?.open === true,
-    menuVisible: !document.getElementById("app-menu").hidden
-  })`);
-  check(translatorEnReady.visible && translatorEnReady.standalone && translatorEnReady.input
+  const translatorEnReady = await evaluate(`(() => {
+    const sidebar = document.querySelector(".sidebar");
+    const main = document.querySelector(".main");
+    const sidebarRect = sidebar?.getBoundingClientRect();
+    const mainRect = main?.getBoundingClientRect();
+    return {
+      visible: !document.getElementById("app-translator-en").hidden,
+      standalone: document.body.classList.contains("app-standalone"),
+      sidebarVisible: Boolean(sidebar && sidebar.getClientRects().length > 0),
+      layoutDisplay: getComputedStyle(document.querySelector(".layout")).display,
+      rightFrame: Boolean(sidebarRect && mainRect && sidebarRect.width > 0
+        && mainRect.left >= sidebarRect.right - 1
+        && mainRect.right <= window.innerWidth + 1),
+      input: Boolean(document.getElementById("translator-en-input")),
+      activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+      talkOpen: [...document.querySelectorAll(".nav-menu")]
+        .find(menu => menu.querySelector("summary")?.textContent.trim() === "소통")?.open === true,
+      menuVisible: !document.getElementById("app-menu").hidden
+    };
+  })()`);
+  check(translatorEnReady.visible && !translatorEnReady.standalone && translatorEnReady.sidebarVisible
+    && translatorEnReady.layoutDisplay === "flex" && translatorEnReady.rightFrame && translatorEnReady.input
     && JSON.stringify(translatorEnReady.activeNav) === JSON.stringify(["한·영 말 번역기"])
     && translatorEnReady.talkOpen && !translatorEnReady.menuVisible,
-    "소통 메뉴에서 한·영 말 번역기를 바로 열면 번역기와 메뉴가 활성 표시됩니다", JSON.stringify(translatorEnReady));
+    "소통 메뉴에서 한·영 말 번역기를 바로 열면 사이드바 옆 본문 영역에 번역기와 메뉴가 활성 표시됩니다", JSON.stringify(translatorEnReady));
   check(pageErrors.length === 0, "한·영 번역기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("learn.html", 500);
