@@ -52,11 +52,11 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 
 ### AI 그림 갤러리
 
-그림 생성 API는 사용자가 설명한 그림(`prompt`, 500자 이내)을 Google Gemini 이미지 모델로 그려 PNG로 반환합니다. 로그인 토큰이 필요하고 사용자별 1분에 5번까지 요청할 수 있습니다. 갤러리 저장 API는 생성한 PNG 이미지와 그림 설명을 계정별로 DB에 저장하며, 파일당 5MiB, 계정당 30MiB로 제한되고 용량을 넘기면 가장 오래된 그림부터 자동 삭제됩니다. 목록·불러오기·삭제는 로그인한 사용자 본인의 그림에 한정됩니다.
+그림 생성 API는 사용자가 설명한 장면(`prompt`, 500자 이내)을 AI 문의와 같은 Google Gemini 텍스트 모델로 그려 가벼운 SVG 벡터 일러스트로 반환합니다. 이미지 생성 전용 모델(유료 등급 필요)을 호출하지 않아 이미지 사용량을 쓰지 않으며 결과물도 수 KB로 작습니다. 로그인 토큰이 필요하고 사용자별 1분에 5번까지 요청할 수 있습니다. 서버는 AI가 만든 SVG에서 허용한 도형·속성만 남기고 스크립트·이벤트 속성·외부 참조를 제거한 뒤 `image/svg+xml`로 반환하며, 브라우저는 미리보기를 표시하고 저장·다운로드할 때 768px PNG로 바꿉니다. 갤러리 저장 API는 PNG 이미지와 그림 설명을 계정별로 DB에 저장하며, 파일당 5MiB, 계정당 30MiB로 제한되고 용량을 넘기면 가장 오래된 그림부터 자동 삭제됩니다. 목록·불러오기·삭제는 로그인한 사용자 본인의 그림에 한정됩니다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| POST | `/api/ai/draw` | AI 그림 생성 (`{ "prompt": "..." }`, PNG 응답, `Authorization: Bearer <token>` 필요) |
+| POST | `/api/ai/draw` | AI 벡터 그림 생성 (`{ "prompt": "..." }`, SVG 응답, `Authorization: Bearer <token>` 필요) |
 | GET | `/api/drawings` | 내 갤러리 그림 목록 (최신순, `prompt` 포함) |
 | POST | `/api/drawings` | PNG 그림 저장 (`multipart/form-data`, `file`·선택 `prompt` 필드, 최대 5MiB) |
 | GET | `/api/drawings/{id}` | 내 그림 불러오기 |
@@ -145,11 +145,10 @@ Render 서비스의 **Environment**에 Google AI Studio에서 발급받은 API �
 GEMINI_API_KEY=Google_AI_Studio에서_발급받은_키
 GEMINI_MODEL=gemini-3.5-flash-lite
 SAP_AI_TIMEOUT_SECONDS=25
-GEMINI_IMAGE_MODEL=gemini-3.1-flash-lite-image
-SAP_AI_IMAGE_TIMEOUT_SECONDS=60
+SAP_AI_DRAW_TIMEOUT_SECONDS=60
 ```
 
-`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. `GEMINI_IMAGE_MODEL`과 `SAP_AI_IMAGE_TIMEOUT_SECONDS`도 선택이며 AI 그림 갤러리의 기본값은 각각 `gemini-3.1-flash-lite-image`, 60초입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받고, AI 그림은 같은 API의 이미지 응답 형식(`response_format.type = "image"`, 1:1, 1K, PNG)으로 받아 PNG 바이트로 반환합니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과·잘못된 `history`나 빈 그림 설명·500자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
+`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. `SAP_AI_DRAW_TIMEOUT_SECONDS`도 선택이며 AI 그림 갤러리의 기본값은 60초입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받고, AI 그림은 같은 텍스트 모델의 JSON Schema 응답(`{ "svg": "..." }`)으로 SVG 일러스트를 받아 안전하게 정리합니다. Gemini 이미지 생성 전용 모델은 무료 등급에서 제공되지 않아 사용하지 않습니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과·잘못된 `history`나 빈 그림 설명·500자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
 
 ### 계정과 일정
 

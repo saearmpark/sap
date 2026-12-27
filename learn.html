@@ -204,7 +204,7 @@
     <section id="app-gallery" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>AI 그림 갤러리</h3>
-      <p class="app-muted gallery-intro">그림 실력이 없어도 괜찮습니다. 떠오르는 상상을 말로 설명하면 AI가 그림으로 그려 줍니다. 마음에 드는 그림은 갤러리에 등록해 차곡차곡 모아 보세요.</p>
+      <p class="app-muted gallery-intro">그림 실력이 없어도 괜찮습니다. 떠오르는 상상을 말로 설명하면 AI가 용량이 작은 벡터 그림(SVG)으로 그려 줍니다. 마음에 드는 그림은 갤러리에 PNG로 등록해 차곡차곡 모아 보세요.</p>
       <form id="gallery-form">
         <label class="app-muted gallery-label" for="gallery-prompt">어떤 그림을 그리고 싶나요?</label>
         <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 비 오는 날 호안끼엠 호수를 걷는 작은 고양이, 잔잔한 수채화 느낌" aria-describedby="gallery-prompt-count" required></textarea>
@@ -247,7 +247,7 @@
       <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림 생성과 갤러리 등록을 이용할 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
       <h4>내 갤러리 <span id="gallery-count" class="app-muted"></span></h4>
       <ul id="gallery-list" class="gallery-grid"></ul>
-      <p class="app-muted">갤러리는 계정별로 저장되며, 30MB를 넘으면 내 갤러리의 가장 오래된 그림부터 정리됩니다.</p>
+      <p class="app-muted">AI 그림은 이미지 생성 전용 사용량 없이 AI 문의와 같은 텍스트 AI가 가벼운 SVG로 그리며, 갤러리에는 768px PNG로 저장됩니다. 갤러리는 계정별로 저장되고 30MB를 넘으면 내 갤러리의 가장 오래된 그림부터 정리됩니다.</p>
     </section>
     <section id="app-timer" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -776,18 +776,23 @@
         setGalleryStatus("상상을 적고 AI로 그리기를 눌러 보세요.");
       }
     }
+    function syncGalleryResultControls() {
+      const hasResult = Boolean(galleryResult);
+      gallerySave.disabled = !hasResult || gallerySaving || Boolean(galleryResult?.saved) || galleryGenerating;
+      gallerySave.textContent = galleryResult?.saved ? "등록됨" : "갤러리에 등록";
+      galleryDownload.disabled = !hasResult || galleryGenerating || gallerySaving;
+      galleryDiscard.disabled = !hasResult || galleryGenerating;
+    }
     function updateGalleryResult(result) {
       if (galleryResult?.url) URL.revokeObjectURL(galleryResult.url);
+      if (galleryResult?.pngUrl) URL.revokeObjectURL(galleryResult.pngUrl);
       galleryResult = result;
       const hasResult = Boolean(result);
       galleryPreview.hidden = !hasResult;
       galleryPreviewPlaceholder.hidden = hasResult;
       if (hasResult) galleryPreview.src = result.url;
       else galleryPreview.removeAttribute("src");
-      gallerySave.disabled = !hasResult || gallerySaving;
-      gallerySave.textContent = "갤러리에 등록";
-      galleryDownload.disabled = !hasResult;
-      galleryDiscard.disabled = !hasResult || galleryGenerating;
+      syncGalleryResultControls();
     }
     function composedGalleryPrompt() {
       const base = galleryPrompt.value.trim();
@@ -803,6 +808,41 @@
       return bytes >= 1024 * 1024
         ? `${(bytes / 1024 / 1024).toFixed(1)}MB`
         : `${(bytes / 1024).toFixed(1)}KB`;
+    }
+    async function rasterizeGallerySvg(svgBlob) {
+      const svgText = await svgBlob.text();
+      const parsed = new DOMParser().parseFromString(svgText, "image/svg+xml");
+      const root = parsed.documentElement;
+      if (!root || root.nodeName.toLowerCase() !== "svg" || parsed.querySelector("parsererror")) {
+        throw new Error("AI가 만든 그림 형식이 올바르지 않습니다. 다시 시도해주세요.");
+      }
+      const svgUrl = URL.createObjectURL(new Blob([svgText], { type: "image/svg+xml" }));
+      try {
+        const image = new Image();
+        image.decoding = "async";
+        await new Promise((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () => reject(new Error("AI 그림을 불러오지 못했습니다. 다시 시도해주세요."));
+          image.src = svgUrl;
+        });
+        const size = 768;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("이 브라우저에서는 그림을 PNG로 바꿀 수 없습니다.");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, size, size);
+        context.drawImage(image, 0, 0, size, size);
+        return await new Promise((resolve, reject) => {
+          canvas.toBlob(blob => {
+            if (blob) resolve(blob);
+            else reject(new Error("그림을 PNG로 바꾸지 못했습니다. 다시 시도해주세요."));
+          }, "image/png");
+        });
+      } finally {
+        URL.revokeObjectURL(svgUrl);
+      }
     }
     function emptyGalleryItem(message) {
       const item = document.createElement("li");
@@ -969,10 +1009,8 @@
       galleryGenerating = true;
       galleryGenerate.disabled = true;
       galleryGenerate.textContent = "그리는 중...";
-      gallerySave.disabled = true;
-      galleryDownload.disabled = true;
-      galleryDiscard.disabled = true;
-      setGalleryStatus("AI가 그림을 그리고 있습니다. 보통 10~30초 정도 걸립니다.");
+      syncGalleryResultControls();
+      setGalleryStatus("AI가 가벼운 벡터 그림을 그리고 있습니다. 보통 몇 초 안에 완성됩니다.");
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 90000);
       try {
@@ -991,10 +1029,16 @@
           if (response.status === 413) throw new Error("그림 크기가 너무 큽니다. 다시 시도해주세요.");
           throw new Error(data.message || `AI 그림을 만들지 못했습니다 (HTTP ${response.status}).`);
         }
-        const blob = await response.blob();
-        if (!blob.size) throw new Error("AI가 빈 그림을 보냈습니다. 다시 시도해주세요.");
-        updateGalleryResult({ blob, prompt, url: URL.createObjectURL(blob) });
-        setGalleryStatus("그림이 완성되었습니다. 마음에 들면 갤러리에 등록해 보세요.");
+        const svgBlob = await response.blob();
+        if (!svgBlob.size) throw new Error("AI가 빈 그림을 보냈습니다. 다시 시도해주세요.");
+        const pngBlob = await rasterizeGallerySvg(svgBlob);
+        updateGalleryResult({
+          pngBlob,
+          prompt,
+          url: URL.createObjectURL(svgBlob),
+          pngUrl: URL.createObjectURL(pngBlob),
+        });
+        setGalleryStatus("가벼운 벡터 그림이 완성되었습니다. 마음에 들면 갤러리에 등록해 보세요.");
       } catch (error) {
         if (error.name === "AbortError") {
           setGalleryStatus("AI 그림이 오래 걸리고 있습니다. 잠시 후 다시 시도해주세요.", true);
@@ -1007,6 +1051,7 @@
         clearTimeout(timeoutId);
         galleryGenerating = false;
         galleryGenerate.textContent = "AI로 그리기";
+        syncGalleryResultControls();
         syncGalleryAuth();
       }
     });
@@ -1029,12 +1074,12 @@
         return;
       }
       gallerySaving = true;
-      gallerySave.disabled = true;
+      syncGalleryResultControls();
       gallerySave.textContent = "등록 중...";
       setGalleryStatus("그림을 갤러리에 등록하고 있습니다...");
       try {
         const formData = new FormData();
-        formData.append("file", galleryResult.blob, "gallery.png");
+        formData.append("file", galleryResult.pngBlob, "gallery.png");
         formData.append("prompt", galleryResult.prompt);
         const response = await SAPAuth.apiFetch(galleryApi, { method: "POST", body: formData });
         if (!response.ok) {
@@ -1055,14 +1100,13 @@
           : error.message || "그림을 갤러리에 등록하지 못했습니다.", true);
       } finally {
         gallerySaving = false;
-        gallerySave.disabled = !galleryResult || Boolean(galleryResult.saved) || galleryGenerating;
-        gallerySave.textContent = galleryResult?.saved ? "등록됨" : "갤러리에 등록";
+        syncGalleryResultControls();
       }
     });
     galleryDownload.addEventListener("click", () => {
-      if (!galleryResult) return;
+      if (!galleryResult?.pngUrl) return;
       const link = document.createElement("a");
-      link.href = galleryResult.url;
+      link.href = galleryResult.pngUrl;
       link.download = `sap-ai-drawing-${Date.now()}.png`;
       document.body.appendChild(link);
       link.click();

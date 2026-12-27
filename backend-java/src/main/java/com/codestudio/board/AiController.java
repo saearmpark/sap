@@ -43,11 +43,12 @@ public class AiController {
     public ResponseEntity<byte[]> draw(@RequestBody(required = false) DrawRequest request,
             Authentication authentication) {
         Long userId = (Long) authentication.getPrincipal();
-        byte[] image = drawingService.draw(userId, request == null ? null : request.prompt());
+        byte[] illustration = drawingService.draw(userId, request == null ? null : request.prompt());
         return ResponseEntity.ok()
-                .contentType(MediaType.IMAGE_PNG)
+                .contentType(MediaType.parseMediaType("image/svg+xml"))
                 .cacheControl(CacheControl.noStore())
-                .body(image);
+                .header("X-Content-Type-Options", "nosniff")
+                .body(illustration);
     }
 
     @DeleteMapping("/memory")

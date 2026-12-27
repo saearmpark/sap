@@ -182,19 +182,21 @@ class AiAuthIntegrationTest {
     }
 
     @Test
-    void authenticatedUserReceivesPngDrawing() throws Exception {
+    void authenticatedUserReceivesSvgIllustration() throws Exception {
         String token = registerAndLogin("ai_drawer", "AI 그림 사용자");
-        byte[] png = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
-        when(aiDrawingService.draw(anyLong(), eq("별이 쏟아지는 밤하늘"))).thenReturn(png);
+        byte[] svg = ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\">"
+                + "<rect width=\"800\" height=\"800\" fill=\"#102040\"/></svg>").getBytes(StandardCharsets.UTF_8);
+        when(aiDrawingService.draw(anyLong(), eq("별이 쏟아지는 밤하늘"))).thenReturn(svg);
 
         mvc.perform(post("/api/ai/draw")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(Map.of("prompt", "별이 쏟아지는 밤하늘"))))
                 .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.parseMediaType("image/svg+xml")))
                 .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(content().bytes(png));
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(content().bytes(svg));
         verify(aiDrawingService).draw(anyLong(), eq("별이 쏟아지는 밤하늘"));
     }
 

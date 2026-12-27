@@ -11,24 +11,20 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import javax.imageio.ImageIO;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Google Gemini Interactions API의 이미지 생성 모델로 사용자가 설명한 그림을 그립니다.
+ * AI 문의와 같은 Google Gemini 텍스트 모델로 가벼운 SVG 벡터 일러스트를 그립니다.
+ * 이미지 생성 전용 모델을 호출하지 않아 유료 이미지 사용량을 쓰지 않으며, 결과물도 수 KB로 작습니다.
  * API 키는 서버 환경변수에서만 읽으며 응답이나 로그에 남기지 않습니다.
  */
 @Service
@@ -39,13 +35,27 @@ public class AiDrawingService {
     static final int MAX_PROMPT_LENGTH = 500;
     static final int MAX_REQUESTS_PER_WINDOW = 5;
     static final long RATE_LIMIT_WINDOW_MILLIS = 60_000L;
-    static final int MAX_IMAGE_BYTES = 5 * 1024 * 1024;
     static final String DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
-    static final String DEFAULT_MODEL = "gemini-3.1-flash-lite-image";
+    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
     static final String API_REVISION = "2026-05-20";
-    private static final byte[] PNG_SIGNATURE = {
-            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
-    };
+    static final int MAX_OUTPUT_TOKENS = 6000;
+
+    static final String SYSTEM_INSTRUCTION =
+            "당신은 사용자의 상상을 벡터 일러스트로 그리는 일러스트레이터입니다. "
+                    + "사용자의 설명을 바탕으로 정사각형 그림 한 장을 SVG로 만드세요. "
+                    + "응답은 svg 필드 하나만 가진 JSON 객체로 작성하고, svg 값에는 마크다운 코드 펜스 없이 "
+                    + "완전한 <svg>...</svg> 문자열을 넣으세요. "
+                    + "SVG 규칙: 루트는 <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\" "
+                    + "width=\"800\" height=\"800\">로 시작합니다. "
+                    + "배경을 먼저 가득 채우고 그라데이션, 겹친 도형, 반투명 그림자로 장면의 깊이와 분위기를 살려 풍부하게 표현하세요. "
+                    + "설명에 나온 대상과 배경, 색감, 시간대, 계절, 화풍을 빠짐없이 반영하세요. "
+                    + "사용할 수 있는 요소는 svg, g, defs, title, desc, rect, circle, ellipse, line, polyline, "
+                    + "polygon, path, linearGradient, radialGradient, stop, clipPath, mask, pattern, text, tspan 뿐입니다. "
+                    + "script, foreignObject, image, a, use, animate, style 요소와 on* 이벤트 속성, href, style 속성, "
+                    + "외부 URL, data: 주소는 절대 쓰지 마세요. "
+                    + "그라데이션 등 내부 참조는 fill=\"url(#아이디)\" 형식으로만 사용하세요. "
+                    + "글자는 사용자가 글자를 요청했을 때만 짧게 넣고, 도형은 100개 이내로 작성하세요. "
+                    + "설명 문장이나 코드 설명은 넣지 말고 오직 JSON만 반환하세요.";
 
     @FunctionalInterface
     interface Transport {
@@ -67,8 +77,8 @@ public class AiDrawingService {
     @Autowired
     public AiDrawingService(ObjectMapper mapper,
             @Value("${sap.ai.api-key:}") String apiKey,
-            @Value("${sap.ai.image-model:gemini-3.1-flash-lite-image}") String model,
-            @Value("${sap.ai.image-timeout-seconds:60}") long timeoutSeconds) {
+            @Value("${sap.ai.model:gemini-3.5-flash-lite}") String model,
+            @Value("${sap.ai.drawing-timeout-seconds:60}") long timeoutSeconds) {
         this(mapper, httpTransport(), DEFAULT_ENDPOINT, apiKey, model, configuredTimeout(timeoutSeconds),
                 new AiRateLimiter(MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW_MILLIS, System::currentTimeMillis));
     }
@@ -84,6 +94,9 @@ public class AiDrawingService {
         this.rateLimiter = rateLimiter;
     }
 
+    /**
+     * 설명에 맞는 가벼운 SVG 일러스트를 만들어 UTF-8 바이트로 돌려줍니다.
+     */
     public byte[] draw(long userId, String rawPrompt) {
         String prompt = rawPrompt == null ? "" : rawPrompt.trim();
         if (prompt.isEmpty()) {
@@ -106,7 +119,7 @@ public class AiDrawingService {
         try {
             response = transport.send(URI.create(endpoint), headers(), requestBody(prompt), timeout);
         } catch (HttpTimeoutException error) {
-            log.warn("Gemini image request timed out: {}", error.getClass().getSimpleName());
+            log.warn("Gemini drawing request timed out: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
                     "AI 그림이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
         } catch (InterruptedException error) {
@@ -114,7 +127,7 @@ public class AiDrawingService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 그림 요청이 중단되었습니다. 잠시 후 다시 시도해주세요.");
         } catch (IOException | IllegalArgumentException error) {
-            log.warn("Gemini image request failed: {}", error.getClass().getSimpleName());
+            log.warn("Gemini drawing request failed: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI 그림 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.");
         }
@@ -122,13 +135,13 @@ public class AiDrawingService {
         if (response.status() != 200) {
             throw upstreamError(response);
         }
-        byte[] image = extractPng(response.body());
-        if (image == null) {
-            log.warn("Gemini image response did not contain an image.");
+        String svg = extractSvg(response.body());
+        if (svg == null) {
+            log.warn("Gemini drawing response did not contain a usable SVG.");
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI가 그림을 만들지 못했습니다. 설명을 바꿔 다시 시도해주세요.");
         }
-        return image;
+        return svg.getBytes(StandardCharsets.UTF_8);
     }
 
     private Map<String, String> headers() {
@@ -142,15 +155,17 @@ public class AiDrawingService {
     private String requestBody(String prompt) {
         ObjectNode body = mapper.createObjectNode();
         body.put("model", model);
-        ObjectNode input = body.putArray("input").addObject();
-        input.put("type", "text");
-        input.put("text", prompt);
+        body.put("input", prompt);
+        body.put("system_instruction", SYSTEM_INSTRUCTION);
         body.put("store", false);
+        body.putObject("generation_config").put("max_output_tokens", MAX_OUTPUT_TOKENS);
         ObjectNode format = body.putObject("response_format");
-        format.put("type", "image");
-        format.put("mime_type", "image/png");
-        format.put("aspect_ratio", "1:1");
-        format.put("image_size", "1K");
+        format.put("type", "text");
+        format.put("mime_type", "application/json");
+        ObjectNode schema = format.putObject("schema");
+        schema.put("type", "object");
+        schema.putObject("properties").putObject("svg").put("type", "string");
+        schema.putArray("required").add("svg");
         try {
             return mapper.writeValueAsString(body);
         } catch (IOException error) {
@@ -158,21 +173,43 @@ public class AiDrawingService {
         }
     }
 
-    byte[] extractPng(String responseBody) {
-        if (responseBody == null || responseBody.isBlank()) {
+    String extractSvg(String responseBody) {
+        String outputText = extractOutputText(responseBody);
+        if (outputText.isBlank()) {
             return null;
+        }
+        String candidate = null;
+        String jsonText = stripCodeFence(outputText);
+        try {
+            JsonNode root = mapper.readTree(jsonText);
+            String value = root.path("svg").asText("");
+            if (!value.isBlank()) {
+                candidate = value;
+            }
+        } catch (IOException ignored) {
+            // Responses that are not JSON are handled by the <svg> block fallback below.
+        }
+        if (candidate == null) {
+            candidate = extractSvgBlock(outputText);
+        }
+        return SvgIllustrationSanitizer.sanitize(candidate);
+    }
+
+    private String extractOutputText(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            return "";
         }
         try {
             JsonNode root = mapper.readTree(responseBody);
             String status = root.path("status").asText("");
             if ("failed".equals(status) || "cancelled".equals(status)) {
-                return null;
+                return "";
             }
-            byte[] image = null;
-            JsonNode outputImage = root.path("output_image");
-            if (outputImage.isObject()) {
-                image = decodeImage(outputImage);
+            String outputText = root.path("output_text").asText("");
+            if (!outputText.isBlank()) {
+                return outputText.trim();
             }
+            StringBuilder output = new StringBuilder();
             JsonNode steps = root.path("steps");
             if (steps.isArray()) {
                 for (JsonNode step : steps) {
@@ -184,80 +221,57 @@ public class AiDrawingService {
                         continue;
                     }
                     for (JsonNode block : content) {
-                        if (!"image".equals(block.path("type").asText(""))) {
+                        String type = block.path("type").asText("");
+                        if (!type.isEmpty() && !"text".equals(type)) {
                             continue;
                         }
-                        byte[] decoded = decodeImage(block);
-                        if (decoded != null) {
-                            image = decoded;
+                        String text = block.path("text").asText("");
+                        if (text.isBlank()) {
+                            continue;
                         }
+                        if (output.length() > 0) {
+                            output.append('\n');
+                        }
+                        output.append(text.trim());
                     }
                 }
             }
-            return image;
+            return output.toString().trim();
         } catch (IOException error) {
-            log.warn("Could not parse Gemini image response: {}", error.getClass().getSimpleName());
-            return null;
+            log.warn("Could not parse Gemini drawing response: {}", error.getClass().getSimpleName());
+            return "";
         }
     }
 
-    private byte[] decodeImage(JsonNode block) {
-        String data = block.path("data").asText("");
-        if (data.isBlank()) {
-            return null;
+    private static String stripCodeFence(String text) {
+        String trimmed = text.trim();
+        if (!trimmed.startsWith("```")) {
+            return trimmed;
         }
-        try {
-            return toPng(Base64.getDecoder().decode(data));
-        } catch (IllegalArgumentException error) {
-            return null;
+        int firstLineEnd = trimmed.indexOf('\n');
+        if (firstLineEnd < 0) {
+            return trimmed;
         }
+        String body = trimmed.substring(firstLineEnd + 1).trim();
+        if (body.endsWith("```")) {
+            body = body.substring(0, body.length() - 3).trim();
+        }
+        return body;
     }
 
-    private byte[] toPng(byte[] data) {
-        if (data.length == 0) {
+    private static String extractSvgBlock(String text) {
+        String lower = text.toLowerCase();
+        int start = lower.indexOf("<svg");
+        int end = lower.lastIndexOf("</svg>");
+        if (start < 0 || end < start) {
             return null;
         }
-        if (isPng(data)) {
-            return data.length <= MAX_IMAGE_BYTES ? data : null;
-        }
-        try {
-            BufferedImage source = ImageIO.read(new ByteArrayInputStream(data));
-            if (source == null) {
-                return null;
-            }
-            BufferedImage image = new BufferedImage(source.getWidth(), source.getHeight(), BufferedImage.TYPE_INT_ARGB);
-            Graphics2D graphics = image.createGraphics();
-            try {
-                graphics.drawImage(source, 0, 0, null);
-            } finally {
-                graphics.dispose();
-            }
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            if (!ImageIO.write(image, "png", output)) {
-                return null;
-            }
-            byte[] png = output.toByteArray();
-            return png.length <= MAX_IMAGE_BYTES ? png : null;
-        } catch (IOException | RuntimeException error) {
-            return null;
-        }
-    }
-
-    private static boolean isPng(byte[] data) {
-        if (data.length < PNG_SIGNATURE.length) {
-            return false;
-        }
-        for (int index = 0; index < PNG_SIGNATURE.length; index++) {
-            if (data[index] != PNG_SIGNATURE[index]) {
-                return false;
-            }
-        }
-        return true;
+        return text.substring(start, end + "</svg>".length());
     }
 
     private ResponseStatusException upstreamError(UpstreamResponse response) {
         int status = response.status();
-        log.warn("Gemini image request failed with HTTP {} ({})", status, errorCode(response.body()));
+        log.warn("Gemini drawing request failed with HTTP {} ({})", status, errorCode(response.body()));
         return switch (status) {
             case 400 -> new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI가 그림 요청을 처리하지 못했습니다. 설명을 바꿔 다시 시도해주세요.");

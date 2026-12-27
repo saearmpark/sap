@@ -1,29 +1,21 @@
 package com.codestudio.board;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
-
-import javax.imageio.ImageIO;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -34,46 +26,28 @@ import org.springframework.web.server.ResponseStatusException;
 class AiDrawingServiceTest {
 
     private static final String ENDPOINT = "https://example.test/v1beta/interactions";
-    private static final byte[] PNG_SIGNATURE = {
-            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
-    };
+    private static final String SAMPLE_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\">"
+            + "<defs><linearGradient id=\"sky\"><stop offset=\"0\" stop-color=\"#ffffff\"/></linearGradient></defs>"
+            + "<rect width=\"800\" height=\"800\" fill=\"#102040\"/>"
+            + "<circle cx=\"400\" cy=\"400\" r=\"220\" fill=\"url(#sky)\"/>"
+            + "</svg>";
     private final ObjectMapper mapper = new ObjectMapper();
 
     private AiDrawingService service(AiDrawingService.Transport transport, String apiKey) {
-        return new AiDrawingService(mapper, transport, ENDPOINT, apiKey, "test-image-model",
+        return new AiDrawingService(mapper, transport, ENDPOINT, apiKey, "test-model",
                 Duration.ofSeconds(30), new AiRateLimiter(100, 60_000L, System::currentTimeMillis));
     }
 
-    private static byte[] pngBytes(int width, int height) throws IOException {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D graphics = image.createGraphics();
-        try {
-            graphics.setColor(new Color(52, 120, 200));
-            graphics.fillRect(0, 0, width, height);
-        } finally {
-            graphics.dispose();
-        }
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        assertTrue(ImageIO.write(image, "png", output));
-        return output.toByteArray();
-    }
-
-    private static String imageResponse(byte[] image) throws IOException {
-        ObjectMapper mapper = new ObjectMapper();
-        return mapper.writeValueAsString(Map.of(
-                "id", "v1_image_test",
+    private static String svgJsonResponse(String svg) throws IOException {
+        ObjectMapper json = new ObjectMapper();
+        return json.writeValueAsString(Map.of(
+                "id", "v1_draw_test",
                 "status", "completed",
-                "steps", List.of(Map.of(
-                        "type", "model_output",
-                        "content", List.of(
-                                Map.of("type", "text", "text", "그림을 그렸습니다."),
-                                Map.of("type", "image", "mime_type", "image/png",
-                                        "data", Base64.getEncoder().encodeToString(image)))))));
+                "output_text", json.writeValueAsString(Map.of("svg", svg))));
     }
 
     @Test
-    void sendsPromptToGeminiImageModelAndReturnsPng() throws Exception {
-        byte[] expected = pngBytes(32, 32);
+    void sendsPromptToGeminiTextModelAndReturnsSvg() throws Exception {
         AtomicReference<URI> uri = new AtomicReference<>();
         AtomicReference<Map<String, String>> headers = new AtomicReference<>();
         AtomicReference<String> body = new AtomicReference<>();
@@ -83,12 +57,18 @@ class AiDrawingServiceTest {
             headers.set(requestHeaders);
             body.set(requestBody);
             timeout.set(requestTimeout);
-            return new AiDrawingService.UpstreamResponse(200, imageResponse(expected));
+            return new AiDrawingService.UpstreamResponse(200, svgJsonResponse(SAMPLE_SVG));
         }, "secret-api-key");
 
         byte[] actual = service.draw(7L, "  별이 쏟아지는 사막 위를 헤엄치는 고래  ");
+        String svg = new String(actual, StandardCharsets.UTF_8);
 
-        assertArrayEquals(expected, actual);
+        assertTrue(svg.startsWith("<svg"));
+        assertTrue(svg.contains("xmlns=\"http://www.w3.org/2000/svg\""));
+        assertTrue(svg.contains("viewBox=\"0 0 800 800\""));
+        assertTrue(svg.contains("fill=\"#102040\""));
+        assertTrue(svg.contains("fill=\"url(#sky)\""));
+        assertTrue(svg.contains("<linearGradient"));
         assertEquals(URI.create(ENDPOINT), uri.get());
         assertEquals("application/json", headers.get().get("Content-Type"));
         assertEquals("secret-api-key", headers.get().get("x-goog-api-key"));
@@ -97,48 +77,95 @@ class AiDrawingServiceTest {
         assertFalse(body.get().contains("secret-api-key"));
 
         JsonNode requestJson = mapper.readTree(body.get());
-        assertEquals("test-image-model", requestJson.path("model").asText());
-        assertEquals("text", requestJson.path("input").path(0).path("type").asText());
-        assertEquals("별이 쏟아지는 사막 위를 헤엄치는 고래",
-                requestJson.path("input").path(0).path("text").asText());
+        assertEquals("test-model", requestJson.path("model").asText());
+        assertEquals("별이 쏟아지는 사막 위를 헤엄치는 고래", requestJson.path("input").asText());
+        assertFalse(requestJson.path("system_instruction").asText().isBlank());
         assertFalse(requestJson.path("store").asBoolean(true));
+        assertEquals(AiDrawingService.MAX_OUTPUT_TOKENS,
+                requestJson.path("generation_config").path("max_output_tokens").asInt());
         JsonNode format = requestJson.path("response_format");
-        assertEquals("image", format.path("type").asText());
-        assertEquals("image/png", format.path("mime_type").asText());
-        assertEquals("1:1", format.path("aspect_ratio").asText());
-        assertEquals("1K", format.path("image_size").asText());
+        assertEquals("text", format.path("type").asText());
+        assertEquals("application/json", format.path("mime_type").asText());
+        assertEquals("string", format.path("schema").path("properties").path("svg").path("type").asText());
+        assertEquals("svg", format.path("schema").path("required").path(0).asText());
+        assertFalse(format.has("image_size"));
+        assertFalse(requestJson.has("image_size"));
     }
 
     @Test
-    void acceptsTopLevelOutputImageAndConvertsOtherFormatsToPng() throws Exception {
-        byte[] jpeg = jpegBytes(20, 16);
+    void acceptsStepsOutputAndStripsUnsafeSvgContent() throws Exception {
+        String unsafeSvg = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" "
+                + "width=\"512\" height=\"512\" onload=\"alert(1)\">"
+                + "<script>alert(1)</script>"
+                + "<style>rect{fill:url(https://evil.test/x)}</style>"
+                + "<defs><linearGradient id=\"g1\"><stop offset=\"0\" stop-color=\"#ffffff\"/></linearGradient></defs>"
+                + "<rect width=\"512\" height=\"512\" fill=\"url(#g1)\" onclick=\"alert(2)\" "
+                + "style=\"fill:url(https://evil.test)\"/>"
+                + "<a href=\"javascript:alert(3)\"><circle cx=\"100\" cy=\"100\" r=\"40\" fill=\"#ff0000\"/></a>"
+                + "<image href=\"https://evil.test/a.png\" width=\"10\" height=\"10\"/>"
+                + "<foreignObject><div xmlns=\"http://www.w3.org/1999/xhtml\">bad</div></foreignObject>"
+                + "<circle cx=\"256\" cy=\"256\" r=\"80\" fill=\"#00aa55\" transform=\"translate(10 20)\"/>"
+                + "</svg>";
+        String responseBody = mapper.writeValueAsString(Map.of(
+                "status", "completed",
+                "steps", List.of(Map.of(
+                        "type", "model_output",
+                        "content", List.of(Map.of(
+                                "type", "text",
+                                "text", mapper.writeValueAsString(Map.of("svg", unsafeSvg))))))));
         AiDrawingService service = service(
-                (uri, headers, body, timeout) -> new AiDrawingService.UpstreamResponse(200,
-                        mapper.writeValueAsString(Map.of(
-                                "status", "completed",
-                                "output_image", Map.of(
-                                        "type", "image",
-                                        "mime_type", "image/jpeg",
-                                        "data", Base64.getEncoder().encodeToString(jpeg))))),
+                (uri, headers, body, timeout) -> new AiDrawingService.UpstreamResponse(200, responseBody),
                 "api-key");
 
-        byte[] result = service.draw(1L, "고양이");
+        String svg = new String(service.draw(1L, "붉은 노을"), StandardCharsets.UTF_8);
 
-        assertTrue(result.length > PNG_SIGNATURE.length);
-        for (int index = 0; index < PNG_SIGNATURE.length; index++) {
-            assertEquals(PNG_SIGNATURE[index], result[index]);
-        }
-        BufferedImage decoded = ImageIO.read(new ByteArrayInputStream(result));
-        assertNotNull(decoded);
-        assertEquals(20, decoded.getWidth());
-        assertEquals(16, decoded.getHeight());
+        assertTrue(svg.startsWith("<svg"));
+        assertTrue(svg.contains("xmlns=\"http://www.w3.org/2000/svg\""));
+        assertTrue(svg.contains("viewBox=\"0 0 512 512\""));
+        assertTrue(svg.contains("width=\"800\""));
+        assertTrue(svg.contains("height=\"800\""));
+        assertTrue(svg.contains("fill=\"url(#g1)\""));
+        assertTrue(svg.contains("fill=\"#00aa55\""));
+        assertTrue(svg.contains("transform=\"translate(10 20)\""));
+        assertFalse(svg.contains("script"));
+        assertFalse(svg.contains("onload"));
+        assertFalse(svg.contains("onclick"));
+        assertFalse(svg.contains("style"));
+        assertFalse(svg.contains("foreignObject"));
+        assertFalse(svg.contains("javascript"));
+        assertFalse(svg.contains("https://evil"));
+        assertFalse(svg.contains("<image"));
+        assertFalse(svg.contains("#ff0000"));
     }
 
-    private static byte[] jpegBytes(int width, int height) throws IOException {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        ByteArrayOutputStream output = new ByteArrayOutputStream();
-        assertTrue(ImageIO.write(image, "jpeg", output));
-        return output.toByteArray();
+    @Test
+    void acceptsPlainSvgWithoutNamespaceAndAddsDefaults() throws Exception {
+        String plain = "<svg><rect width=\"100\" height=\"100\" fill=\"#123456\"/></svg>";
+        AiDrawingService service = service(
+                (uri, headers, body, timeout) -> new AiDrawingService.UpstreamResponse(200,
+                        mapper.writeValueAsString(Map.of("status", "completed", "output_text", plain))),
+                "api-key");
+
+        String svg = new String(service.draw(1L, "고양이"), StandardCharsets.UTF_8);
+
+        assertTrue(svg.startsWith("<svg"));
+        assertTrue(svg.contains("xmlns=\"http://www.w3.org/2000/svg\""));
+        assertTrue(svg.contains("viewBox=\"0 0 800 800\""));
+        assertTrue(svg.contains("width=\"800\""));
+        assertTrue(svg.contains("fill=\"#123456\""));
+    }
+
+    @Test
+    void acceptsFencedJsonOutput() throws Exception {
+        String fenced = "```json\n" + mapper.writeValueAsString(Map.of("svg", SAMPLE_SVG)) + "\n```";
+        AiDrawingService service = service(
+                (uri, headers, body, timeout) -> new AiDrawingService.UpstreamResponse(200,
+                        mapper.writeValueAsString(Map.of("status", "completed", "output_text", fenced))),
+                "api-key");
+
+        String svg = new String(service.draw(1L, "밤하늘"), StandardCharsets.UTF_8);
+
+        assertTrue(svg.contains("fill=\"#102040\""));
     }
 
     @Test
@@ -161,6 +188,7 @@ class AiDrawingServiceTest {
         ResponseStatusException tooLong = assertThrows(ResponseStatusException.class,
                 () -> service.draw(1L, "가".repeat(AiDrawingService.MAX_PROMPT_LENGTH + 1)));
         assertEquals(HttpStatus.BAD_REQUEST, tooLong.getStatusCode());
+        assertNotNull(tooLong.getReason());
         assertTrue(tooLong.getReason().contains("500"));
         assertEquals(0, calls.get());
     }
@@ -176,6 +204,7 @@ class AiDrawingServiceTest {
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.draw(1L, "고양이"));
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.getStatusCode());
+        assertNotNull(error.getReason());
         assertTrue(error.getReason().contains("관리자"));
         assertFalse(error.getReason().contains("GEMINI_API_KEY"));
         assertEquals(0, calls.get());
@@ -245,12 +274,26 @@ class AiDrawingServiceTest {
 
     @Test
     void rejectsFailedEmptyOrInvalidGeminiResponses() {
-        List<String> bodies = List.of(
-                "{\"status\":\"failed\"}",
-                "{\"status\":\"cancelled\"}",
-                "{\"status\":\"completed\",\"steps\":[]}",
-                "{\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"image\",\"data\":\"not-base64\"}]}]}",
-                "not-json");
+        List<String> bodies;
+        try {
+            bodies = List.of(
+                    "{\"status\":\"failed\"}",
+                    "{\"status\":\"cancelled\"}",
+                    "{\"status\":\"completed\",\"steps\":[]}",
+                    mapper.writeValueAsString(Map.of("status", "completed",
+                            "output_text", mapper.writeValueAsString(Map.of("svg", "not svg")))),
+                    mapper.writeValueAsString(Map.of("status", "completed",
+                            "output_text", mapper.writeValueAsString(Map.of("svg", "<svg><rect></svg>")))),
+                    mapper.writeValueAsString(Map.of("status", "completed",
+                            "output_text", mapper.writeValueAsString(Map.of("svg",
+                                    "<svg><script>alert(1)</script></svg>")))),
+                    mapper.writeValueAsString(Map.of("status", "completed",
+                            "output_text", mapper.writeValueAsString(Map.of("svg",
+                                    "<html><body>hi</body></html>")))),
+                    "not-json");
+        } catch (IOException error) {
+            throw new AssertionError(error);
+        }
         for (String body : bodies) {
             AiDrawingService service = service(
                     (uri, headers, requestBody, timeout) -> new AiDrawingService.UpstreamResponse(200, body),
@@ -258,14 +301,14 @@ class AiDrawingServiceTest {
             ResponseStatusException error = assertThrows(ResponseStatusException.class,
                     () -> service.draw(1L, "고양이"), body);
             assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode(), body);
-            assertTrue(error.getReason().contains("그림"));
+            assertNotNull(error.getReason());
+            assertTrue(error.getReason().contains("그림"), body);
         }
     }
 
     @Test
     void rateLimitsEachUserPerMinuteWindow() throws Exception {
-        byte[] png = pngBytes(8, 8);
-        String responseBody = imageResponse(png);
+        String responseBody = svgJsonResponse(SAMPLE_SVG);
         AtomicLong now = new AtomicLong(1_000_000L);
         AtomicInteger calls = new AtomicInteger();
         AiDrawingService service = new AiDrawingService(mapper,
@@ -273,12 +316,13 @@ class AiDrawingServiceTest {
                     calls.incrementAndGet();
                     return new AiDrawingService.UpstreamResponse(200, responseBody);
                 },
-                ENDPOINT, "api-key", "test-image-model", Duration.ofSeconds(30),
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(30),
                 new AiRateLimiter(AiDrawingService.MAX_REQUESTS_PER_WINDOW,
                         AiDrawingService.RATE_LIMIT_WINDOW_MILLIS, now::get));
 
         for (int index = 0; index < AiDrawingService.MAX_REQUESTS_PER_WINDOW; index++) {
-            assertArrayEquals(png, service.draw(1L, "고양이 " + index));
+            byte[] drawing = service.draw(1L, "고양이 " + index);
+            assertTrue(new String(drawing, StandardCharsets.UTF_8).startsWith("<svg"));
         }
         ResponseStatusException limited = assertThrows(ResponseStatusException.class,
                 () -> service.draw(1L, "고양이 너무 많아요"));
@@ -287,11 +331,11 @@ class AiDrawingServiceTest {
         assertTrue(limited.getReason().contains("5번"));
         assertEquals(AiDrawingService.MAX_REQUESTS_PER_WINDOW, calls.get());
 
-        assertArrayEquals(png, service.draw(2L, "다른 사용자 고양이"));
+        service.draw(2L, "다른 사용자 고양이");
         assertEquals(AiDrawingService.MAX_REQUESTS_PER_WINDOW + 1, calls.get());
 
         now.addAndGet(AiDrawingService.RATE_LIMIT_WINDOW_MILLIS);
-        assertArrayEquals(png, service.draw(1L, "창이 지난 고양이"));
+        service.draw(1L, "창이 지난 고양이");
         assertEquals(AiDrawingService.MAX_REQUESTS_PER_WINDOW + 2, calls.get());
     }
 }
