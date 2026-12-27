@@ -227,11 +227,25 @@ try {
     };
   })()`);
   const tripItems = Object.fromEntries(tripNav.items.map(item => [item.label, item.href]));
-  check(tripNav.items.length === 3
-    && tripItems["출퇴근 기록"] === "vehicle.html"
-    && tripItems["호텔"] === "hotel.html"
-    && tripItems["호텔 주변 지도"] === "nearby.html",
-    "출장 메뉴에 출퇴근 기록·호텔·호텔 주변 지도가 각각 따로 있습니다", JSON.stringify(tripNav));
+  check(tripNav.items.length === 1
+    && tripItems["출퇴근 기록"] === "vehicle.html",
+    "출장 메뉴에 출퇴근 기록이 있습니다", JSON.stringify(tripNav));
+
+  const stayNav = await evaluate(`(() => {
+    const group = [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "숙소");
+    return {
+      items: [...(group?.querySelectorAll(".nav-submenu a") || [])].map(link => ({
+        label: link.textContent.trim(),
+        href: link.getAttribute("href")
+      }))
+    };
+  })()`);
+  const stayItems = Object.fromEntries(stayNav.items.map(item => [item.label, item.href]));
+  check(stayNav.items.length === 2
+    && stayItems["호텔 정보"] === "hotel.html"
+    && stayItems["호텔 주변 정보"] === "nearby.html",
+    "숙소 메뉴에 호텔 정보·호텔 주변 정보가 각각 따로 있습니다", JSON.stringify(stayNav));
 
   const talkNav = await evaluate(`(() => {
     const group = [...document.querySelectorAll(".nav-menu")]
@@ -892,11 +906,15 @@ try {
     rooms: document.querySelectorAll("#rooms table.rooms tbody tr").length,
     officialLinks: document.querySelectorAll('.hotel-quick-links a[href^="https://www.shillahotels.com/"]').length,
     nearbyLinks: document.querySelectorAll('.hotel-quick-links a[href="nearby.html"], #travel a[href="nearby.html"]').length,
+    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
+    stayOpen: [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "숙소")?.open === true,
     overflow: document.documentElement.scrollWidth - window.innerWidth
   })`);
   check(hotel.open.length === 1 && hotel.open[0] === "rooms" && hotel.sections === 9
-    && hotel.rooms === 5 && hotel.officialLinks === 5 && hotel.nearbyLinks === 2 && hotel.overflow <= 1,
-    "호텔 안내 페이지가 해시의 객실 섹션을 열고 객실 표·공식 링크·주변 지도 링크를 표시합니다", JSON.stringify(hotel));
+    && hotel.rooms === 5 && hotel.officialLinks === 5 && hotel.nearbyLinks === 2
+    && JSON.stringify(hotel.activeNav) === JSON.stringify(["호텔 정보"]) && hotel.stayOpen && hotel.overflow <= 1,
+    "호텔 정보 페이지가 숙소 메뉴에서 열리고 해시의 객실 섹션·객실 표·공식 링크·주변 정보 링크를 표시합니다", JSON.stringify(hotel));
   check(pageErrors.length === 0, "호텔 안내 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
   await navigate("nearby.html", 500);
@@ -915,8 +933,8 @@ try {
   const nearbyInitial = await evaluate(`({
     heading: document.querySelector("h1")?.textContent || "",
     activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim()),
-    tripOpen: [...document.querySelectorAll(".nav-menu")]
-      .find(menu => menu.querySelector("summary")?.textContent.trim() === "출장")?.open === true,
+    stayOpen: [...document.querySelectorAll(".nav-menu")]
+      .find(menu => menu.querySelector("summary")?.textContent.trim() === "숙소")?.open === true,
     itemCount: document.querySelectorAll("#nearby-list .nearby-item").length,
     names: [...document.querySelectorAll("#nearby-list .nearby-item")].map(item => ({
       id: item.dataset.id,
@@ -936,7 +954,7 @@ try {
   })`);
   const nearbyFilterTexts = Object.fromEntries(nearbyInitial.filters.map(filter => [filter.category, filter.text]));
   check(nearbyInitial.heading.includes("호텔 주변") && nearbyInitial.itemCount === 13
-    && JSON.stringify(nearbyInitial.activeNav) === JSON.stringify(["호텔 주변 지도"]) && nearbyInitial.tripOpen
+    && JSON.stringify(nearbyInitial.activeNav) === JSON.stringify(["호텔 주변 정보"]) && nearbyInitial.stayOpen
     && nearbyInitial.names[0].id === "doncook-starlake"
     && nearbyInitial.names[0].distance.includes("270m")
     && nearbyInitial.names[1].id === "gs25-ngoai-giao-doan"
@@ -951,7 +969,7 @@ try {
     && nearbyInitial.count === "전체 13곳"
     && nearbyInitial.sourceLinks.some(href => href.includes("openstreetmap.org"))
     && nearbyInitial.overflow <= 1,
-    "호텔 주변 지도 페이지가 출장 메뉴에서 열리고 거리순 시설 13곳과 분류 버튼·출처 링크를 표시합니다",
+    "호텔 주변 정보 페이지가 숙소 메뉴에서 열리고 거리순 시설 13곳과 분류 버튼·출처 링크를 표시합니다",
     JSON.stringify(nearbyInitial));
   if (nearbyMapState.mapReady) {
     check(nearbyMapState.pins === 14 && nearbyMapState.fallbackHidden && !nearbyMapState.mapHidden

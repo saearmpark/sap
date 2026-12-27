@@ -49,9 +49,11 @@
       { href: "apps.html", label: "공용 도구" }
     ] },
     { label: "출장", items: [
-      { href: "vehicle.html", label: "출퇴근 기록" },
-      { href: "hotel.html", label: "호텔" },
-      { href: "nearby.html", label: "호텔 주변 지도" }
+      { href: "vehicle.html", label: "출퇴근 기록" }
+    ] },
+    { label: "숙소", items: [
+      { href: "hotel.html", label: "호텔 정보" },
+      { href: "nearby.html", label: "호텔 주변 정보" }
     ] },
     { label: "계정", items: [
       { href: "calendar.html", label: "일정" },
