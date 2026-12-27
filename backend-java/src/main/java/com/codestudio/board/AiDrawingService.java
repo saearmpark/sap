@@ -39,6 +39,8 @@ public class AiDrawingService {
     static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
     static final String API_REVISION = "2026-05-20";
     static final int MAX_OUTPUT_TOKENS = 6000;
+    private static final int MAX_TRANSIENT_RETRIES = 1;
+    private static final long TRANSIENT_RETRY_DELAY_MILLIS = 300L;
 
     static final String SYSTEM_INSTRUCTION =
             "당신은 사용자의 상상을 벡터 일러스트로 그리는 일러스트레이터입니다. "
@@ -117,7 +119,18 @@ public class AiDrawingService {
 
         UpstreamResponse response;
         try {
-            response = transport.send(URI.create(endpoint), headers(), requestBody(prompt), timeout);
+            URI uri = URI.create(endpoint);
+            Map<String, String> requestHeaders = headers();
+            String body = requestBody(prompt);
+            response = null;
+            for (int attempt = 0; attempt <= MAX_TRANSIENT_RETRIES; attempt++) {
+                response = transport.send(uri, requestHeaders, body, timeout);
+                if (!isTransientServerError(response.status()) || attempt == MAX_TRANSIENT_RETRIES) {
+                    break;
+                }
+                log.warn("Gemini drawing returned HTTP {}; retrying once after a short delay.", response.status());
+                Thread.sleep(TRANSIENT_RETRY_DELAY_MILLIS);
+            }
         } catch (HttpTimeoutException error) {
             log.warn("Gemini drawing request timed out: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
@@ -142,6 +155,10 @@ public class AiDrawingService {
                     "AI가 그림을 만들지 못했습니다. 설명을 바꿔 다시 시도해주세요.");
         }
         return svg.getBytes(StandardCharsets.UTF_8);
+    }
+
+    private boolean isTransientServerError(int status) {
+        return status == 500 || status == 502 || status == 503 || status == 504;
     }
 
     private Map<String, String> headers() {
