@@ -1284,9 +1284,39 @@ try {
     activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim())
   })`);
   check(learnMenu.menuVisible && learnMenu.apps.length === 10
+    && learnMenu.apps.includes("gallery") && !learnMenu.apps.includes("drawing")
     && !learnMenu.apps.includes("translator") && !learnMenu.apps.includes("translator-en")
     && JSON.stringify(learnMenu.activeNav) === JSON.stringify(["앱"]),
     "앱 제작 페이지에는 번역기 항목이 빠지고 제작 메뉴의 앱만 활성 표시됩니다", JSON.stringify(learnMenu));
+
+  await evaluate(`document.querySelector('#app-menu [data-app="gallery"]').click()`);
+  const galleryReady = await evaluate(`({
+    visible: !document.getElementById("app-gallery").hidden,
+    prompt: Boolean(document.getElementById("gallery-prompt")),
+    style: Boolean(document.getElementById("gallery-style")),
+    ideas: document.querySelectorAll("[data-gallery-idea]").length,
+    generateDisabled: document.getElementById("gallery-generate").disabled,
+    previewHidden: document.getElementById("gallery-preview").hidden,
+    list: Boolean(document.getElementById("gallery-list")),
+    emptyMessage: document.querySelector("#gallery-list .gallery-empty")?.textContent || "",
+    loginVisible: !document.getElementById("gallery-login-link").hidden,
+    back: Boolean(document.querySelector("#app-gallery .app-back"))
+  })`);
+  check(galleryReady.visible && galleryReady.prompt && galleryReady.style && galleryReady.ideas >= 3
+    && galleryReady.generateDisabled && galleryReady.previewHidden && galleryReady.list
+    && galleryReady.emptyMessage.includes("로그인") && galleryReady.loginVisible && galleryReady.back,
+    "앱 제작의 갤러리 앱은 AI 그림 입력과 미리보기, 로그인 안내와 내 갤러리 목록을 표시합니다",
+    JSON.stringify(galleryReady));
+  const galleryCode = await evaluate(`(() => {
+    document.querySelector('#app-menu [data-code-range="gallery"]').click();
+    const title = document.getElementById("app-code-title").textContent;
+    const content = document.getElementById("app-code-content").textContent;
+    const open = document.getElementById("app-code-dialog").open;
+    document.getElementById("app-code-close").click();
+    return { open, title, hasText: content.includes("galleryDrawApi") };
+  })()`);
+  check(galleryCode.open && galleryCode.title.includes("갤러리") && galleryCode.hasText,
+    "갤러리 코드 보기는 앱 소스 코드를 표시합니다", JSON.stringify(galleryCode));
 
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({

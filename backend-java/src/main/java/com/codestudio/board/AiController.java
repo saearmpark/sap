@@ -3,7 +3,9 @@ package com.codestudio.board;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,9 +19,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiController {
 
     private final AiQuestionService service;
+    private final AiDrawingService drawingService;
 
-    public AiController(AiQuestionService service) {
+    public AiController(AiQuestionService service, AiDrawingService drawingService) {
         this.service = service;
+        this.drawingService = drawingService;
     }
 
     @PostMapping("/ask")
@@ -35,6 +39,17 @@ public class AiController {
         return ResponseEntity.ok(Map.of("answer", answer));
     }
 
+    @PostMapping("/draw")
+    public ResponseEntity<byte[]> draw(@RequestBody(required = false) DrawRequest request,
+            Authentication authentication) {
+        Long userId = (Long) authentication.getPrincipal();
+        byte[] image = drawingService.draw(userId, request == null ? null : request.prompt());
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_PNG)
+                .cacheControl(CacheControl.noStore())
+                .body(image);
+    }
+
     @DeleteMapping("/memory")
     public ResponseEntity<Void> clearMemory(Authentication authentication) {
         service.clearMemory((Long) authentication.getPrincipal());
@@ -42,5 +57,8 @@ public class AiController {
     }
 
     public record AskRequest(String question, List<AiQuestionService.ConversationTurn> history) {
+    }
+
+    public record DrawRequest(String prompt) {
     }
 }

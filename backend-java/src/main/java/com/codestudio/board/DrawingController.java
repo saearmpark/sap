@@ -24,7 +24,9 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/drawings")
 public class DrawingController {
-    private static final long MAX_STORAGE_BYTES = 5L * 1024 * 1024;
+    private static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
+    private static final long MAX_STORAGE_BYTES_PER_USER = 30L * 1024 * 1024;
+    private static final int MAX_PROMPT_LENGTH = 500;
     private static final byte[] PNG_SIGNATURE = {
             (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
     };
@@ -46,11 +48,12 @@ public class DrawingController {
     @Transactional
     public ResponseEntity<DrawingSummary> saveDrawing(
             @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "prompt", required = false) String prompt,
             Authentication authentication) {
         if (file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "저장할 그림이 비어 있습니다.");
         }
-        if (file.getSize() > MAX_STORAGE_BYTES) {
+        if (file.getSize() > MAX_FILE_BYTES) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "그림은 5MB 이하만 저장할 수 있습니다.");
         }
 
@@ -64,16 +67,17 @@ public class DrawingController {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "PNG 그림 파일만 저장할 수 있습니다.");
         }
 
-        long totalBytes = drawings.sumFileSize();
-        for (Drawing oldest : drawings.findAllByOrderByIdAsc()) {
-            if (totalBytes + data.length <= MAX_STORAGE_BYTES) {
+        Long ownerId = ownerId(authentication);
+        long totalBytes = drawings.sumFileSizeByOwnerId(ownerId);
+        for (Drawing oldest : drawings.findAllByOwnerIdOrderByIdAsc(ownerId)) {
+            if (totalBytes + data.length <= MAX_STORAGE_BYTES_PER_USER) {
                 break;
             }
             totalBytes -= oldest.getFileSize();
             drawings.delete(oldest);
         }
 
-        Drawing saved = drawings.save(new Drawing(ownerId(authentication), data));
+        Drawing saved = drawings.save(new Drawing(ownerId, data, normalizePrompt(prompt)));
         return ResponseEntity.ok(new DrawingSummary(saved));
     }
 
@@ -98,6 +102,17 @@ public class DrawingController {
 
     private static Long ownerId(Authentication authentication) {
         return (Long) authentication.getPrincipal();
+    }
+
+    private static String normalizePrompt(String rawPrompt) {
+        if (rawPrompt == null) {
+            return "";
+        }
+        String prompt = rawPrompt.trim();
+        if (prompt.codePointCount(0, prompt.length()) <= MAX_PROMPT_LENGTH) {
+            return prompt;
+        }
+        return prompt.substring(0, prompt.offsetByCodePoints(0, MAX_PROMPT_LENGTH));
     }
 
     private static boolean isPng(byte[] data) {

@@ -68,7 +68,7 @@
     { key: "notes", label: "메모장" },
     { key: "expenses", label: "지출 관리" },
     { key: "calculator", label: "간단 계산기" },
-    { key: "drawing", label: "그림판" },
+    { key: "gallery", label: "갤러리" },
     { key: "timer", label: "타이머" },
     { key: "unit", label: "단위 변환기" },
     { key: "password", label: "비밀번호 생성기" },

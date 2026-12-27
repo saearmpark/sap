@@ -9,7 +9,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,6 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
@@ -49,6 +54,9 @@ class AiAuthIntegrationTest {
 
     @MockBean
     private AiQuestionService aiQuestionService;
+
+    @MockBean
+    private AiDrawingService aiDrawingService;
 
     private String registerAndLogin(String username, String displayName) throws Exception {
         mvc.perform(post("/api/auth/register")
@@ -157,5 +165,90 @@ class AiAuthIntegrationTest {
                         .content("{}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("질문을 입력해주세요."));
+    }
+
+    @Test
+    void requiresLoginForAiDrawings() throws Exception {
+        mvc.perform(post("/api/ai/draw")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\":\"고양이\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/ai/draw")
+                        .header("Authorization", "Bearer invalid-token")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\":\"고양이\"}"))
+                .andExpect(status().isUnauthorized());
+        verifyNoInteractions(aiDrawingService);
+    }
+
+    @Test
+    void authenticatedUserReceivesPngDrawing() throws Exception {
+        String token = registerAndLogin("ai_drawer", "AI 그림 사용자");
+        byte[] png = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+        when(aiDrawingService.draw(anyLong(), eq("별이 쏟아지는 밤하늘"))).thenReturn(png);
+
+        mvc.perform(post("/api/ai/draw")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsBytes(Map.of("prompt", "별이 쏟아지는 밤하늘"))))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.IMAGE_PNG))
+                .andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(content().bytes(png));
+        verify(aiDrawingService).draw(anyLong(), eq("별이 쏟아지는 밤하늘"));
+    }
+
+    @Test
+    void returnsFriendlyJsonMessageWhenAiDrawingRejectsRequest() throws Exception {
+        String token = registerAndLogin("ai_draw_limited", "그림 제한 사용자");
+        when(aiDrawingService.draw(anyLong(), anyString()))
+                .thenThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "그림은 1분에 5번까지 그릴 수 있습니다. 잠시 후 다시 시도해주세요."));
+
+        mvc.perform(post("/api/ai/draw")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"prompt\":\"고양이\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.message")
+                        .value("그림은 1분에 5번까지 그릴 수 있습니다. 잠시 후 다시 시도해주세요."));
+    }
+
+    @Test
+    void missingDrawPromptIsPassedToValidation() throws Exception {
+        String token = registerAndLogin("ai_draw_blank", "빈 그림 사용자");
+        when(aiDrawingService.draw(anyLong(), isNull()))
+                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "어떤 그림을 그릴지 설명을 입력해주세요."));
+
+        mvc.perform(post("/api/ai/draw")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("어떤 그림을 그릴지 설명을 입력해주세요."));
+    }
+
+    @Test
+    void galleryStoresPromptWithPngAndListsOnlyOwnDrawings() throws Exception {
+        byte[] png = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 4, 5, 6 };
+        String token = registerAndLogin("gallery_owner", "갤러리 주인");
+        String otherToken = registerAndLogin("gallery_other", "다른 사용자");
+
+        mvc.perform(get("/api/drawings")).andExpect(status().isUnauthorized());
+
+        mvc.perform(multipart("/api/drawings")
+                        .file(new MockMultipartFile("file", "gallery.png", MediaType.IMAGE_PNG_VALUE, png))
+                        .param("prompt", "  비 오는 날 호수의 고양이  ")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.prompt").value("비 오는 날 호수의 고양이"))
+                .andExpect(jsonPath("$.fileSize").value(png.length));
+
+        mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].prompt").value("비 오는 날 호수의 고양이"));
+        mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + otherToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0]").doesNotExist());
     }
 }

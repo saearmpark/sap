@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="HTML·CSS·JavaScript·Python 앱 제작 실습과 코드 보기를 제공하는 학습 페이지입니다.">
+<meta name="description" content="HTML·CSS·JavaScript·Python 앱 제작 실습과 AI 그림 갤러리, 코드 보기를 제공하는 학습 페이지입니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/learn.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 학습(앱)">
-<meta property="og:description" content="HTML·CSS·JavaScript·Python 앱 제작 실습과 코드 보기를 제공하는 학습 페이지입니다.">
+<meta property="og:description" content="HTML·CSS·JavaScript·Python 앱 제작 실습과 AI 그림 갤러리, 코드 보기를 제공하는 학습 페이지입니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/learn.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(앱)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; if (new URLSearchParams(location.search).get("app") === "translator" || location.hash === "#app-translator") { const manifest = document.querySelector('link[rel="manifest"]'); if (manifest) manifest.href = "manifest-translator.webmanifest"; } } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-88">
+<link rel="stylesheet" href="assets/style.css?v=labels-89">
 <style>
   .app-list { display:flex; flex-direction:column; max-width:520px; margin:18px 0 24px; border:1px solid var(--border); border-radius:8px; overflow:hidden; }
   .app-entry { display:flex; align-items:stretch; border-bottom:1px solid var(--border); background:var(--surface); }
@@ -28,12 +28,41 @@
   .app-list .app-entry [data-app] { flex:1; text-align:left; color:var(--ink); padding:14px 16px; }
   .app-list .app-entry [data-code-range] { flex:none; color:var(--ink-soft); padding:8px 12px; border-left:1px solid var(--border); font-size:13px; }
   .app-entry button:hover { background:var(--accent-soft) !important; }
-  .drawing-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:12px; }
-  .drawing-tools label { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--ink-soft); }
-  .drawing-tools input[type="color"] { width:44px; height:36px; border:1px solid var(--border); border-radius:6px; background:var(--bg); padding:2px; }
-  .drawing-tools input[type="range"] { width:180px; }
-  .drawing-canvas-wrap { border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#fff; }
-  .drawing-canvas { display:block; width:100%; height:440px; background:#fff; cursor:crosshair; touch-action:none; }
+  .gallery-intro { margin:0 0 12px; font-size:14px; line-height:1.7; }
+  .gallery-label { display:block; margin:12px 0 6px; }
+  .gallery-prompt { width:100%; min-height:92px; resize:vertical; }
+  .gallery-prompt-meta { display:flex; justify-content:space-between; gap:8px; margin-top:4px; }
+  .gallery-ideas { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 4px; }
+  .gallery-idea { padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--ink-soft); font:inherit; font-size:12px; cursor:pointer; }
+  .gallery-idea:hover { border-color:var(--accent); color:var(--ink); }
+  .gallery-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
+  .gallery-controls label { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--ink-soft); }
+  .gallery-controls select { min-height:40px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
+  .gallery-preview { display:flex; align-items:center; justify-content:center; min-height:260px; margin:12px 0; padding:12px; border:1px dashed var(--border); border-radius:10px; background:var(--bg); }
+  .gallery-preview img { display:block; max-width:100%; max-height:520px; border-radius:8px; }
+  .gallery-preview img[hidden] { display:none; }
+  .gallery-preview-placeholder { margin:0; color:var(--ink-soft); font-size:14px; text-align:center; line-height:1.7; }
+  .gallery-actions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+  .gallery-status { margin:0 0 8px; }
+  .gallery-status.is-error { color:#b42318; }
+  :root[data-theme="dark"] .gallery-status.is-error { color:#ff8585; }
+  .gallery-login-link { font-size:13px; font-weight:600; }
+  .gallery-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:12px; padding:0; margin:12px 0 0; list-style:none; }
+  .gallery-item { display:flex; flex-direction:column; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--surface); }
+  .gallery-thumb { display:block; width:100%; aspect-ratio:1; padding:0; border:0; border-bottom:1px solid var(--border); border-radius:0; background:var(--bg); cursor:pointer; overflow:hidden; }
+  .gallery-thumb img { display:block; width:100%; height:100%; object-fit:cover; }
+  .gallery-thumb:disabled { cursor:default; }
+  .gallery-item-body { display:flex; flex:1; flex-direction:column; gap:6px; padding:10px; }
+  .gallery-item-prompt { display:-webkit-box; margin:0; overflow:hidden; font-size:13px; line-height:1.45; overflow-wrap:anywhere; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  .gallery-item-meta { margin:0; color:var(--ink-soft); font-size:12px; }
+  .gallery-item-actions { display:flex; gap:6px; margin-top:auto; }
+  .gallery-item-actions button { flex:1; padding:5px 8px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--ink-soft); font:inherit; font-size:12px; }
+  .gallery-empty { grid-column:1 / -1; padding:16px; border:1px dashed var(--border); border-radius:8px; color:var(--ink-soft); font-size:13px; text-align:center; }
+  .gallery-dialog { width:min(920px, calc(100% - 32px)); max-height:90vh; padding:16px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); }
+  .gallery-dialog::backdrop { background:rgb(0 0 0 / 60%); }
+  .gallery-dialog-close { float:right; margin-bottom:8px; }
+  .gallery-dialog img { display:block; max-width:100%; max-height:70vh; margin:0 auto 10px; border-radius:8px; }
+  .gallery-dialog-caption { margin:0; color:var(--ink-soft); font-size:13px; line-height:1.6; overflow-wrap:anywhere; }
   .app-code-dialog { width:min(900px, calc(100% - 32px)); max-height:85vh; padding:20px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--ink); }
   .app-code-dialog::backdrop { background:rgb(0 0 0 / 55%); }
   .app-code-dialog pre { max-height:65vh; overflow:auto; padding:14px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--ink); font:13px/1.55 var(--mono); white-space:pre; }
@@ -127,7 +156,7 @@
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="notes">메모장</button><button type="button" data-code-range="notes">코드 보기</button></div>
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="expenses">지출 관리</button><button type="button" data-code-range="expenses">코드 보기</button></div>
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="calculator">간단 계산기</button><button type="button" data-code-range="calculator">코드 보기</button></div>
-      <div class="app-entry"><button class="app-surface-button" type="button" data-app="drawing">그림판</button><button type="button" data-code-range="drawing">코드 보기</button></div>
+      <div class="app-entry"><button class="app-surface-button" type="button" data-app="gallery">갤러리</button><button type="button" data-code-range="gallery">코드 보기</button></div>
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="timer">타이머</button><button type="button" data-code-range="timer">코드 보기</button></div>
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="unit">단위 변환기</button><button type="button" data-code-range="unit">코드 보기</button></div>
       <div class="app-entry"><button class="app-surface-button" type="button" data-app="password">비밀번호 생성기</button><button type="button" data-code-range="password">코드 보기</button></div>
@@ -172,22 +201,53 @@
       </form>
       <p id="calculator-result" class="app-total" aria-live="polite">결과: -</p>
     </section>
-    <section id="app-drawing" class="card app-panel" hidden>
+    <section id="app-gallery" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
-      <h3>그림판</h3>
-      <div class="drawing-tools">
-        <label>색상 <input id="drawing-color" type="color" value="#1f2937"></label>
-        <label>굵기 <input id="drawing-size" type="range" min="2" max="40" step="1" value="6"></label>
-        <button id="drawing-clear" type="button">지우기</button>
-        <button id="drawing-save" type="button">서버에 저장</button>
-        <button id="drawing-download" type="button">PNG 다운로드</button>
+      <h3>AI 그림 갤러리</h3>
+      <p class="app-muted gallery-intro">그림 실력이 없어도 괜찮습니다. 떠오르는 상상을 말로 설명하면 AI가 그림으로 그려 줍니다. 마음에 드는 그림은 갤러리에 등록해 차곡차곡 모아 보세요.</p>
+      <form id="gallery-form">
+        <label class="app-muted gallery-label" for="gallery-prompt">어떤 그림을 그리고 싶나요?</label>
+        <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 비 오는 날 호안끼엠 호수를 걷는 작은 고양이, 잔잔한 수채화 느낌" aria-describedby="gallery-prompt-count" required></textarea>
+        <div class="gallery-prompt-meta">
+          <span class="app-muted">장면·분위기·색감을 자유롭게 적어 보세요. 같은 설명으로 다시 그리면 새로운 그림이 나옵니다.</span>
+          <span id="gallery-prompt-count" class="app-muted">0 / 500</span>
+        </div>
+        <div class="gallery-ideas" aria-label="그림 아이디어 예시">
+          <button class="gallery-idea" type="button" data-gallery-idea="비 오는 날 호안끼엠 호수를 걷는 작은 고양이">비 오는 호수와 고양이</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="별이 쏟아지는 사막 위를 헤엄치는 고래">사막 위를 헤엄치는 고래</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="구름 위에 지은 작은 서점, 따뜻한 불빛">구름 위의 작은 서점</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="할머니 댁 마당의 초여름 오후, 나무 그늘 아래 빈 의자">할머니 댁 마당의 오후</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="우주 정거장 창가에서 지구를 바라보는 우주인">지구를 바라보는 우주인</button>
+        </div>
+        <div class="gallery-controls">
+          <label for="gallery-style">스타일
+            <select id="gallery-style">
+              <option value="">자동</option>
+              <option value="수채화">수채화</option>
+              <option value="유화">유화</option>
+              <option value="연필 스케치">연필 스케치</option>
+              <option value="동화책 삽화">동화책 삽화</option>
+              <option value="픽셀 아트">픽셀 아트</option>
+              <option value="카툰">카툰</option>
+              <option value="사진">사진</option>
+            </select>
+          </label>
+          <button id="gallery-generate" type="submit" disabled>AI로 그리기</button>
+        </div>
+      </form>
+      <div class="gallery-preview">
+        <p id="gallery-preview-placeholder" class="gallery-preview-placeholder">아직 그린 그림이 없습니다.<br>상상을 적고 AI로 그리기를 눌러 첫 그림을 만들어 보세요.</p>
+        <img id="gallery-preview" alt="AI가 그린 그림 미리보기" hidden>
       </div>
-      <div class="drawing-canvas-wrap">
-        <canvas id="drawing-canvas" class="drawing-canvas" width="920" height="440" aria-label="그림 그리기 영역"></canvas>
+      <div class="gallery-actions">
+        <button id="gallery-save" type="button" disabled>갤러리에 등록</button>
+        <button id="gallery-download" type="button" disabled>PNG 다운로드</button>
+        <button id="gallery-discard" type="button" disabled>미리보기 비우기</button>
       </div>
-      <p id="drawing-status" class="app-muted" aria-live="polite">서버 저장은 로그인 후 이용할 수 있습니다. 전체 저장량은 5MB이며 용량 초과 시 오래된 그림부터 삭제됩니다.</p>
-      <h4>내가 서버에 저장한 그림</h4>
-      <ul id="drawing-saved-list" class="app-items"></ul>
+      <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림 생성과 갤러리 등록을 이용할 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
+      <h4>내 갤러리 <span id="gallery-count" class="app-muted"></span></h4>
+      <ul id="gallery-list" class="gallery-grid"></ul>
+      <p class="app-muted">갤러리는 계정별로 저장되며, 30MB를 넘으면 내 갤러리의 가장 오래된 그림부터 정리됩니다.</p>
     </section>
     <section id="app-timer" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -390,11 +450,16 @@
       <h3 id="app-code-title">코드 보기</h3>
       <pre><code id="app-code-content"></code></pre>
     </dialog>
+    <dialog id="gallery-dialog" class="gallery-dialog">
+      <button id="gallery-dialog-close" class="gallery-dialog-close" type="button">닫기</button>
+      <img id="gallery-dialog-image" alt="갤러리에 등록한 그림">
+      <p id="gallery-dialog-caption" class="gallery-dialog-caption"></p>
+    </dialog>
   </main>
 </div>
-<script src="assets/common.js?v=labels-88"></script>
-<script src="assets/auth.js?v=labels-88"></script>
-<script src="assets/speech.js?v=labels-88"></script>
+<script src="assets/common.js?v=labels-89"></script>
+<script src="assets/auth.js?v=labels-89"></script>
+<script src="assets/speech.js?v=labels-89"></script>
 <script>
   (() => {
     const menu = document.getElementById("app-menu");
@@ -667,167 +732,358 @@
     });
     // APP_CODE_END: calculator
 
-    // APP_CODE_START: drawing
-    const drawingCanvas = document.getElementById("drawing-canvas");
-    const drawingColor = document.getElementById("drawing-color");
-    const drawingSize = document.getElementById("drawing-size");
-    const drawingClear = document.getElementById("drawing-clear");
-    const drawingSave = document.getElementById("drawing-save");
-    const drawingDownload = document.getElementById("drawing-download");
-    const drawingStatus = document.getElementById("drawing-status");
-    const drawingSavedList = document.getElementById("drawing-saved-list");
-    const drawingContext = drawingCanvas.getContext("2d");
-    const drawingApi = `${SAPAuth.API_ROOT}/drawings`;
-    let isDrawing = false;
-    let previousPoint = null;
-    function prepareDrawingCanvas() {
-      drawingContext.fillStyle = "#ffffff";
-      drawingContext.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height);
-      drawingContext.lineCap = "round";
-      drawingContext.lineJoin = "round";
-      drawingContext.strokeStyle = drawingColor.value;
-      drawingContext.lineWidth = Number(drawingSize.value);
+    // APP_CODE_START: gallery
+    const galleryForm = document.getElementById("gallery-form");
+    const galleryPrompt = document.getElementById("gallery-prompt");
+    const galleryPromptCount = document.getElementById("gallery-prompt-count");
+    const galleryStyle = document.getElementById("gallery-style");
+    const galleryGenerate = document.getElementById("gallery-generate");
+    const galleryPreview = document.getElementById("gallery-preview");
+    const galleryPreviewPlaceholder = document.getElementById("gallery-preview-placeholder");
+    const gallerySave = document.getElementById("gallery-save");
+    const galleryDownload = document.getElementById("gallery-download");
+    const galleryDiscard = document.getElementById("gallery-discard");
+    const galleryStatus = document.getElementById("gallery-status");
+    const galleryStatusLine = galleryStatus.closest(".gallery-status");
+    const galleryLoginLink = document.getElementById("gallery-login-link");
+    const galleryList = document.getElementById("gallery-list");
+    const galleryCount = document.getElementById("gallery-count");
+    const galleryDialog = document.getElementById("gallery-dialog");
+    const galleryDialogImage = document.getElementById("gallery-dialog-image");
+    const galleryDialogCaption = document.getElementById("gallery-dialog-caption");
+    const galleryDialogClose = document.getElementById("gallery-dialog-close");
+    const galleryApi = `${SAPAuth.API_ROOT}/drawings`;
+    const galleryDrawApi = `${SAPAuth.API_ROOT}/ai/draw`;
+    const galleryThumbUrls = new Map();
+    let galleryResult = null;
+    let galleryGenerating = false;
+    let gallerySaving = false;
+
+    function setGalleryStatus(message, isError = false) {
+      galleryStatus.textContent = message;
+      galleryStatusLine.classList.toggle("is-error", isError);
     }
-    function getCanvasPoint(event) {
-      const rect = drawingCanvas.getBoundingClientRect();
-      return {
-        x: ((event.clientX - rect.left) / rect.width) * drawingCanvas.width,
-        y: ((event.clientY - rect.top) / rect.height) * drawingCanvas.height,
-      };
+    function isGalleryLoggedIn() {
+      return Boolean(SAPAuth.getToken());
     }
-    function beginDrawing(event) {
-      event.preventDefault();
-      isDrawing = true;
-      previousPoint = getCanvasPoint(event);
-      drawingStatus.textContent = "그리는 중입니다.";
+    function syncGalleryAuth() {
+      const loggedIn = isGalleryLoggedIn();
+      galleryLoginLink.hidden = loggedIn;
+      galleryGenerate.disabled = !loggedIn || galleryGenerating || !galleryPrompt.value.trim();
+      if (!loggedIn) {
+        setGalleryStatus("로그인하면 AI 그림 생성과 갤러리 등록을 이용할 수 있습니다.");
+      } else if (galleryStatus.textContent.startsWith("로그인하면")) {
+        setGalleryStatus("상상을 적고 AI로 그리기를 눌러 보세요.");
+      }
     }
-    function continueDrawing(event) {
-      if (!isDrawing || !previousPoint) return;
-      const nextPoint = getCanvasPoint(event);
-      drawingContext.strokeStyle = drawingColor.value;
-      drawingContext.lineWidth = Number(drawingSize.value);
-      drawingContext.beginPath();
-      drawingContext.moveTo(previousPoint.x, previousPoint.y);
-      drawingContext.lineTo(nextPoint.x, nextPoint.y);
-      drawingContext.stroke();
-      previousPoint = nextPoint;
+    function updateGalleryResult(result) {
+      if (galleryResult?.url) URL.revokeObjectURL(galleryResult.url);
+      galleryResult = result;
+      const hasResult = Boolean(result);
+      galleryPreview.hidden = !hasResult;
+      galleryPreviewPlaceholder.hidden = hasResult;
+      if (hasResult) galleryPreview.src = result.url;
+      else galleryPreview.removeAttribute("src");
+      gallerySave.disabled = !hasResult || gallerySaving;
+      gallerySave.textContent = "갤러리에 등록";
+      galleryDownload.disabled = !hasResult;
+      galleryDiscard.disabled = !hasResult || galleryGenerating;
     }
-    function stopDrawing() {
-      isDrawing = false;
-      previousPoint = null;
-      drawingStatus.textContent = "마우스로 자유롭게 그려보세요.";
+    function composedGalleryPrompt() {
+      const base = galleryPrompt.value.trim();
+      const style = galleryStyle.value;
+      if (!style) return base;
+      const suffix = `\n스타일: ${style}`;
+      return `${base.slice(0, 500 - suffix.length)}${suffix}`;
     }
-    drawingCanvas.addEventListener("pointerdown", beginDrawing);
-    drawingCanvas.addEventListener("pointermove", continueDrawing);
-    drawingCanvas.addEventListener("pointerup", stopDrawing);
-    drawingCanvas.addEventListener("pointerleave", stopDrawing);
-    drawingCanvas.addEventListener("pointercancel", stopDrawing);
-    drawingClear.addEventListener("click", () => {
-      prepareDrawingCanvas();
-      drawingStatus.textContent = "캔버스를 비웠습니다.";
-    });
-    function downloadDrawing() {
+    function updatePromptCount() {
+      galleryPromptCount.textContent = `${galleryPrompt.value.length} / 500`;
+    }
+    function formatGallerySize(bytes) {
+      return bytes >= 1024 * 1024
+        ? `${(bytes / 1024 / 1024).toFixed(1)}MB`
+        : `${(bytes / 1024).toFixed(1)}KB`;
+    }
+    function emptyGalleryItem(message) {
+      const item = document.createElement("li");
+      item.className = "gallery-empty";
+      item.textContent = message;
+      galleryList.replaceChildren(item);
+    }
+    function pruneGalleryThumbUrls(keptIds) {
+      galleryThumbUrls.forEach((url, id) => {
+        if (!keptIds.has(id)) {
+          URL.revokeObjectURL(url);
+          galleryThumbUrls.delete(id);
+        }
+      });
+    }
+    async function loadGalleryImage(drawing) {
+      const cached = galleryThumbUrls.get(drawing.id);
+      if (cached) return cached;
+      const response = await SAPAuth.apiFetch(`${galleryApi}/${drawing.id}`);
+      if (!response.ok) throw new Error("그림을 불러오지 못했습니다.");
+      const url = URL.createObjectURL(await response.blob());
+      galleryThumbUrls.set(drawing.id, url);
+      return url;
+    }
+    async function downloadGalleryImage(drawing) {
+      const url = await loadGalleryImage(drawing);
       const link = document.createElement("a");
-      link.href = drawingCanvas.toDataURL("image/png");
-      link.download = "sap-drawing.png";
+      link.href = url;
+      link.download = `sap-gallery-${drawing.id}.png`;
+      document.body.appendChild(link);
       link.click();
-      drawingStatus.textContent = "그림을 PNG 파일로 다운로드했습니다.";
+      link.remove();
+      setGalleryStatus("그림을 PNG 파일로 다운로드했습니다.");
     }
-    async function refreshSavedDrawings() {
-      drawingSavedList.replaceChildren();
-      if (!SAPAuth.getToken()) {
-        const item = document.createElement("li");
-        item.textContent = "로그인하면 서버에 저장한 그림을 확인할 수 있습니다.";
-        drawingSavedList.appendChild(item);
+    function buildGalleryItem(drawing) {
+      const item = document.createElement("li");
+      item.className = "gallery-item";
+      const promptText = drawing.prompt || "설명 없음";
+      const thumb = document.createElement("button");
+      thumb.className = "gallery-thumb";
+      thumb.type = "button";
+      thumb.disabled = true;
+      thumb.setAttribute("aria-label", `${promptText} 크게 보기`);
+      const image = document.createElement("img");
+      image.alt = `${promptText} 그림`;
+      image.loading = "lazy";
+      thumb.appendChild(image);
+      loadGalleryImage(drawing).then(url => {
+        image.src = url;
+        thumb.disabled = false;
+      }).catch(() => {
+        image.alt = "그림을 불러오지 못했습니다";
+      });
+      thumb.addEventListener("click", async () => {
+        try {
+          const url = await loadGalleryImage(drawing);
+          const date = new Date(drawing.createdAt).toLocaleString("ko-KR");
+          galleryDialogImage.src = url;
+          galleryDialogCaption.textContent = `${promptText} · ${date} · ${formatGallerySize(drawing.fileSize)}`;
+          galleryDialog.showModal();
+        } catch (error) {
+          setGalleryStatus(error.message || "그림을 불러오지 못했습니다.", true);
+        }
+      });
+      const body = document.createElement("div");
+      body.className = "gallery-item-body";
+      const prompt = document.createElement("p");
+      prompt.className = "gallery-item-prompt";
+      prompt.textContent = promptText;
+      prompt.title = promptText;
+      const meta = document.createElement("p");
+      meta.className = "gallery-item-meta";
+      meta.textContent = `${new Date(drawing.createdAt).toLocaleDateString("ko-KR")} · ${formatGallerySize(drawing.fileSize)}`;
+      const actions = document.createElement("div");
+      actions.className = "gallery-item-actions";
+      const download = document.createElement("button");
+      download.type = "button";
+      download.textContent = "다운로드";
+      download.addEventListener("click", () => {
+        downloadGalleryImage(drawing).catch(error => {
+          setGalleryStatus(error.message || "그림을 다운로드하지 못했습니다.", true);
+        });
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = "삭제";
+      remove.addEventListener("click", async () => {
+        if (!window.confirm("이 그림을 갤러리에서 삭제할까요?")) return;
+        try {
+          const deleteResponse = await SAPAuth.apiFetch(`${galleryApi}/${drawing.id}`, { method: "DELETE" });
+          if (!deleteResponse.ok && deleteResponse.status !== 404) {
+            throw new Error("그림을 삭제하지 못했습니다.");
+          }
+          if (galleryDialog.open) galleryDialog.close();
+          const url = galleryThumbUrls.get(drawing.id);
+          if (url) {
+            URL.revokeObjectURL(url);
+            galleryThumbUrls.delete(drawing.id);
+          }
+          setGalleryStatus("갤러리에서 그림을 삭제했습니다.");
+          await refreshGallery({ quiet: true });
+        } catch (error) {
+          setGalleryStatus(error instanceof TypeError
+            ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
+            : error.message || "그림을 삭제하지 못했습니다.", true);
+        }
+      });
+      actions.append(download, remove);
+      body.append(prompt, meta, actions);
+      item.append(thumb, body);
+      return item;
+    }
+    async function refreshGallery({ quiet = false } = {}) {
+      if (!isGalleryLoggedIn()) {
+        pruneGalleryThumbUrls(new Set());
+        galleryCount.textContent = "";
+        emptyGalleryItem("로그인하면 내 갤러리에 등록한 그림을 볼 수 있습니다.");
         return;
       }
+      if (!quiet) emptyGalleryItem("갤러리를 불러오는 중입니다...");
       try {
-        const response = await SAPAuth.apiFetch(drawingApi);
-        if (!response.ok) throw new Error(`저장된 그림을 불러오지 못했습니다 (HTTP ${response.status}).`);
-        const savedDrawings = await response.json();
-        if (savedDrawings.length === 0) {
-          const item = document.createElement("li");
-          item.textContent = "저장된 그림이 없습니다.";
-          drawingSavedList.appendChild(item);
+        const response = await SAPAuth.apiFetch(galleryApi);
+        if (response.status === 401) {
+          SAPAuth.clearSession();
+          pruneGalleryThumbUrls(new Set());
+          galleryCount.textContent = "";
+          emptyGalleryItem("로그인하면 내 갤러리에 등록한 그림을 볼 수 있습니다.");
+          syncGalleryAuth();
           return;
         }
-        savedDrawings.forEach(drawing => {
-          const item = document.createElement("li");
-          const label = document.createElement("span");
-          label.textContent = `${new Date(drawing.createdAt).toLocaleString("ko-KR")} · ${(drawing.fileSize / 1024).toFixed(1)}KB`;
-          const load = document.createElement("button");
-          load.className = "app-surface-button";
-          load.type = "button";
-          load.textContent = "불러오기";
-          load.addEventListener("click", async () => {
-            try {
-              const imageResponse = await SAPAuth.apiFetch(`${drawingApi}/${drawing.id}`);
-              if (!imageResponse.ok) throw new Error("그림을 불러오지 못했습니다.");
-              const image = await createImageBitmap(await imageResponse.blob());
-              drawingContext.fillStyle = "#ffffff";
-              drawingContext.fillRect(0, 0, drawingCanvas.width, drawingCanvas.height);
-              drawingContext.drawImage(image, 0, 0, drawingCanvas.width, drawingCanvas.height);
-              image.close();
-              drawingStatus.textContent = "서버에 저장된 그림을 불러왔습니다.";
-            } catch (error) {
-              drawingStatus.textContent = error.message || "그림을 불러오지 못했습니다.";
-            }
-          });
-          const remove = document.createElement("button");
-          remove.className = "app-surface-button";
-          remove.type = "button";
-          remove.textContent = "삭제";
-          remove.setAttribute("aria-label", "저장한 그림 삭제");
-          remove.addEventListener("click", async () => {
-            try {
-              const deleteResponse = await SAPAuth.apiFetch(`${drawingApi}/${drawing.id}`, { method: "DELETE" });
-              if (!deleteResponse.ok) throw new Error("저장한 그림을 삭제하지 못했습니다.");
-              drawingStatus.textContent = "서버에서 그림을 삭제했습니다.";
-              await refreshSavedDrawings();
-            } catch (error) {
-              drawingStatus.textContent = error.message || "그림을 삭제하지 못했습니다.";
-            }
-          });
-          item.append(label, load, remove);
-          drawingSavedList.appendChild(item);
-        });
+        if (!response.ok) throw new Error(`갤러리를 불러오지 못했습니다 (HTTP ${response.status}).`);
+        const drawings = await response.json();
+        pruneGalleryThumbUrls(new Set(drawings.map(drawing => drawing.id)));
+        galleryCount.textContent = drawings.length ? `(${drawings.length}점)` : "";
+        if (drawings.length === 0) {
+          emptyGalleryItem("아직 등록한 그림이 없습니다. 마음에 드는 AI 그림을 등록해 보세요.");
+          return;
+        }
+        const fragment = document.createDocumentFragment();
+        drawings.forEach(drawing => fragment.appendChild(buildGalleryItem(drawing)));
+        galleryList.replaceChildren(fragment);
       } catch (error) {
-        drawingStatus.textContent = error.message || "저장된 그림을 불러오지 못했습니다.";
+        if (!quiet) {
+          emptyGalleryItem("갤러리를 불러오지 못했습니다.");
+          setGalleryStatus(error instanceof TypeError
+            ? "서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요."
+            : error.message || "갤러리를 불러오지 못했습니다.", true);
+        }
       }
     }
-    drawingSave.addEventListener("click", async () => {
-      if (!SAPAuth.getToken()) {
-        drawingStatus.textContent = "서버 저장은 로그인 후 이용할 수 있습니다. 로그인 후 다시 시도해주세요.";
+    galleryForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      if (galleryGenerating) return;
+      const prompt = composedGalleryPrompt();
+      if (!prompt) {
+        setGalleryStatus("어떤 그림을 그릴지 설명을 입력해주세요.", true);
+        galleryPrompt.focus();
         return;
       }
-      drawingSave.disabled = true;
-      drawingStatus.textContent = "서버에 그림을 저장하고 있습니다...";
+      if (!isGalleryLoggedIn()) {
+        setGalleryStatus("로그인 후 AI 그림을 그릴 수 있습니다.", true);
+        return;
+      }
+      galleryGenerating = true;
+      galleryGenerate.disabled = true;
+      galleryGenerate.textContent = "그리는 중...";
+      gallerySave.disabled = true;
+      galleryDownload.disabled = true;
+      galleryDiscard.disabled = true;
+      setGalleryStatus("AI가 그림을 그리고 있습니다. 보통 10~30초 정도 걸립니다.");
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 90000);
       try {
-        const blob = await new Promise(resolve => drawingCanvas.toBlob(resolve, "image/png"));
-        if (!blob) throw new Error("그림 파일을 만들지 못했습니다.");
-        const formData = new FormData();
-        formData.append("file", blob, "drawing.png");
-        const response = await SAPAuth.apiFetch(drawingApi, { method: "POST", body: formData });
+        const response = await SAPAuth.apiFetch(galleryDrawApi, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt }),
+          signal: controller.signal,
+        });
         if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-          throw new Error(result.message || (response.status === 413
-            ? "그림은 5MB 이하만 저장할 수 있습니다."
-            : `서버 저장에 실패했습니다 (HTTP ${response.status}).`));
+          const data = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            SAPAuth.clearSession();
+            throw new Error("로그인이 만료되었습니다. 다시 로그인해주세요.");
+          }
+          if (response.status === 413) throw new Error("그림 크기가 너무 큽니다. 다시 시도해주세요.");
+          throw new Error(data.message || `AI 그림을 만들지 못했습니다 (HTTP ${response.status}).`);
         }
-        drawingStatus.textContent = "그림을 서버에 저장했습니다. 용량이 부족하면 오래된 그림부터 정리됩니다.";
-        await refreshSavedDrawings();
+        const blob = await response.blob();
+        if (!blob.size) throw new Error("AI가 빈 그림을 보냈습니다. 다시 시도해주세요.");
+        updateGalleryResult({ blob, prompt, url: URL.createObjectURL(blob) });
+        setGalleryStatus("그림이 완성되었습니다. 마음에 들면 갤러리에 등록해 보세요.");
       } catch (error) {
-        drawingStatus.textContent = error instanceof TypeError
-          ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
-          : error.message || "그림을 서버에 저장하지 못했습니다.";
+        if (error.name === "AbortError") {
+          setGalleryStatus("AI 그림이 오래 걸리고 있습니다. 잠시 후 다시 시도해주세요.", true);
+        } else if (error instanceof TypeError) {
+          setGalleryStatus("서버에 연결할 수 없습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.", true);
+        } else {
+          setGalleryStatus(error.message || "AI 그림을 만들지 못했습니다.", true);
+        }
       } finally {
-        drawingSave.disabled = false;
+        clearTimeout(timeoutId);
+        galleryGenerating = false;
+        galleryGenerate.textContent = "AI로 그리기";
+        syncGalleryAuth();
       }
     });
-    drawingDownload.addEventListener("click", downloadDrawing);
-    document.addEventListener("DOMContentLoaded", refreshSavedDrawings, { once: true });
-    prepareDrawingCanvas();
-    // APP_CODE_END: drawing
+    galleryPrompt.addEventListener("input", () => {
+      updatePromptCount();
+      syncGalleryAuth();
+    });
+    document.querySelectorAll("[data-gallery-idea]").forEach(button => {
+      button.addEventListener("click", () => {
+        galleryPrompt.value = button.dataset.galleryIdea;
+        updatePromptCount();
+        syncGalleryAuth();
+        galleryPrompt.focus();
+      });
+    });
+    gallerySave.addEventListener("click", async () => {
+      if (!galleryResult || gallerySaving) return;
+      if (!isGalleryLoggedIn()) {
+        setGalleryStatus("갤러리에 등록하려면 로그인해주세요.", true);
+        return;
+      }
+      gallerySaving = true;
+      gallerySave.disabled = true;
+      gallerySave.textContent = "등록 중...";
+      setGalleryStatus("그림을 갤러리에 등록하고 있습니다...");
+      try {
+        const formData = new FormData();
+        formData.append("file", galleryResult.blob, "gallery.png");
+        formData.append("prompt", galleryResult.prompt);
+        const response = await SAPAuth.apiFetch(galleryApi, { method: "POST", body: formData });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          if (response.status === 401) {
+            SAPAuth.clearSession();
+            throw new Error("로그인이 만료되었습니다. 다시 로그인해주세요.");
+          }
+          if (response.status === 413) throw new Error("그림은 5MB 이하만 등록할 수 있습니다.");
+          throw new Error(result.message || `갤러리 등록에 실패했습니다 (HTTP ${response.status}).`);
+        }
+        if (galleryResult) galleryResult.saved = true;
+        setGalleryStatus("그림을 갤러리에 등록했습니다.");
+        await refreshGallery({ quiet: true });
+      } catch (error) {
+        setGalleryStatus(error instanceof TypeError
+          ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
+          : error.message || "그림을 갤러리에 등록하지 못했습니다.", true);
+      } finally {
+        gallerySaving = false;
+        gallerySave.disabled = !galleryResult || Boolean(galleryResult.saved) || galleryGenerating;
+        gallerySave.textContent = galleryResult?.saved ? "등록됨" : "갤러리에 등록";
+      }
+    });
+    galleryDownload.addEventListener("click", () => {
+      if (!galleryResult) return;
+      const link = document.createElement("a");
+      link.href = galleryResult.url;
+      link.download = `sap-ai-drawing-${Date.now()}.png`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setGalleryStatus("그림을 PNG 파일로 다운로드했습니다.");
+    });
+    galleryDiscard.addEventListener("click", () => {
+      if (galleryGenerating) return;
+      updateGalleryResult(null);
+      setGalleryStatus("미리보기를 비웠습니다.");
+    });
+    galleryDialogClose.addEventListener("click", () => galleryDialog.close());
+    galleryDialog.addEventListener("click", event => {
+      if (event.target === galleryDialog) galleryDialog.close();
+    });
+    galleryDialog.addEventListener("close", () => galleryDialogImage.removeAttribute("src"));
+    galleryLoginLink.href = SAPAuth.loginUrl();
+    updatePromptCount();
+    syncGalleryAuth();
+    refreshGallery();
+    // APP_CODE_END: gallery
 
     // APP_CODE_START: timer
     const timerDisplay = document.getElementById("timer-display");
@@ -4196,6 +4452,6 @@
     openFromLocation();
   })();
 </script>
-<script src="assets/theme.js?v=labels-88"></script>
+<script src="assets/theme.js?v=labels-89"></script>
 </body>
 </html>

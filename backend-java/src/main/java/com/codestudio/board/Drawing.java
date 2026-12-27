@@ -25,6 +25,9 @@ public class Drawing {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @Column(length = 500)
+    private String prompt;
+
     @Column(name = "image_data", nullable = false, length = 5 * 1024 * 1024)
     private byte[] data;
 
@@ -32,10 +35,15 @@ public class Drawing {
     }
 
     public Drawing(Long ownerId, byte[] data) {
+        this(ownerId, data, "");
+    }
+
+    public Drawing(Long ownerId, byte[] data, String prompt) {
         this.ownerId = ownerId;
         this.data = data;
         this.fileSize = data.length;
         this.createdAt = Instant.now();
+        this.prompt = prompt == null ? "" : prompt;
     }
 
     public Long getId() {
@@ -52,6 +60,10 @@ public class Drawing {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public String getPrompt() {
+        return prompt == null ? "" : prompt;
     }
 
     public byte[] getData() {
