@@ -204,25 +204,27 @@
     <section id="app-gallery" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>AI 그림 갤러리</h3>
-      <p class="app-muted gallery-intro">무엇이 무엇을 하는지 적으면 중심 대상은 크게, 배경은 단순하게 그립니다. 그림 아래에 쉬운 한국어 설명도 붙여 드립니다.</p>
+      <p class="app-muted gallery-intro">그림 실력이 없어도 괜찮습니다. 떠오르는 장면을 구체적으로 설명하면 AI가 실제 비율과 빛·그림자를 살린 사실적인 느낌의 SVG 그림으로 그려 줍니다. 마음에 들면 1024px PNG로 내려받아 보세요.</p>
       <form id="gallery-form">
         <label class="app-muted gallery-label" for="gallery-prompt">어떤 그림을 그리고 싶나요?</label>
         <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 아이가 화분에 물을 주고 새싹이 자라는 모습" aria-describedby="gallery-prompt-count" required></textarea>
         <div class="gallery-prompt-meta">
-          <span class="app-muted">대상, 행동, 장소를 구체적으로 적어 보세요. 같은 설명으로 다시 그리면 새로운 그림이 나옵니다.</span>
+          <span class="app-muted">대상의 생김새, 행동, 장소, 빛과 분위기를 구체적으로 적을수록 더 사실적이고 알아보기 쉬운 그림이 나옵니다. 과정·비교를 요청하면 단계 그림으로 그립니다.</span>
           <span id="gallery-prompt-count" class="app-muted">0 / 500</span>
         </div>
         <div class="gallery-ideas" aria-label="그림 아이디어 예시">
+          <button class="gallery-idea" type="button" data-gallery-idea="이른 아침 햇살이 드는 창가에서 웅크리고 자는 고양이">아침 창가의 고양이</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="비 오는 저녁 횡단보도에서 우산을 쓰고 걷는 사람과 젖은 도로의 반사">비 오는 길의 우산</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="가을 단풍길을 함께 걷는 노부부와 멀리 보이는 산">가을 산책</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="바닷가 모래사장 위에 세워 둔 자전거와 밀려오는 파도">바닷가의 자전거</button>
           <button class="gallery-idea" type="button" data-gallery-idea="아이가 작은 물뿌리개로 화분에 물을 주고 새싹이 자라는 모습">화분에 물 주기</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="자전거를 탄 사람이 횡단보도 앞에서 멈춰 서고 신호등은 빨간불인 모습">빨간불에 멈춘 자전거</button>
           <button class="gallery-idea" type="button" data-gallery-idea="사과를 씻고 자르고 접시에 담는 세 단계 요리 순서">사과 준비 순서</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="아침에 해가 뜨고 낮에 높이 있다가 저녁에 지는 하루의 변화">하루 동안 해의 위치</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="사람이 우산을 쓰고 비 오는 길을 걷는 모습">우산 쓰고 걷기</button>
         </div>
         <div class="gallery-controls">
           <label for="gallery-style">스타일
             <select id="gallery-style">
               <option value="">자동</option>
+              <option value="사실적인 그림">사실적인 그림</option>
               <option value="수채화">수채화</option>
               <option value="유화">유화</option>
               <option value="연필 스케치">연필 스케치</option>
@@ -246,7 +248,7 @@
       <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림을 만들고 기존에 등록한 그림을 볼 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
       <h4>내 갤러리 <span id="gallery-count" class="app-muted"></span></h4>
       <ul id="gallery-list" class="gallery-grid"></ul>
-      <p class="app-muted">새로 만든 그림은 계정에 등록하지 않으며 1024px PNG로 다운로드할 수 있습니다. 기존 갤러리 그림은 계속 볼 수 있습니다. AI는 이미지 생성 전용 사용량 없이 단순하고 알아보기 쉬운 SVG를 그리고 짧은 한국어 설명을 붙입니다.</p>
+      <p class="app-muted">새로 만든 그림은 계정에 등록하지 않으며 1024px PNG로 다운로드할 수 있습니다. 기존 갤러리 그림은 계속 볼 수 있습니다. AI는 이미지 생성 전용 사용량 없이 실제 비율과 빛·그림자를 살린 사실적인 느낌의 SVG를 그리며, 글자나 단계 표현은 요청할 때만 넣습니다.</p>
     </section>
     <section id="app-timer" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -1005,7 +1007,7 @@
       galleryGenerate.disabled = true;
       galleryGenerate.textContent = "그리는 중...";
       syncGalleryResultControls();
-      setGalleryStatus("AI가 가벼운 벡터 그림을 그리고 있습니다. 보통 몇 초 안에 완성됩니다.");
+      setGalleryStatus("AI가 장면을 구체적으로 그리는 중입니다. 조금 시간이 걸릴 수 있습니다.");
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 210000);
       try {
