@@ -89,7 +89,10 @@ class AiDrawingServiceTest {
         assertTrue(instruction.contains("여러 버전"));
         assertTrue(instruction.contains("[사람을 그릴 때]"));
         assertTrue(instruction.contains("머리카락이 얼굴이나 눈·코·입을 가리지 않았는가"));
+        assertTrue(instruction.contains("접촉 그림자가 대상에 붙어 있는가"));
         assertTrue(instruction.contains("[사람 예시]"));
+        assertTrue(instruction.contains("[동물을 그릴 때]"));
+        assertTrue(instruction.contains("[동물 예시]"));
         assertFalse(instruction.contains("교육용"));
         assertFalse(requestJson.path("store").asBoolean(true));
         assertEquals(AiDrawingService.MAX_OUTPUT_TOKENS,
@@ -144,6 +147,26 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("cx=\"-40\""));
         assertTrue(sanitized.contains("cx=\"40\""));
         assertTrue(sanitized.contains("fill=\"url(#skin)\""));
+        assertFalse(sanitized.contains("style="));
+    }
+
+    @Test
+    void animalExampleIsValidSymmetricSvg() {
+        String sanitized = SvgIllustrationSanitizer.sanitize(AiDrawingService.ANIMAL_EXAMPLE);
+
+        assertNotNull(sanitized);
+        assertTrue(sanitized.startsWith("<svg"));
+        assertTrue(sanitized.contains("viewBox=\"0 0 800 800\""));
+        assertTrue(sanitized.contains("transform=\"translate(400 0)\""));
+        assertTrue(sanitized.contains("fill=\"url(#fur)\""));
+        assertEquals(2, occurrences(sanitized, "rx=\"19\""));
+        assertEquals(2, occurrences(sanitized, "ry=\"17\""));
+        assertEquals(2, occurrences(sanitized, "cx=\"-36\""));
+        assertEquals(2, occurrences(sanitized, "cx=\"36\""));
+        assertEquals(2, occurrences(sanitized, "rx=\"6\""));
+        assertEquals(2, occurrences(sanitized, "ry=\"13\""));
+        assertTrue(sanitized.contains("fill=\"#e78b8b\""));
+        assertFalse(sanitized.contains("<text"));
         assertFalse(sanitized.contains("style="));
     }
 
@@ -400,5 +423,36 @@ class AiDrawingServiceTest {
         now.addAndGet(AiDrawingService.RATE_LIMIT_WINDOW_MILLIS);
         service.draw(1L, "창이 지난 고양이");
         assertEquals(AiDrawingService.MAX_REQUESTS_PER_WINDOW + 2, calls.get());
+    }
+
+    @Test
+    void retriesUnusableAndTransientResponsesBeforeGivingUp() throws Exception {
+        String validResponse = svgJsonResponse(SAMPLE_SVG);
+        AtomicInteger calls = new AtomicInteger();
+        AiDrawingService recovering = service((uri, headers, body, timeout) -> {
+            int call = calls.incrementAndGet();
+            if (call == 1) {
+                return new AiDrawingService.UpstreamResponse(200,
+                        mapper.writeValueAsString(Map.of("status", "completed", "output_text", "not json")));
+            }
+            if (call == 2) {
+                return new AiDrawingService.UpstreamResponse(503, "{}");
+            }
+            return new AiDrawingService.UpstreamResponse(200, validResponse);
+        }, "api-key");
+
+        String svg = new String(recovering.draw(3L, "고양이"), StandardCharsets.UTF_8);
+        assertTrue(svg.startsWith("<svg"));
+        assertEquals(3, calls.get());
+
+        AtomicInteger failures = new AtomicInteger();
+        AiDrawingService unavailable = service((uri, headers, body, timeout) -> {
+            failures.incrementAndGet();
+            return new AiDrawingService.UpstreamResponse(503, "{}");
+        }, "api-key");
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> unavailable.draw(4L, "고양이"));
+        assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
+        assertEquals(3, failures.get());
     }
 }

@@ -49,7 +49,9 @@ class SvgIllustrationSanitizerTest {
         assertTrue(result.contains("fill=\"url(#sunset)\""));
         assertTrue(result.contains("clip-path=\"url(#clip1)\""));
         assertTrue(result.contains("<path"));
-        assertTrue(result.contains("hello"));
+        assertFalse(result.contains("hello"));
+        assertFalse(result.contains("<text"));
+        assertFalse(result.contains("font-size"));
         assertFalse(result.contains("onclick"));
         assertFalse(result.contains("style="));
     }
@@ -100,7 +102,7 @@ class SvgIllustrationSanitizerTest {
     }
 
     @Test
-    void dropsDisallowedElementsAndKeepsTextInsideTextElements() {
+    void dropsDisallowedElementsAndScriptContents() {
         String result = SvgIllustrationSanitizer.sanitize(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\">"
                         + "<script>alert('x')</script>"
@@ -116,6 +118,25 @@ class SvgIllustrationSanitizerTest {
         assertFalse(result.contains("alert"));
         assertFalse(result.contains("foreignObject"));
         assertFalse(result.contains("style"));
+    }
+
+    @Test
+    void stripsTextElementsSoArtworkHasNoLabels() {
+        String result = SvgIllustrationSanitizer.sanitize(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                        + "<title>제목</title>"
+                        + "<text x=\"20\" y=\"40\" font-size=\"18\">라벨 <tspan>설명</tspan></text>"
+                        + "<rect width=\"100\" height=\"100\" fill=\"#123456\"/>"
+                        + "</svg>");
+
+        assertNotNull(result);
+        assertTrue(result.contains("<title>제목</title>"));
+        assertTrue(result.contains("fill=\"#123456\""));
+        assertFalse(result.contains("<text"));
+        assertFalse(result.contains("<tspan"));
+        assertFalse(result.contains("라벨"));
+        assertFalse(result.contains("설명"));
+        assertFalse(result.contains("font-size"));
     }
 
     @Test

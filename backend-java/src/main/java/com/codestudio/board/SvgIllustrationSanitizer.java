@@ -43,22 +43,20 @@ final class SvgIllustrationSanitizer {
     private static final Map<String, String> ELEMENTS = lookup(
             "svg", "g", "defs", "title", "desc", "rect", "circle", "ellipse", "line",
             "polyline", "polygon", "path", "linearGradient", "radialGradient", "stop",
-            "clipPath", "mask", "pattern", "text", "tspan");
+            "clipPath", "mask", "pattern");
     private static final Map<String, String> ATTRIBUTES = lookup(
             "viewBox", "width", "height", "preserveAspectRatio",
             "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity",
             "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset",
             "stroke-miterlimit", "opacity", "transform", "vector-effect", "paint-order",
-            "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "d", "points", "dx", "dy",
+            "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "d", "points",
             "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform",
             "spreadMethod", "patternUnits", "patternContentUnits", "patternTransform",
             "clip-path", "clipPathUnits", "mask", "maskUnits", "id",
-            "font-family", "font-size", "font-weight", "font-style", "text-anchor",
-            "dominant-baseline", "letter-spacing", "word-spacing", "shape-rendering",
-            "color-interpolation");
-    private static final List<String> TEXT_PARENTS = List.of("title", "desc", "text", "tspan");
+            "shape-rendering", "color-interpolation");
+    private static final List<String> TEXT_PARENTS = List.of("title", "desc");
     private static final Set<String> ARTWORK_ELEMENTS = Set.of(
-            "rect", "circle", "ellipse", "line", "polyline", "polygon", "path", "text");
+            "rect", "circle", "ellipse", "line", "polyline", "polygon", "path");
 
     private static final Pattern ID_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_-]{0,63}");
     private static final Pattern URL_REF_PATTERN =
