@@ -81,6 +81,25 @@ class SvgIllustrationSanitizerTest {
     }
 
     @Test
+    void keepsRadialGradientFocusAndRadiusAttributes() {
+        String result = SvgIllustrationSanitizer.sanitize(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                        + "<defs><radialGradient id=\"shine\" cx=\"0.4\" cy=\"0.35\" r=\"0.8\" fx=\"0.3\" fy=\"0.25\" fr=\"0.1\">"
+                        + "<stop offset=\"0\" stop-color=\"#ffffff\"/>"
+                        + "</radialGradient></defs>"
+                        + "<circle cx=\"200\" cy=\"200\" r=\"100\" fill=\"url(#shine)\"/>"
+                        + "</svg>");
+
+        assertNotNull(result);
+        assertTrue(result.contains("cx=\"0.4\""));
+        assertTrue(result.contains("cy=\"0.35\""));
+        assertTrue(result.contains("r=\"0.8\""));
+        assertTrue(result.contains("fx=\"0.3\""));
+        assertTrue(result.contains("fy=\"0.25\""));
+        assertTrue(result.contains("fr=\"0.1\""));
+    }
+
+    @Test
     void dropsDisallowedElementsAndKeepsTextInsideTextElements() {
         String result = SvgIllustrationSanitizer.sanitize(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\">"

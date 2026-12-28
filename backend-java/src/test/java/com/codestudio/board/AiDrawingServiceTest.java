@@ -43,12 +43,7 @@ class AiDrawingServiceTest {
         return json.writeValueAsString(Map.of(
                 "id", "v1_draw_test",
                 "status", "completed",
-                "output_text", json.writeValueAsString(Map.of(
-                        "scene", "별이 쏟아지는 사막 위를 헤엄치는 고래",
-                        "parts", List.of("고래", "별", "사막"),
-                        "composition", "고래를 크게, 사막과 밤하늘을 배경으로",
-                        "lighting", "달빛과 별빛",
-                        "svg", svg))));
+                "output_text", json.writeValueAsString(Map.of("svg", svg))));
     }
 
     @Test
@@ -88,8 +83,10 @@ class AiDrawingServiceTest {
         assertTrue(input.contains("사실적인"));
         String instruction = requestJson.path("system_instruction").asText();
         assertFalse(instruction.isBlank());
-        assertTrue(instruction.contains("사실감"));
+        assertTrue(instruction.contains("사실적인"));
         assertTrue(instruction.contains("그림자"));
+        assertTrue(instruction.contains("외곽선"));
+        assertTrue(instruction.contains("여러 버전"));
         assertFalse(instruction.contains("교육용"));
         assertFalse(requestJson.path("store").asBoolean(true));
         assertEquals(AiDrawingService.MAX_OUTPUT_TOKENS,
@@ -99,21 +96,29 @@ class AiDrawingServiceTest {
         assertEquals("application/json", format.path("mime_type").asText());
         JsonNode schema = format.path("schema");
         assertEquals("object", schema.path("type").asText());
-        assertEquals("string", schema.path("properties").path("scene").path("type").asText());
-        assertEquals("array", schema.path("properties").path("parts").path("type").asText());
-        assertEquals("string", schema.path("properties").path("parts").path("items").path("type").asText());
-        assertEquals("string", schema.path("properties").path("composition").path("type").asText());
-        assertEquals("string", schema.path("properties").path("lighting").path("type").asText());
         assertEquals("string", schema.path("properties").path("svg").path("type").asText());
+        assertFalse(schema.path("properties").has("scene"));
+        assertFalse(schema.path("properties").has("parts"));
+        assertFalse(schema.path("properties").has("composition"));
+        assertFalse(schema.path("properties").has("lighting"));
         JsonNode required = schema.path("required");
-        assertEquals(5, required.size());
-        assertEquals("scene", required.path(0).asText());
-        assertEquals("parts", required.path(1).asText());
-        assertEquals("composition", required.path(2).asText());
-        assertEquals("lighting", required.path(3).asText());
-        assertEquals("svg", required.path(4).asText());
+        assertEquals(1, required.size());
+        assertEquals("svg", required.path(0).asText());
         assertFalse(format.has("image_size"));
         assertFalse(requestJson.has("image_size"));
+    }
+
+    @Test
+    void styleExampleIsValidRenderableSvg() {
+        String sanitized = SvgIllustrationSanitizer.sanitize(AiDrawingService.STYLE_EXAMPLE);
+
+        assertNotNull(sanitized);
+        assertTrue(sanitized.startsWith("<svg"));
+        assertTrue(sanitized.contains("viewBox=\"0 0 800 800\""));
+        assertTrue(sanitized.contains("fill=\"url(#apple)\""));
+        assertTrue(sanitized.contains("transform=\"translate(400 426) scale(1.3)\""));
+        assertTrue(sanitized.contains("opacity=\"0.35\""));
+        assertFalse(sanitized.contains("style="));
     }
 
     @Test

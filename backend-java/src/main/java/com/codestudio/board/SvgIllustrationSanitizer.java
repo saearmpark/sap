@@ -49,7 +49,7 @@ final class SvgIllustrationSanitizer {
             "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity",
             "stroke-linecap", "stroke-linejoin", "stroke-dasharray", "stroke-dashoffset",
             "stroke-miterlimit", "opacity", "transform", "vector-effect", "paint-order",
-            "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "d", "points", "dx", "dy",
+            "x", "y", "x1", "y1", "x2", "y2", "cx", "cy", "r", "rx", "ry", "fx", "fy", "fr", "d", "points", "dx", "dy",
             "offset", "stop-color", "stop-opacity", "gradientUnits", "gradientTransform",
             "spreadMethod", "patternUnits", "patternContentUnits", "patternTransform",
             "clip-path", "clipPathUnits", "mask", "maskUnits", "id",

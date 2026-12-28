@@ -36,8 +36,6 @@
   .gallery-idea { padding:5px 10px; border:1px solid var(--border); border-radius:999px; background:var(--surface); color:var(--ink-soft); font:inherit; font-size:12px; cursor:pointer; }
   .gallery-idea:hover { border-color:var(--accent); color:var(--ink); }
   .gallery-controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:12px 0; }
-  .gallery-controls label { display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--ink-soft); }
-  .gallery-controls select { min-height:40px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; }
   .gallery-preview { display:flex; align-items:center; justify-content:center; min-height:260px; margin:12px 0; padding:12px; border:1px dashed var(--border); border-radius:10px; background:var(--bg); }
   .gallery-preview img { display:block; max-width:100%; max-height:520px; border-radius:8px; }
   .gallery-preview img[hidden] { display:none; }
@@ -209,7 +207,7 @@
         <label class="app-muted gallery-label" for="gallery-prompt">어떤 그림을 그리고 싶나요?</label>
         <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 아이가 화분에 물을 주고 새싹이 자라는 모습" aria-describedby="gallery-prompt-count" required></textarea>
         <div class="gallery-prompt-meta">
-          <span class="app-muted">대상의 생김새, 행동, 장소, 빛과 분위기를 구체적으로 적을수록 더 사실적이고 알아보기 쉬운 그림이 나옵니다. 과정·비교를 요청하면 단계 그림으로 그립니다.</span>
+          <span class="app-muted">대상의 생김새, 행동, 장소, 빛과 분위기를 구체적으로 적을수록 더 사실적이고 알아보기 쉬운 그림 한 장이 나옵니다.</span>
           <span id="gallery-prompt-count" class="app-muted">0 / 500</span>
         </div>
         <div class="gallery-ideas" aria-label="그림 아이디어 예시">
@@ -218,22 +216,9 @@
           <button class="gallery-idea" type="button" data-gallery-idea="가을 단풍길을 함께 걷는 노부부와 멀리 보이는 산">가을 산책</button>
           <button class="gallery-idea" type="button" data-gallery-idea="바닷가 모래사장 위에 세워 둔 자전거와 밀려오는 파도">바닷가의 자전거</button>
           <button class="gallery-idea" type="button" data-gallery-idea="아이가 작은 물뿌리개로 화분에 물을 주고 새싹이 자라는 모습">화분에 물 주기</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="사과를 씻고 자르고 접시에 담는 세 단계 요리 순서">사과 준비 순서</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="햇살 드는 부엌 식탁 위에 놓인 빨간 사과와 나무 도마">식탁 위의 사과</button>
         </div>
         <div class="gallery-controls">
-          <label for="gallery-style">스타일
-            <select id="gallery-style">
-              <option value="">자동</option>
-              <option value="사실적인 그림">사실적인 그림</option>
-              <option value="수채화">수채화</option>
-              <option value="유화">유화</option>
-              <option value="연필 스케치">연필 스케치</option>
-              <option value="동화책 삽화">동화책 삽화</option>
-              <option value="픽셀 아트">픽셀 아트</option>
-              <option value="카툰">카툰</option>
-              <option value="간단한 안내 그림">간단한 안내 그림</option>
-            </select>
-          </label>
           <button id="gallery-generate" type="submit" disabled>AI로 그리기</button>
         </div>
       </form>
@@ -248,7 +233,7 @@
       <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림을 만들고 기존에 등록한 그림을 볼 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
       <h4>내 갤러리 <span id="gallery-count" class="app-muted"></span></h4>
       <ul id="gallery-list" class="gallery-grid"></ul>
-      <p class="app-muted">새로 만든 그림은 계정에 등록하지 않으며 1024px PNG로 다운로드할 수 있습니다. 기존 갤러리 그림은 계속 볼 수 있습니다. AI는 이미지 생성 전용 사용량 없이 실제 비율과 빛·그림자를 살린 사실적인 느낌의 SVG를 그리며, 글자나 단계 표현은 요청할 때만 넣습니다.</p>
+      <p class="app-muted">새로 만든 그림은 계정에 등록하지 않으며 1024px PNG로 다운로드할 수 있습니다. 기존 갤러리 그림은 계속 볼 수 있습니다. AI는 이미지 생성 전용 사용량 없이 중심 대상 하나를 크게 그린 단순한 구도의 SVG를 만들며, 실제 비율과 빛·그림자를 살리고 글자나 라벨은 넣지 않습니다.</p>
     </section>
     <section id="app-timer" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -737,7 +722,6 @@
     const galleryForm = document.getElementById("gallery-form");
     const galleryPrompt = document.getElementById("gallery-prompt");
     const galleryPromptCount = document.getElementById("gallery-prompt-count");
-    const galleryStyle = document.getElementById("gallery-style");
     const galleryGenerate = document.getElementById("gallery-generate");
     const galleryPreview = document.getElementById("gallery-preview");
     const galleryPreviewPlaceholder = document.getElementById("gallery-preview-placeholder");
@@ -790,13 +774,6 @@
       if (hasResult) galleryPreview.src = result.url;
       else galleryPreview.removeAttribute("src");
       syncGalleryResultControls();
-    }
-    function composedGalleryPrompt() {
-      const base = galleryPrompt.value.trim();
-      const style = galleryStyle.value;
-      if (!style) return base;
-      const suffix = `\n스타일: ${style}`;
-      return `${base.slice(0, 500 - suffix.length)}${suffix}`;
     }
     function updatePromptCount() {
       galleryPromptCount.textContent = `${galleryPrompt.value.length} / 500`;
@@ -993,7 +970,7 @@
     galleryForm.addEventListener("submit", async event => {
       event.preventDefault();
       if (galleryGenerating) return;
-      const prompt = composedGalleryPrompt();
+      const prompt = galleryPrompt.value.trim();
       if (!prompt) {
         setGalleryStatus("어떤 그림을 그릴지 설명을 입력해주세요.", true);
         galleryPrompt.focus();

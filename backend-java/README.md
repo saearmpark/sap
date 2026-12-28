@@ -52,7 +52,7 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 
 ### AI 그림 갤러리
 
-그림은 실제 비율과 원근, 빛과 그림자, 재질감을 살린 사실적인 느낌의 장면으로 그립니다. 사용자가 과정·비교·설명을 명시적으로 요청한 경우에만 2~4단계 패널과 화살표, 짧은 라벨을 사용하고 그 외에는 글자 없이 한 장의 자연스러운 장면으로 그립니다.
+그림은 스타일 선택이나 여러 버전 없이 중심 대상 하나를 화면 가운데에 크게 그린 단순한 구도로 그립니다. 실제 비율과 빠뜨리면 안 되는 부위를 살리고 빛·그림자·그라데이션으로 입체감을 주며, 글자·라벨·설명 띠는 넣지 않습니다.
 
 그림 생성 API는 사용자가 설명한 장면(`prompt`, 500자 이내)을 AI 문의와 같은 Google Gemini 텍스트 모델로 그려 사실적인 느낌의 SVG 벡터 일러스트로 반환합니다. 이미지 생성 전용 모델(유료 등급 필요)을 호출하지 않아 이미지 사용량을 쓰지 않으며 결과물도 수 KB로 작습니다. 로그인 토큰이 필요하고 사용자별 1분에 5번까지 요청할 수 있습니다. 서버는 AI가 만든 SVG에서 허용한 도형·속성만 남기고 스크립트·이벤트 속성·외부 참조를 제거한 뒤 `image/svg+xml`로 반환하며, 브라우저는 미리보기를 표시하고 다운로드할 때 1024px PNG로 바꿉니다. 새 그림을 계정에 저장하는 `POST /api/drawings`는 제공하지 않으며, 이전에 갤러리에 저장한 그림의 목록·불러오기·삭제만 로그인한 본인에 한정해 지원합니다.
 
@@ -149,7 +149,7 @@ SAP_AI_TIMEOUT_SECONDS=25
 SAP_AI_DRAW_TIMEOUT_SECONDS=150
 ```
 
-`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. `SAP_AI_DRAW_TIMEOUT_SECONDS`도 선택이며 AI 그림 갤러리의 기본값은 150초(최대 180초)입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받고, AI 그림은 같은 텍스트 모델이 JSON Schema 응답으로 장면 계획(`scene`, `parts`, `composition`, `lighting`)을 먼저 세운 뒤 SVG(`svg`, 최대 출력 토큰 8192)를 받아 안전하게 정리하며, 일시적인 5xx 응답은 300ms 뒤 한 번 다시 시도합니다. Gemini 이미지 생성 전용 모델은 무료 등급에서 제공되지 않아 사용하지 않습니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과·잘못된 `history`나 빈 그림 설명·500자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
+`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. `SAP_AI_DRAW_TIMEOUT_SECONDS`도 선택이며 AI 그림 갤러리의 기본값은 150초(최대 180초)입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받고, AI 그림은 같은 텍스트 모델이 JSON Schema 응답(`{ "svg": "..." }`, 최대 출력 토큰 8192)으로 SVG를 받아 안전하게 정리하며, 일시적인 5xx 응답은 300ms 뒤 한 번 다시 시도합니다. Gemini 이미지 생성 전용 모델은 무료 등급에서 제공되지 않아 사용하지 않습니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과·잘못된 `history`나 빈 그림 설명·500자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
 
 ### 계정과 일정
 

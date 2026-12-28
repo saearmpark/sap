@@ -1293,7 +1293,7 @@ try {
   const galleryReady = await evaluate(`({
     visible: !document.getElementById("app-gallery").hidden,
     prompt: Boolean(document.getElementById("gallery-prompt")),
-    style: Boolean(document.getElementById("gallery-style")),
+    styleAbsent: !document.getElementById("gallery-style"),
     ideas: document.querySelectorAll("[data-gallery-idea]").length,
     generateDisabled: document.getElementById("gallery-generate").disabled,
     previewHidden: document.getElementById("gallery-preview").hidden,
@@ -1302,10 +1302,10 @@ try {
     loginVisible: !document.getElementById("gallery-login-link").hidden,
     back: Boolean(document.querySelector("#app-gallery .app-back"))
   })`);
-  check(galleryReady.visible && galleryReady.prompt && galleryReady.style && galleryReady.ideas >= 3
+  check(galleryReady.visible && galleryReady.prompt && galleryReady.styleAbsent && galleryReady.ideas >= 3
     && galleryReady.generateDisabled && galleryReady.previewHidden && galleryReady.list
     && galleryReady.emptyMessage.includes("로그인") && galleryReady.loginVisible && galleryReady.back,
-    "앱 제작의 갤러리 앱은 AI 그림 입력과 미리보기, 로그인 안내와 내 갤러리 목록을 표시합니다",
+    "앱 제작의 갤러리 앱은 스타일 선택 없이 AI 그림 입력과 미리보기, 로그인 안내와 내 갤러리 목록을 표시합니다",
     JSON.stringify(galleryReady));
   const galleryCode = await evaluate(`(() => {
     document.querySelector('#app-menu [data-code-range="gallery"]').click();
