@@ -94,6 +94,8 @@ class AiDrawingServiceTest {
         assertTrue(instruction.contains("[사람 예시]"));
         assertTrue(instruction.contains("[사람의 행동과 소품]"));
         assertTrue(instruction.contains("우산대가 얼굴을 가리지 않게"));
+        assertTrue(instruction.contains("창틀과 유리창"));
+        assertTrue(instruction.contains("화분 바닥과 겹치는 접촉 그림자"));
         assertTrue(instruction.contains("얼굴 너비(88)가 어깨 너비의 80% 이상"));
         assertTrue(instruction.contains("프레임을 채운 큰 삼각형 덩어리로 그리지 말고"));
         assertTrue(instruction.contains("[동물을 그릴 때]"));
