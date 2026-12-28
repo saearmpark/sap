@@ -87,6 +87,9 @@ class AiDrawingServiceTest {
         assertTrue(instruction.contains("그림자"));
         assertTrue(instruction.contains("외곽선"));
         assertTrue(instruction.contains("여러 버전"));
+        assertTrue(instruction.contains("[사람을 그릴 때]"));
+        assertTrue(instruction.contains("머리카락이 얼굴이나 눈·코·입을 가리지 않았는가"));
+        assertTrue(instruction.contains("[사람 예시]"));
         assertFalse(instruction.contains("교육용"));
         assertFalse(requestJson.path("store").asBoolean(true));
         assertEquals(AiDrawingService.MAX_OUTPUT_TOKENS,
@@ -119,6 +122,37 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("transform=\"translate(400 426) scale(1.3)\""));
         assertTrue(sanitized.contains("opacity=\"0.35\""));
         assertFalse(sanitized.contains("style="));
+    }
+
+    @Test
+    void personExampleIsValidSymmetricSvg() {
+        String sanitized = SvgIllustrationSanitizer.sanitize(AiDrawingService.PERSON_EXAMPLE);
+
+        assertNotNull(sanitized);
+        assertTrue(sanitized.startsWith("<svg"));
+        assertTrue(sanitized.contains("viewBox=\"0 0 800 800\""));
+        assertTrue(sanitized.contains("transform=\"translate(400 0)\""));
+        assertTrue(sanitized.contains("transform=\"translate(0 160)\""));
+        assertEquals(2, occurrences(sanitized, "rx=\"6.5\""));
+        assertEquals(2, occurrences(sanitized, "ry=\"4.2\""));
+        assertEquals(4, occurrences(sanitized, "cy=\"-3\""));
+        assertEquals(2, occurrences(sanitized, "cx=\"-15\""));
+        assertEquals(2, occurrences(sanitized, "cx=\"15\""));
+        assertEquals(2, occurrences(sanitized, "r=\"3.1\""));
+        assertEquals(2, occurrences(sanitized, "rx=\"8\""));
+        assertEquals(2, occurrences(sanitized, "ry=\"13\""));
+        assertTrue(sanitized.contains("cx=\"-40\""));
+        assertTrue(sanitized.contains("cx=\"40\""));
+        assertTrue(sanitized.contains("fill=\"url(#skin)\""));
+        assertFalse(sanitized.contains("style="));
+    }
+
+    private static int occurrences(String text, String token) {
+        int count = 0;
+        for (int index = text.indexOf(token); index >= 0; index = text.indexOf(token, index + token.length())) {
+            count++;
+        }
+        return count;
     }
 
     @Test

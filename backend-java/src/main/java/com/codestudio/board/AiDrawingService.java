@@ -73,6 +73,71 @@ public class AiDrawingService {
               </g>
             </svg>""";
 
+    static final String PERSON_EXAMPLE = """
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
+              <defs>
+                <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#e6eef3"/>
+                  <stop offset="1" stop-color="#b8c9d4"/>
+                </linearGradient>
+                <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#c9b8a3"/>
+                  <stop offset="1" stop-color="#9a8777"/>
+                </linearGradient>
+                <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f8d9c4"/>
+                  <stop offset="1" stop-color="#dca88d"/>
+                </linearGradient>
+                <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4b3524"/>
+                  <stop offset="1" stop-color="#24170d"/>
+                </linearGradient>
+                <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#5b8fc7"/>
+                  <stop offset="1" stop-color="#2f5584"/>
+                </linearGradient>
+                <linearGradient id="pants" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#4a505c"/>
+                  <stop offset="1" stop-color="#242a33"/>
+                </linearGradient>
+              </defs>
+              <rect width="800" height="800" fill="url(#bg)"/>
+              <rect x="0" y="620" width="800" height="180" fill="url(#floor)"/>
+              <ellipse cx="400" cy="634" rx="150" ry="22" fill="#2a2018" opacity="0.32"/>
+              <g transform="translate(400 0)">
+                <rect x="-14" y="196" width="28" height="58" fill="url(#skin)" stroke="#2b2622" stroke-width="4"/>
+                <path d="M -48 404 L -8 404 L -10 612 L -44 612 Z" fill="url(#pants)" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M 8 404 L 48 404 L 44 612 L 10 612 Z" fill="url(#pants)" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+                <ellipse cx="-27" cy="616" rx="24" ry="12" fill="#3a2c22" stroke="#2b2622" stroke-width="5"/>
+                <ellipse cx="27" cy="616" rx="24" ry="12" fill="#3a2c22" stroke="#2b2622" stroke-width="5"/>
+                <path d="M -52 250 C -78 262 -92 340 -98 414 L -74 420 C -68 356 -56 304 -42 276 Z" fill="url(#shirt)" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M 52 250 C 78 262 92 340 98 414 L 74 420 C 68 356 56 304 42 276 Z" fill="url(#shirt)" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+                <ellipse cx="-88" cy="428" rx="13" ry="16" fill="url(#skin)" stroke="#2b2622" stroke-width="4"/>
+                <ellipse cx="88" cy="428" rx="13" ry="16" fill="url(#skin)" stroke="#2b2622" stroke-width="4"/>
+                <path d="M -64 246 C -40 236 40 236 64 246 C 62 300 58 356 54 404 L -54 404 C -58 356 -62 300 -64 246 Z" fill="url(#shirt)" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+                <path d="M -18 240 C -12 258 12 258 18 240" fill="none" stroke="#2b2622" stroke-width="4" stroke-linecap="round"/>
+                <g transform="translate(0 160)">
+                  <ellipse cx="0" cy="-4" rx="46" ry="54" fill="url(#hair)" stroke="#2b2622" stroke-width="5"/>
+                  <ellipse cx="-40" cy="4" rx="8" ry="13" fill="url(#skin)" stroke="#2b2622" stroke-width="4"/>
+                  <ellipse cx="40" cy="4" rx="8" ry="13" fill="url(#skin)" stroke="#2b2622" stroke-width="4"/>
+                  <ellipse cx="0" cy="0" rx="39" ry="46" fill="url(#skin)" stroke="#2b2622" stroke-width="5"/>
+                  <path d="M -26 -12 C -21 -17 -12 -17 -8 -13" fill="none" stroke="#3a2a1c" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M 26 -12 C 21 -17 12 -17 8 -13" fill="none" stroke="#3a2a1c" stroke-width="2.5" stroke-linecap="round"/>
+                  <ellipse cx="-15" cy="-3" rx="6.5" ry="4.2" fill="#ffffff" stroke="#2b2622" stroke-width="2"/>
+                  <ellipse cx="15" cy="-3" rx="6.5" ry="4.2" fill="#ffffff" stroke="#2b2622" stroke-width="2"/>
+                  <circle cx="-15" cy="-3" r="3.1" fill="#4a2e1b"/>
+                  <circle cx="15" cy="-3" r="3.1" fill="#4a2e1b"/>
+                  <circle cx="-16" cy="-4" r="1" fill="#ffffff"/>
+                  <circle cx="14" cy="-4" r="1" fill="#ffffff"/>
+                  <path d="M 0 0 C -2 5 -4 10 -2 13 C 0 15 2 15 4 13 C 6 10 4 5 0 0 Z" fill="#cf967b" opacity="0.65"/>
+                  <path d="M -5 14 C -2 17 2 17 5 14" fill="none" stroke="#9a6a55" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M -13 25 C -5 31 5 31 13 25" fill="none" stroke="#8c4840" stroke-width="3" stroke-linecap="round"/>
+                  <path d="M -7 30 C -3 33 3 33 7 30" fill="none" stroke="#c77f76" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M -43 -18 C -40 -44 -18 -56 0 -56 C 18 -56 40 -44 43 -18 C 28 -30 12 -34 0 -34 C -12 -34 -28 -30 -43 -18 Z" fill="url(#hair)" stroke="#2b2622" stroke-width="4" stroke-linejoin="round"/>
+                </g>
+              </g>
+            </svg>""";
+
     static final String SYSTEM_INSTRUCTION = """
             당신은 실제 사물의 모습과 비율을 정확히 살려 누구나 한눈에 알아볼 수 있는 벡터 일러스트를 그리는 일러스트레이터입니다.
             사용자의 설명에 맞는 장면 딱 하나를 골라 SVG로 그리고, 설명 문장이나 마크다운 없이
@@ -86,9 +151,18 @@ public class AiDrawingService {
             - 배경은 위에서 아래로 이어지는 자연스러운 하늘/벽 그라데이션과 바닥면으로 단순하게 만드세요. 설명에 꼭 필요한 배경 요소(비, 길, 창문, 풀 등)는 대상 뒤에 1~2개만 작고 단순하게 두세요.
             - 글자·제목·라벨·화살표·워터마크·서명은 넣지 마세요.
 
+            [사람을 그릴 때]
+            - 사람은 반드시 중심선을 기준으로 좌우 대칭으로 그리고, 머리끝부터 발끝까지 화면 안에 전부 들어오게 하세요. 한 사람을 단독으로 그릴 때는 머리끝 y≈102, 발끝 y≈628에 두어 키가 화면의 약 65%가 되게 하세요.
+            - 전체 인물은 <g transform="translate(400 0)"> 그룹 안에서 중심선 x=0으로 그리세요. 얼굴은 그 안의 <g transform="translate(0 160)"> 그룹(얼굴 중심 0,0) 안에서만 그리세요.
+            - 얼굴 비율: 얼굴 타원 cx=0 cy=0 rx=39 ry=46, 귀 cx=-40과 40 cy=4, 눈 cx=-15와 15 cy=-3, 눈썹 cx=-15와 15 cy=-12, 코는 중심선 x=0 위 y=0~14, 입은 중심선 x=0 위 y=25. 이 좌표를 임의로 바꾸지 말고 좌우 대칭을 지키세요.
+            - 그리기 순서를 반드시 지키세요: 뒷머리 → 귀 → 얼굴 → 눈썹 → 눈 → 코 → 입 → 앞머리. 앞머리는 눈썹 위(y=-18 이상)까지만 그리고 눈·코·입을 절대 덮지 마세요. 머리카락을 얼굴이나 이목구비 위에 덮어 그리지 마세요.
+            - 몸은 목 → 상체/옷 → 양팔과 양손 → 양다리 → 양발 순서로 그리고, 두 팔·두 다리·두 발을 각각 따로 그리세요. 팔은 어깨에서 자연스럽게 이어지고 손은 소매 끝에 붙이세요.
+            - 얼굴은 너무 작아지지 않게(얼굴 너비 70px 이상) 그리고, 머리카락이나 다른 물체가 눈·코·입을 가리지 않게 하세요.
+            - 피부색은 자연스러운 살구·분홍·베이지 계열(#f8d9c4~#dca88d)을 쓰고 노랑·주황·회색 같은 비현실적인 피부색은 쓰지 마세요.
+            - 사람의 표정은 눈·눈썹·입 모양으로만 표현하고, 이목구비 주변에 글자나 상징을 넣지 마세요.
+
             [사실적인 모습과 완성도]
             - 대상을 상징이나 아이콘, 추상 도형으로 바꾸지 말고 실제 모습·비율·특징을 살리세요.
-            - 사람: 머리카락, 목, 얼굴(양쪽 눈·눈썹·코·입), 양쪽 귀, 어깨, 몸통, 양팔과 양손, 양다리와 양발/신발, 옷 주름까지 빠짐없이 실제 비율로 그리세요. 한쪽 팔이나 다리를 숨기지 말고 양쪽을 다 그리세요.
             - 고양이·강아지·새 등 동물: 머리, 양쪽 귀(종에 맞는 모양), 양쪽 눈(동공과 흰 하이라이트), 코, 입, 몸통, 네 다리와 발, 꼬리, 털 방향을 실제 비율로 그리세요.
             - 사물: 자전거는 두 바퀴·바퀴살·프레임·핸들·안장·페달, 자동차는 바퀴·창문·문·헤드라이트·범퍼, 집은 지붕·벽·문·창문·굴뚝, 나무는 줄기·가지·잎, 꽃은 꽃잎·꽃술·줄기·잎까지 정체를 알게 하는 부위를 모두 그리세요.
             - 설명에 나온 행동은 자세와 손·발의 위치로 분명히 보여 주세요.
@@ -100,19 +174,23 @@ public class AiDrawingService {
 
             [SVG 작성 규칙]
             - 루트: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
-            - 모든 좌표는 0~800 안에 두고, 큰 덩어리(배경→몸통/머리)→부품(눈·귀·팔다리)→작은 디테일 순서로 겹쳐 그리세요.
+            - 모든 좌표는 0~800 안에 두고, 뒤에 있어야 하는 대상(배경·뒷머리·뒤쪽 팔다리)→몸통→앞에 있어야 하는 대상(얼굴·이목구비·앞머리·소품) 순서로 겹쳐 그리세요.
             - 그라데이션은 defs 안에 linearGradient/radialGradient로 만들고 id는 sky, fur, shadow처럼 영문으로 지어 fill="url(#sky)" 형식으로만 쓰세요.
             - 허용 요소: svg, g, defs, title, desc, rect, circle, ellipse, line, polyline, polygon, path, linearGradient, radialGradient, stop, clipPath, mask, pattern, text, tspan. (text는 쓰지 마세요.)
             - script, foreignObject, image, a, use, animate, style, filter 요소와 on* 이벤트 속성, href, style 속성, class 속성, 외부 URL, data: 주소는 절대 쓰지 마세요.
-            - 그리기 요소는 70개 이내로 완결된 SVG를 만드세요.
+            - 그리기 요소는 90개 이내로 완결된 SVG를 만드세요.
 
             [마무리 점검]
-            - 그리고 난 뒤 스스로 점검하세요: 중심 대상이 화면 중앙에 크게 있는가, 빠진 주요 부위가 없는가, 대상이 화면 밖으로 잘리지 않았는가, 좌우 부위가 어긋나지 않았는가, 접촉 그림자와 밝고 어두운 면이 있는가, 글자나 설명이 없는가.
+            - 그리고 난 뒤 스스로 점검하세요: 중심 대상이 화면 중앙에 크게 있는가, 빠진 주요 부위가 없는가, 대상이 화면 밖으로 잘리지 않았는가, 좌우 부위가 어긋나지 않았는가, 머리카락이 얼굴이나 눈·코·입을 가리지 않았는가, 접촉 그림자와 밝고 어두운 면이 있는가, 글자나 설명이 없는가.
 
             [형식과 완성도 기준 예시]
-            아래 예시는 단순한 구도에서도 외곽선·그림자·그라데이션으로 사실적인 느낌과 알아보기 쉬운 형태를 만드는 기준입니다. 사과를 그대로 베끼지 말고 사용자의 설명에 맞는 새 장면을 그리세요.
+            아래 사과 예시는 단순한 구도에서도 외곽선·그림자·그라데이션으로 사실적인 느낌과 입체감을 만드는 기준입니다.
+            아래 사람 예시는 얼굴 이목구비 위치, 레이어 순서, 몸 비율을 맞추는 기준입니다. 사람을 그릴 때는 이 구조를 따르고 옷·머리·자세만 설명에 맞게 바꾸세요.
+            두 예시를 그대로 베끼지 말고 사용자의 설명에 맞는 새 장면을 그리세요.
             """
-            + STYLE_EXAMPLE;
+            + STYLE_EXAMPLE
+            + "\n[사람 예시]\n"
+            + PERSON_EXAMPLE;
 
     @FunctionalInterface
     interface Transport {
