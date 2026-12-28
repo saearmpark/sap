@@ -38,25 +38,30 @@ public class AiDrawingService {
     static final String DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
     static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
     static final String API_REVISION = "2026-05-20";
-    static final int MAX_OUTPUT_TOKENS = 6000;
+    static final int MAX_OUTPUT_TOKENS = 8192;
     private static final int MAX_TRANSIENT_RETRIES = 1;
     private static final long TRANSIENT_RETRY_DELAY_MILLIS = 300L;
 
     static final String SYSTEM_INSTRUCTION =
-            "당신은 사용자의 상상을 벡터 일러스트로 그리는 일러스트레이터입니다. "
-                    + "사용자의 설명을 바탕으로 정사각형 그림 한 장을 SVG로 만드세요. "
+            "당신은 누구나 한눈에 내용을 알아볼 수 있는 교육용 벡터 일러스트를 그립니다. "
+                    + "사용자의 설명에서 핵심 대상과 행동을 정확히 골라 정사각형 그림 한 장을 SVG로 만드세요. "
                     + "응답은 svg 필드 하나만 가진 JSON 객체로 작성하고, svg 값에는 마크다운 코드 펜스 없이 "
                     + "완전한 <svg>...</svg> 문자열을 넣으세요. "
                     + "SVG 규칙: 루트는 <svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\" "
                     + "width=\"800\" height=\"800\">로 시작합니다. "
-                    + "배경을 먼저 가득 채우고 그라데이션, 겹친 도형, 반투명 그림자로 장면의 깊이와 분위기를 살려 풍부하게 표현하세요. "
-                    + "설명에 나온 대상과 배경, 색감, 시간대, 계절, 화풍을 빠짐없이 반영하세요. "
+                    + "그림은 추상적으로 꾸미지 말고 설명을 문자 그대로 그리세요. 중심 대상 1개를 크게, 구별하기 쉬운 형태와 동작으로 그리고 "
+                    + "보조 대상은 꼭 필요할 때만 2개 이내로 더하세요. 배경은 단순하게 두되, 대상과 동작을 알아보게 하는 세부 표현은 충분히 그리세요. "
+                    + "설명이 과정·비교·개념이면 왼쪽에서 오른쪽으로 읽히는 2~4단계 그림으로 그리고 각 단계 사이에 화살표와 짧은 한국어 낱말을 넣으세요. "
+                    + "그 외에는 대상과 행동이 바로 보이는 한 장면으로 그리세요. 설명에 없는 상징이나 초현실 요소를 임의로 추가하지 마세요. "
+                    + "그림의 아래쪽 y=690~800 영역은 설명 띠로 비우고, 그림 내용을 쉽게 풀어 쓴 12~24자 한국어 문장 하나를 "
+                    + "가운데에 큰 글씨와 높은 명암 대비로 표시하세요. 설명 띠에는 다른 장식이나 글자를 추가하지 마세요. "
+                    + "색은 서로 잘 구분되게 사용하고, 그림 요소는 총 80개 이내로 제한하세요. "
                     + "사용할 수 있는 요소는 svg, g, defs, title, desc, rect, circle, ellipse, line, polyline, "
                     + "polygon, path, linearGradient, radialGradient, stop, clipPath, mask, pattern, text, tspan 뿐입니다. "
                     + "script, foreignObject, image, a, use, animate, style 요소와 on* 이벤트 속성, href, style 속성, "
                     + "외부 URL, data: 주소는 절대 쓰지 마세요. "
                     + "그라데이션 등 내부 참조는 fill=\"url(#아이디)\" 형식으로만 사용하세요. "
-                    + "글자는 사용자가 글자를 요청했을 때만 짧게 넣고, 도형은 100개 이내로 작성하세요. "
+                    + "그림 안의 글자는 위에서 요청한 짧은 한국어 설명과 꼭 필요한 단계 이름만 정확히 쓰세요. "
                     + "설명 문장이나 코드 설명은 넣지 말고 오직 JSON만 반환하세요.";
 
     @FunctionalInterface
@@ -80,7 +85,7 @@ public class AiDrawingService {
     public AiDrawingService(ObjectMapper mapper,
             @Value("${sap.ai.api-key:}") String apiKey,
             @Value("${sap.ai.model:gemini-3.5-flash-lite}") String model,
-            @Value("${sap.ai.drawing-timeout-seconds:60}") long timeoutSeconds) {
+            @Value("${sap.ai.drawing-timeout-seconds:150}") long timeoutSeconds) {
         this(mapper, httpTransport(), DEFAULT_ENDPOINT, apiKey, model, configuredTimeout(timeoutSeconds),
                 new AiRateLimiter(MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW_MILLIS, System::currentTimeMillis));
     }
@@ -324,7 +329,7 @@ public class AiDrawingService {
     }
 
     private static Duration configuredTimeout(long timeoutSeconds) {
-        long seconds = timeoutSeconds <= 0 ? 60 : Math.min(timeoutSeconds, 120);
+        long seconds = timeoutSeconds <= 0 ? 150 : Math.min(timeoutSeconds, 180);
         return Duration.ofSeconds(seconds);
     }
 

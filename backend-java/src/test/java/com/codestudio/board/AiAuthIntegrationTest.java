@@ -10,7 +10,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -29,7 +28,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.server.ResponseStatusException;
@@ -231,26 +229,21 @@ class AiAuthIntegrationTest {
     }
 
     @Test
-    void galleryStoresPromptWithPngAndListsOnlyOwnDrawings() throws Exception {
-        byte[] png = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 4, 5, 6 };
+    void galleryRegistrationIsDisabledAndExistingGalleryRemainsPrivate() throws Exception {
         String token = registerAndLogin("gallery_owner", "갤러리 주인");
         String otherToken = registerAndLogin("gallery_other", "다른 사용자");
 
         mvc.perform(get("/api/drawings")).andExpect(status().isUnauthorized());
 
-        mvc.perform(multipart("/api/drawings")
-                        .file(new MockMultipartFile("file", "gallery.png", MediaType.IMAGE_PNG_VALUE, png))
-                        .param("prompt", "  비 오는 날 호수의 고양이  ")
+        mvc.perform(post("/api/drawings")
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.prompt").value("비 오는 날 호수의 고양이"))
-                .andExpect(jsonPath("$.fileSize").value(png.length));
+                .andExpect(status().isMethodNotAllowed());
 
         mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].prompt").value("비 오는 날 호수의 고양이"));
+                .andExpect(jsonPath("$").isEmpty());
         mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0]").doesNotExist());
+                .andExpect(jsonPath("$").isEmpty());
     }
 }

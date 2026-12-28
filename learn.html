@@ -204,20 +204,20 @@
     <section id="app-gallery" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
       <h3>AI 그림 갤러리</h3>
-      <p class="app-muted gallery-intro">그림 실력이 없어도 괜찮습니다. 떠오르는 상상을 말로 설명하면 AI가 용량이 작은 벡터 그림(SVG)으로 그려 줍니다. 마음에 드는 그림은 갤러리에 PNG로 등록해 차곡차곡 모아 보세요.</p>
+      <p class="app-muted gallery-intro">무엇이 무엇을 하는지 적으면 중심 대상은 크게, 배경은 단순하게 그립니다. 그림 아래에 쉬운 한국어 설명도 붙여 드립니다.</p>
       <form id="gallery-form">
         <label class="app-muted gallery-label" for="gallery-prompt">어떤 그림을 그리고 싶나요?</label>
-        <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 비 오는 날 호안끼엠 호수를 걷는 작은 고양이, 잔잔한 수채화 느낌" aria-describedby="gallery-prompt-count" required></textarea>
+        <textarea id="gallery-prompt" class="gallery-prompt" maxlength="500" placeholder="예: 아이가 화분에 물을 주고 새싹이 자라는 모습" aria-describedby="gallery-prompt-count" required></textarea>
         <div class="gallery-prompt-meta">
-          <span class="app-muted">장면·분위기·색감을 자유롭게 적어 보세요. 같은 설명으로 다시 그리면 새로운 그림이 나옵니다.</span>
+          <span class="app-muted">대상, 행동, 장소를 구체적으로 적어 보세요. 같은 설명으로 다시 그리면 새로운 그림이 나옵니다.</span>
           <span id="gallery-prompt-count" class="app-muted">0 / 500</span>
         </div>
         <div class="gallery-ideas" aria-label="그림 아이디어 예시">
-          <button class="gallery-idea" type="button" data-gallery-idea="비 오는 날 호안끼엠 호수를 걷는 작은 고양이">비 오는 호수와 고양이</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="별이 쏟아지는 사막 위를 헤엄치는 고래">사막 위를 헤엄치는 고래</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="구름 위에 지은 작은 서점, 따뜻한 불빛">구름 위의 작은 서점</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="할머니 댁 마당의 초여름 오후, 나무 그늘 아래 빈 의자">할머니 댁 마당의 오후</button>
-          <button class="gallery-idea" type="button" data-gallery-idea="우주 정거장 창가에서 지구를 바라보는 우주인">지구를 바라보는 우주인</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="아이가 작은 물뿌리개로 화분에 물을 주고 새싹이 자라는 모습">화분에 물 주기</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="자전거를 탄 사람이 횡단보도 앞에서 멈춰 서고 신호등은 빨간불인 모습">빨간불에 멈춘 자전거</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="사과를 씻고 자르고 접시에 담는 세 단계 요리 순서">사과 준비 순서</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="아침에 해가 뜨고 낮에 높이 있다가 저녁에 지는 하루의 변화">하루 동안 해의 위치</button>
+          <button class="gallery-idea" type="button" data-gallery-idea="사람이 우산을 쓰고 비 오는 길을 걷는 모습">우산 쓰고 걷기</button>
         </div>
         <div class="gallery-controls">
           <label for="gallery-style">스타일
@@ -229,7 +229,7 @@
               <option value="동화책 삽화">동화책 삽화</option>
               <option value="픽셀 아트">픽셀 아트</option>
               <option value="카툰">카툰</option>
-              <option value="사진">사진</option>
+              <option value="간단한 안내 그림">간단한 안내 그림</option>
             </select>
           </label>
           <button id="gallery-generate" type="submit" disabled>AI로 그리기</button>
@@ -240,14 +240,13 @@
         <img id="gallery-preview" alt="AI가 그린 그림 미리보기" hidden>
       </div>
       <div class="gallery-actions">
-        <button id="gallery-save" type="button" disabled>갤러리에 등록</button>
         <button id="gallery-download" type="button" disabled>PNG 다운로드</button>
         <button id="gallery-discard" type="button" disabled>미리보기 비우기</button>
       </div>
-      <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림 생성과 갤러리 등록을 이용할 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
+      <p class="app-muted gallery-status"><span id="gallery-status" role="status" aria-live="polite">로그인하면 AI 그림을 만들고 기존에 등록한 그림을 볼 수 있습니다.</span> <a id="gallery-login-link" class="gallery-login-link" href="login.html?next=learn.html">로그인하기</a></p>
       <h4>내 갤러리 <span id="gallery-count" class="app-muted"></span></h4>
       <ul id="gallery-list" class="gallery-grid"></ul>
-      <p class="app-muted">AI 그림은 이미지 생성 전용 사용량 없이 AI 문의와 같은 텍스트 AI가 가벼운 SVG로 그리며, 갤러리에는 768px PNG로 저장됩니다. 갤러리는 계정별로 저장되고 30MB를 넘으면 내 갤러리의 가장 오래된 그림부터 정리됩니다.</p>
+      <p class="app-muted">새로 만든 그림은 계정에 등록하지 않으며 1024px PNG로 다운로드할 수 있습니다. 기존 갤러리 그림은 계속 볼 수 있습니다. AI는 이미지 생성 전용 사용량 없이 단순하고 알아보기 쉬운 SVG를 그리고 짧은 한국어 설명을 붙입니다.</p>
     </section>
     <section id="app-timer" class="card app-panel" hidden>
       <button class="app-back app-surface-button" type="button">← 앱 목록</button>
@@ -740,7 +739,6 @@
     const galleryGenerate = document.getElementById("gallery-generate");
     const galleryPreview = document.getElementById("gallery-preview");
     const galleryPreviewPlaceholder = document.getElementById("gallery-preview-placeholder");
-    const gallerySave = document.getElementById("gallery-save");
     const galleryDownload = document.getElementById("gallery-download");
     const galleryDiscard = document.getElementById("gallery-discard");
     const galleryStatus = document.getElementById("gallery-status");
@@ -757,7 +755,6 @@
     const galleryThumbUrls = new Map();
     let galleryResult = null;
     let galleryGenerating = false;
-    let gallerySaving = false;
 
     function setGalleryStatus(message, isError = false) {
       galleryStatus.textContent = message;
@@ -771,16 +768,14 @@
       galleryLoginLink.hidden = loggedIn;
       galleryGenerate.disabled = !loggedIn || galleryGenerating || !galleryPrompt.value.trim();
       if (!loggedIn) {
-        setGalleryStatus("로그인하면 AI 그림 생성과 갤러리 등록을 이용할 수 있습니다.");
+        setGalleryStatus("로그인하면 AI 그림을 만들고 기존에 등록한 그림을 볼 수 있습니다.");
       } else if (galleryStatus.textContent.startsWith("로그인하면")) {
         setGalleryStatus("상상을 적고 AI로 그리기를 눌러 보세요.");
       }
     }
     function syncGalleryResultControls() {
       const hasResult = Boolean(galleryResult);
-      gallerySave.disabled = !hasResult || gallerySaving || Boolean(galleryResult?.saved) || galleryGenerating;
-      gallerySave.textContent = galleryResult?.saved ? "등록됨" : "갤러리에 등록";
-      galleryDownload.disabled = !hasResult || galleryGenerating || gallerySaving;
+      galleryDownload.disabled = !hasResult || galleryGenerating;
       galleryDiscard.disabled = !hasResult || galleryGenerating;
     }
     function updateGalleryResult(result) {
@@ -825,7 +820,7 @@
           image.onerror = () => reject(new Error("AI 그림을 불러오지 못했습니다. 다시 시도해주세요."));
           image.src = svgUrl;
         });
-        const size = 768;
+        const size = 1024;
         const canvas = document.createElement("canvas");
         canvas.width = size;
         canvas.height = size;
@@ -959,7 +954,7 @@
       if (!isGalleryLoggedIn()) {
         pruneGalleryThumbUrls(new Set());
         galleryCount.textContent = "";
-        emptyGalleryItem("로그인하면 내 갤러리에 등록한 그림을 볼 수 있습니다.");
+        emptyGalleryItem("로그인하면 기존에 등록한 그림을 볼 수 있습니다.");
         return;
       }
       if (!quiet) emptyGalleryItem("갤러리를 불러오는 중입니다...");
@@ -969,7 +964,7 @@
           SAPAuth.clearSession();
           pruneGalleryThumbUrls(new Set());
           galleryCount.textContent = "";
-          emptyGalleryItem("로그인하면 내 갤러리에 등록한 그림을 볼 수 있습니다.");
+          emptyGalleryItem("로그인하면 기존에 등록한 그림을 볼 수 있습니다.");
           syncGalleryAuth();
           return;
         }
@@ -978,7 +973,7 @@
         pruneGalleryThumbUrls(new Set(drawings.map(drawing => drawing.id)));
         galleryCount.textContent = drawings.length ? `(${drawings.length}점)` : "";
         if (drawings.length === 0) {
-          emptyGalleryItem("아직 등록한 그림이 없습니다. 마음에 드는 AI 그림을 등록해 보세요.");
+          emptyGalleryItem("아직 등록한 그림이 없습니다.");
           return;
         }
         const fragment = document.createDocumentFragment();
@@ -1012,7 +1007,7 @@
       syncGalleryResultControls();
       setGalleryStatus("AI가 가벼운 벡터 그림을 그리고 있습니다. 보통 몇 초 안에 완성됩니다.");
       const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 90000);
+      const timeoutId = setTimeout(() => controller.abort(), 210000);
       try {
         const response = await SAPAuth.apiFetch(galleryDrawApi, {
           method: "POST",
@@ -1033,12 +1028,10 @@
         if (!svgBlob.size) throw new Error("AI가 빈 그림을 보냈습니다. 다시 시도해주세요.");
         const pngBlob = await rasterizeGallerySvg(svgBlob);
         updateGalleryResult({
-          pngBlob,
-          prompt,
           url: URL.createObjectURL(svgBlob),
           pngUrl: URL.createObjectURL(pngBlob),
         });
-        setGalleryStatus("가벼운 벡터 그림이 완성되었습니다. 마음에 들면 갤러리에 등록해 보세요.");
+        setGalleryStatus("그림이 완성되었습니다. PNG 다운로드를 눌러 저장하세요.");
       } catch (error) {
         if (error.name === "AbortError") {
           setGalleryStatus("AI 그림이 오래 걸리고 있습니다. 잠시 후 다시 시도해주세요.", true);
@@ -1066,42 +1059,6 @@
         syncGalleryAuth();
         galleryPrompt.focus();
       });
-    });
-    gallerySave.addEventListener("click", async () => {
-      if (!galleryResult || gallerySaving) return;
-      if (!isGalleryLoggedIn()) {
-        setGalleryStatus("갤러리에 등록하려면 로그인해주세요.", true);
-        return;
-      }
-      gallerySaving = true;
-      syncGalleryResultControls();
-      gallerySave.textContent = "등록 중...";
-      setGalleryStatus("그림을 갤러리에 등록하고 있습니다...");
-      try {
-        const formData = new FormData();
-        formData.append("file", galleryResult.pngBlob, "gallery.png");
-        formData.append("prompt", galleryResult.prompt);
-        const response = await SAPAuth.apiFetch(galleryApi, { method: "POST", body: formData });
-        if (!response.ok) {
-          const result = await response.json().catch(() => ({}));
-          if (response.status === 401) {
-            SAPAuth.clearSession();
-            throw new Error("로그인이 만료되었습니다. 다시 로그인해주세요.");
-          }
-          if (response.status === 413) throw new Error("그림은 5MB 이하만 등록할 수 있습니다.");
-          throw new Error(result.message || `갤러리 등록에 실패했습니다 (HTTP ${response.status}).`);
-        }
-        if (galleryResult) galleryResult.saved = true;
-        setGalleryStatus("그림을 갤러리에 등록했습니다.");
-        await refreshGallery({ quiet: true });
-      } catch (error) {
-        setGalleryStatus(error instanceof TypeError
-          ? "서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요."
-          : error.message || "그림을 갤러리에 등록하지 못했습니다.", true);
-      } finally {
-        gallerySaving = false;
-        syncGalleryResultControls();
-      }
     });
     galleryDownload.addEventListener("click", () => {
       if (!galleryResult?.pngUrl) return;
