@@ -58,6 +58,9 @@ final class SvgIllustrationSanitizer {
     private static final Set<String> ARTWORK_ELEMENTS = Set.of(
             "rect", "circle", "ellipse", "line", "polyline", "polygon", "path");
 
+    private static final Pattern BARE_HEX_COLOR =
+            Pattern.compile("([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})");
+    private static final Set<String> COLOR_ATTRIBUTES = Set.of("fill", "stroke", "stop-color");
     private static final Pattern ID_PATTERN = Pattern.compile("[A-Za-z_][A-Za-z0-9_-]{0,63}");
     private static final Pattern URL_REF_PATTERN =
             Pattern.compile("url\\(\\s*#([A-Za-z_][A-Za-z0-9_-]{0,63})\\s*\\)", Pattern.CASE_INSENSITIVE);
@@ -205,7 +208,7 @@ final class SvgIllustrationSanitizer {
             if (!isSafeAttribute(canonicalAttribute, value)) {
                 continue;
             }
-            copy.setAttribute(canonicalAttribute, value.trim());
+            copy.setAttribute(canonicalAttribute, normalizeAttributeValue(canonicalAttribute, value));
         }
 
         NodeList children = source.getChildNodes();
@@ -259,6 +262,14 @@ final class SvgIllustrationSanitizer {
         }
         int colon = name.indexOf(':');
         return colon >= 0 ? name.substring(colon + 1) : name;
+    }
+
+    private static String normalizeAttributeValue(String name, String rawValue) {
+        String value = rawValue.trim();
+        if (COLOR_ATTRIBUTES.contains(name) && BARE_HEX_COLOR.matcher(value).matches()) {
+            return "#" + value;
+        }
+        return value;
     }
 
     private static boolean isSafeAttribute(String name, String rawValue) {

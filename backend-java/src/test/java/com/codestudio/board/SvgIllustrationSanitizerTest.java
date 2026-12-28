@@ -121,6 +121,23 @@ class SvgIllustrationSanitizerTest {
     }
 
     @Test
+    void restoresHashOnBareHexColors() {
+        String result = SvgIllustrationSanitizer.sanitize(
+                "<svg xmlns=\"http://www.w3.org/2000/svg\">"
+                        + "<circle cx=\"50\" cy=\"50\" r=\"20\" fill=\"ffffff\" stroke=\"2b2622\"/>"
+                        + "<rect width=\"10\" height=\"10\" fill=\"red\" stroke=\"url(#g1)\"/>"
+                        + "<rect x=\"20\" width=\"10\" height=\"10\" fill=\"nope\"/>"
+                        + "</svg>");
+
+        assertNotNull(result);
+        assertTrue(result.contains("fill=\"#ffffff\""));
+        assertTrue(result.contains("stroke=\"#2b2622\""));
+        assertTrue(result.contains("fill=\"red\""));
+        assertTrue(result.contains("stroke=\"url(#g1)\""));
+        assertTrue(result.contains("fill=\"nope\""));
+    }
+
+    @Test
     void stripsTextElementsSoArtworkHasNoLabels() {
         String result = SvgIllustrationSanitizer.sanitize(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\">"
