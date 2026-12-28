@@ -26,4 +26,24 @@ class AiRateLimiterTest {
         assertTrue(limiter.tryAcquire(2L));
         assertEquals(1000L, now.get());
     }
+
+    @Test
+    void refundsTheChargedSlotByTicket() {
+        AtomicLong now = new AtomicLong(0L);
+        AiRateLimiter limiter = new AiRateLimiter(1, 1000L, now::get);
+
+        long ticket = limiter.tryAcquireTicket(1L);
+        assertTrue(ticket >= 0);
+        assertFalse(limiter.tryAcquire(1L));
+
+        limiter.refund(1L, ticket);
+        now.set(10L);
+        long retry = limiter.tryAcquireTicket(1L);
+        assertTrue(retry >= 0);
+
+        limiter.refund(1L, -1L);
+        assertFalse(limiter.tryAcquire(1L));
+        limiter.refund(1L, ticket);
+        assertFalse(limiter.tryAcquire(1L));
+    }
 }

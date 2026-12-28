@@ -22,8 +22,15 @@ final class AiRateLimiter {
     }
 
     boolean tryAcquire(long userId) {
+        return tryAcquireTicket(userId) >= 0;
+    }
+
+    /**
+     * 요청 슬롯을 차지하고 되돌릴 때 쓸 시각(티켓)을 돌려줍니다. 한도를 넘으면 -1을 돌려줍니다.
+     */
+    long tryAcquireTicket(long userId) {
         long now = clock.getAsLong();
-        boolean[] allowed = { false };
+        long[] ticket = { -1 };
         windows.compute(userId, (key, timestamps) -> {
             ArrayDeque<Long> times = timestamps == null ? new ArrayDeque<>() : timestamps;
             while (!times.isEmpty() && now - times.peekFirst() >= windowMillis) {
@@ -31,10 +38,23 @@ final class AiRateLimiter {
             }
             if (times.size() < maxRequests) {
                 times.addLast(now);
-                allowed[0] = true;
+                ticket[0] = now;
             }
             return times.isEmpty() ? null : times;
         });
-        return allowed[0];
+        return ticket[0];
+    }
+
+    /**
+     * 외부 서비스의 일시적인 실패처럼 사용자가 책임질 수 없는 요청은 차지한 슬롯을 되돌려 줍니다.
+     */
+    void refund(long userId, long ticket) {
+        if (ticket < 0) {
+            return;
+        }
+        windows.computeIfPresent(userId, (key, times) -> {
+            times.remove(ticket);
+            return times.isEmpty() ? null : times;
+        });
     }
 }

@@ -209,7 +209,12 @@ public class AiDrawingService {
             - 얼굴은 너무 작아지지 않게(얼굴 너비 70px 이상) 그리고, 머리카락이나 다른 물체가 눈·코·입을 가리지 않게 하세요.
             - 피부색은 자연스러운 살구·분홍·베이지 계열(#f8d9c4~#dca88d)을 쓰고 노랑·주황·회색 같은 비현실적인 피부색은 쓰지 마세요.
             - 사람의 표정은 눈·눈썹·입 모양으로만 표현하고, 이목구비 주변에 글자나 상징을 넣지 마세요.
-            - 아이를 그릴 때는 머리와 얼굴을 어른보다 크게(얼굴 너비가 어깨 너비의 60% 이상) 그리고 몸통과 다리를 짧게 그려 어른과 구분하세요.
+            - 아이를 그릴 때는 얼굴 그룹을 translate(0 205)로 옮기고 얼굴 rx=44 ry=50, 눈 cx=-17과 17, 어깨 너비 100(x=-50~50, y≈282), 상체 끝 y=438, 다리 y=438~612, 발끝 y≈628로 그려 얼굴 너비(88)가 어깨 너비의 80% 이상이 되게 하고 몸통과 다리를 어른보다 짧게 그리세요.
+
+            [사람의 행동과 소품]
+            - 사람이 도구를 들면 사람 예시의 두 팔을 그대로 쓰지 말고, 도구를 든 쪽 팔만 어깨에서 손까지 뻗어 다시 그리세요. 어깨마다 팔은 하나만 그리고 손은 도구 손잡이를 쥐게 하며, 팔이나 손을 추가로 그리지 마세요.
+            - 우산을 쓸 때는 인물 그룹 안에서 우산대를 오른손 (88, 420)에서 머리 위 (88, 35)까지 세로로 곧게 세우고, 우산막은 왼쪽 끝 (-72, 110), 꼭대기 (88, 35), 오른쪽 끝 (248, 110)을 잇는 반원 돔으로 그려 머리와 어깨를 덮게 하세요. 우산대가 얼굴을 가리지 않게 하고 우산살 3개를 꼭대기에서 양 끝과 가운데로 그으세요.
+            - 물을 줄 때는 인물 그룹 안에서 화분을 사람 오른쪽(중심 x=190, 흙 y=535, 바닥 y=630, 너비 100)에 붙여 두고, 오른팔을 오른쪽 어깨에서 손 (98, 395)까지 뻗어 물뿌리개 손잡이를 쥐게 하세요. 물뿌리개 주둥이 끝 (158, 432)에서 화분 흙 (190, 530)까지 물줄기와 물방울을 이어 그리세요.
 
             [동물을 그릴 때]
             - 동물은 머리와 몸통을 분명히 나누어 그리세요. 머리에는 양쪽 귀, 양쪽 눈(동공과 흰 하이라이트), 코, 입(새는 부리), 고양이·강아지는 수염까지 그리세요.
@@ -220,7 +225,8 @@ public class AiDrawingService {
             [사실적인 모습과 완성도]
             - 대상을 상징이나 아이콘, 추상 도형으로 바꾸지 말고 실제 모습·비율·특징을 살리세요.
             - 새는 부리·날개·꼬리·다리를, 물고기는 지느러미·꼬리·비늘을 실제 비율로 그리세요.
-            - 사물: 자전거는 두 바퀴·바퀴살·프레임·핸들·안장·페달, 자동차는 바퀴·창문·문·헤드라이트·범퍼, 집은 지붕·벽·문·창문·굴뚝, 나무는 줄기·가지·잎, 꽃은 꽃잎·꽃술·줄기·잎까지 정체를 알게 하는 부위를 모두 그리세요.
+            - 사물: 자동차는 바퀴·창문·문·헤드라이트·범퍼, 집은 지붕·벽·문·창문·굴뚝, 나무는 줄기·가지·잎, 꽃은 꽃잎·꽃술·줄기·잎까지 정체를 알게 하는 부위를 모두 그리세요.
+            - 자전거를 그릴 때는 두 바퀴를 같은 크기(반지름 130)로 같은 높이에 나란히 두고(뒤바퀴 중심 250,500 / 앞바퀴 중심 550,500), 뒤바퀴 중심→안장(350,340)→페달(400,500)→뒤바퀴 중심과 안장→핸들(520,330)→페달→안장을 굵은 선(굵기 10~14) 프레임으로 잇고, 앞바퀴 중심→핸들까지 포크를 그으세요. 프레임을 채운 큰 삼각형 덩어리로 그리지 말고, 바퀴살·안장·핸들·페달을 빠뜨리지 마세요.
             - 설명에 나온 행동은 자세와 손·발의 위치로 분명히 보여 주세요.
             - 주요 부위는 서로 자연스럽게 이어지게 그려 부품이 떠 있거나 어긋나 보이지 않게 하세요.
             - 좌우 대칭 부위(눈·귀·팔·다리·바퀴 등)는 중심선을 기준으로 대칭 좌표를 계산해 그리세요. 모든 주요 부위는 <g transform="translate(중심x 중심y)"> 그룹으로 묶고 그룹 안에서는 중심을 0,0으로 두고 그려 부품이 어긋나지 않게 하세요.
@@ -304,11 +310,13 @@ public class AiDrawingService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 그림 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
         }
-        if (!rateLimiter.tryAcquire(userId)) {
+        long ticket = rateLimiter.tryAcquireTicket(userId);
+        if (ticket < 0) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "그림은 1분에 5번까지 그릴 수 있습니다. 잠시 후 다시 시도해주세요.");
         }
 
+        boolean refund = false;
         UpstreamResponse response = null;
         String svg = null;
         try {
@@ -336,22 +344,32 @@ public class AiDrawingService {
             }
         } catch (HttpTimeoutException error) {
             log.warn("Gemini drawing request timed out: {}", error.getClass().getSimpleName());
+            refund = true;
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
                     "AI 그림이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
         } catch (InterruptedException error) {
             Thread.currentThread().interrupt();
+            refund = true;
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 그림 요청이 중단되었습니다. 잠시 후 다시 시도해주세요.");
         } catch (IOException | IllegalArgumentException error) {
             log.warn("Gemini drawing request failed: {}", error.getClass().getSimpleName());
+            refund = true;
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI 그림 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.");
+        } finally {
+            if (refund) {
+                rateLimiter.refund(userId, ticket);
+            }
         }
 
         if (svg != null) {
             return svg.getBytes(StandardCharsets.UTF_8);
         }
         if (response != null && response.status() != 200) {
+            if (isTransientServerError(response.status())) {
+                rateLimiter.refund(userId, ticket);
+            }
             throw upstreamError(response);
         }
         log.warn("Gemini drawing response did not contain a usable SVG.");

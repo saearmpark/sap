@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
@@ -91,6 +92,10 @@ class AiDrawingServiceTest {
         assertTrue(instruction.contains("머리카락이 얼굴이나 눈·코·입을 가리지 않았는가"));
         assertTrue(instruction.contains("접촉 그림자가 대상에 붙어 있는가"));
         assertTrue(instruction.contains("[사람 예시]"));
+        assertTrue(instruction.contains("[사람의 행동과 소품]"));
+        assertTrue(instruction.contains("우산대가 얼굴을 가리지 않게"));
+        assertTrue(instruction.contains("얼굴 너비(88)가 어깨 너비의 80% 이상"));
+        assertTrue(instruction.contains("프레임을 채운 큰 삼각형 덩어리로 그리지 말고"));
         assertTrue(instruction.contains("[동물을 그릴 때]"));
         assertTrue(instruction.contains("[동물 예시]"));
         assertFalse(instruction.contains("교육용"));
@@ -454,5 +459,46 @@ class AiDrawingServiceTest {
                 () -> unavailable.draw(4L, "고양이"));
         assertEquals(HttpStatus.BAD_GATEWAY, error.getStatusCode());
         assertEquals(3, failures.get());
+    }
+
+    @Test
+    void refundsRateLimitSlotForTransientFailuresOnly() throws Exception {
+        AtomicLong now = new AtomicLong(1_000_000L);
+        AtomicInteger calls = new AtomicInteger();
+        AtomicBoolean unavailable = new AtomicBoolean(true);
+        String validResponse = svgJsonResponse(SAMPLE_SVG);
+        AiDrawingService service = new AiDrawingService(mapper,
+                (uri, headers, body, timeout) -> {
+                    calls.incrementAndGet();
+                    if (unavailable.get()) {
+                        return new AiDrawingService.UpstreamResponse(503, "{}");
+                    }
+                    return new AiDrawingService.UpstreamResponse(200, validResponse);
+                },
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(30),
+                new AiRateLimiter(1, 60_000L, now::get));
+
+        ResponseStatusException transientFailure = assertThrows(ResponseStatusException.class,
+                () -> service.draw(1L, "고양이"));
+        assertEquals(HttpStatus.BAD_GATEWAY, transientFailure.getStatusCode());
+        assertEquals(3, calls.get());
+
+        unavailable.set(false);
+        String svg = new String(service.draw(1L, "고양이"), StandardCharsets.UTF_8);
+        assertTrue(svg.startsWith("<svg"));
+        assertEquals(4, calls.get());
+
+        ResponseStatusException limited = assertThrows(ResponseStatusException.class,
+                () -> service.draw(1L, "고양이"));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, limited.getStatusCode());
+
+        AiDrawingService rejecting = new AiDrawingService(mapper,
+                (uri, headers, body, timeout) -> new AiDrawingService.UpstreamResponse(400, "{}"),
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(30),
+                new AiRateLimiter(1, 60_000L, now::get));
+        assertThrows(ResponseStatusException.class, () -> rejecting.draw(2L, "고양이"));
+        ResponseStatusException kept = assertThrows(ResponseStatusException.class,
+                () -> rejecting.draw(2L, "고양이"));
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, kept.getStatusCode());
     }
 }
