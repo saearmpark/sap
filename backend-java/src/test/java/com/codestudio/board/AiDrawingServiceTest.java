@@ -17,6 +17,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -82,9 +84,13 @@ class AiDrawingServiceTest {
         String input = requestJson.path("input").asText();
         assertTrue(input.contains("별이 쏟아지는 사막 위를 헤엄치는 고래"));
         assertTrue(input.contains("사실적인"));
+        assertTrue(input.contains("연필"));
         String instruction = requestJson.path("system_instruction").asText();
         assertFalse(instruction.isBlank());
         assertTrue(instruction.contains("사실적인"));
+        assertTrue(instruction.contains("연필"));
+        assertTrue(instruction.contains("해칭"));
+        assertTrue(instruction.contains("무채색"));
         assertTrue(instruction.contains("그림자"));
         assertTrue(instruction.contains("외곽선"));
         assertTrue(instruction.contains("여러 버전"));
@@ -130,7 +136,8 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("viewBox=\"0 0 800 800\""));
         assertTrue(sanitized.contains("fill=\"url(#apple)\""));
         assertTrue(sanitized.contains("transform=\"translate(400 426) scale(1.3)\""));
-        assertTrue(sanitized.contains("opacity=\"0.35\""));
+        assertTrue(sanitized.contains("opacity=\"0.3\""));
+        assertGraphitePalette(sanitized);
         assertFalse(sanitized.contains("style="));
     }
 
@@ -154,6 +161,7 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("cx=\"-40\""));
         assertTrue(sanitized.contains("cx=\"40\""));
         assertTrue(sanitized.contains("fill=\"url(#skin)\""));
+        assertGraphitePalette(sanitized);
         assertFalse(sanitized.contains("style="));
     }
 
@@ -172,9 +180,26 @@ class AiDrawingServiceTest {
         assertEquals(2, occurrences(sanitized, "cx=\"36\""));
         assertEquals(2, occurrences(sanitized, "rx=\"6\""));
         assertEquals(2, occurrences(sanitized, "ry=\"13\""));
-        assertTrue(sanitized.contains("fill=\"#e78b8b\""));
+        assertTrue(sanitized.contains("fill=\"#b7b0a4\""));
+        assertGraphitePalette(sanitized);
         assertFalse(sanitized.contains("<text"));
         assertFalse(sanitized.contains("style="));
+    }
+
+    private static void assertGraphitePalette(String svg) {
+        Matcher matcher = Pattern.compile("#[0-9a-fA-F]{6}").matcher(svg);
+        boolean found = false;
+        while (matcher.find()) {
+            found = true;
+            int rgb = Integer.parseInt(matcher.group().substring(1), 16);
+            int red = (rgb >> 16) & 0xff;
+            int green = (rgb >> 8) & 0xff;
+            int blue = rgb & 0xff;
+            int max = Math.max(red, Math.max(green, blue));
+            int min = Math.min(red, Math.min(green, blue));
+            assertTrue(max - min <= 32, "pencil sketch should stay graphite: " + matcher.group());
+        }
+        assertTrue(found, "pencil sketch example should contain graphite colors");
     }
 
     private static int occurrences(String text, String token) {
