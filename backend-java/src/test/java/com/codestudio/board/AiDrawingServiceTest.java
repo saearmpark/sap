@@ -91,6 +91,7 @@ class AiDrawingServiceTest {
         assertTrue(instruction.contains("연필"));
         assertTrue(instruction.contains("해칭"));
         assertTrue(instruction.contains("무채색"));
+        assertTrue(instruction.contains("50개 이내"));
         assertTrue(instruction.contains("그림자"));
         assertTrue(instruction.contains("외곽선"));
         assertTrue(instruction.contains("여러 버전"));
@@ -137,7 +138,7 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("fill=\"url(#apple)\""));
         assertTrue(sanitized.contains("transform=\"translate(400 426) scale(1.3)\""));
         assertTrue(sanitized.contains("opacity=\"0.3\""));
-        assertGraphitePalette(sanitized);
+        assertSimplePencilSketch(sanitized);
         assertFalse(sanitized.contains("style="));
     }
 
@@ -161,7 +162,7 @@ class AiDrawingServiceTest {
         assertTrue(sanitized.contains("cx=\"-40\""));
         assertTrue(sanitized.contains("cx=\"40\""));
         assertTrue(sanitized.contains("fill=\"url(#skin)\""));
-        assertGraphitePalette(sanitized);
+        assertSimplePencilSketch(sanitized);
         assertFalse(sanitized.contains("style="));
     }
 
@@ -181,9 +182,19 @@ class AiDrawingServiceTest {
         assertEquals(2, occurrences(sanitized, "rx=\"6\""));
         assertEquals(2, occurrences(sanitized, "ry=\"13\""));
         assertTrue(sanitized.contains("fill=\"#b7b0a4\""));
-        assertGraphitePalette(sanitized);
+        assertSimplePencilSketch(sanitized);
         assertFalse(sanitized.contains("<text"));
         assertFalse(sanitized.contains("style="));
+    }
+
+    private static void assertSimplePencilSketch(String svg) {
+        assertGraphitePalette(svg);
+        Matcher shapes = Pattern.compile("<(?:path|rect|circle|ellipse|line|polyline|polygon)\\b").matcher(svg);
+        int count = 0;
+        while (shapes.find()) {
+            count++;
+        }
+        assertTrue(count > 0 && count <= 50, "pencil sketch example should stay simple with at most 50 shapes, was " + count);
     }
 
     private static void assertGraphitePalette(String svg) {
