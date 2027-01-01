@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest-vehicle.webmanifest">
 <title>사피엔스 — 출퇴근·차량 이동 기록</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-95">
+<link rel="stylesheet" href="assets/style.css?v=labels-97">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
   .vehicle-toolbar, .vehicle-form, .vehicle-actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
@@ -219,8 +219,8 @@
             <button id="vehicle-map-locate" type="button">현재 위치</button>
           </div>
           <div id="vehicle-map" class="vehicle-map" role="application" aria-label="출발지와 도착지를 선택하는 지도"></div>
-          <p class="vehicle-map-attribution">지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로 <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a></p>
-          <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
+          <p class="vehicle-map-attribution">지도 데이터 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · 경로 <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> · 교통 반영 경로 <a href="https://developers.google.com/maps/documentation/routes" target="_blank" rel="noopener">Google Routes</a>(API 키 설정 시)</p>
+          <p id="vehicle-route-status" class="vehicle-route-status" role="status" aria-live="polite">출발지와 도착지를 지도에서 고르거나 입력하면 교통 상황을 반영해(API 키 설정 시) 이동 거리와 도착 예정 시간을 자동 계산합니다.</p>
           <div id="vehicle-google-map-links" class="vehicle-google-links" aria-label="Google 지도에서 위치 확인" hidden>
             <span class="vehicle-google-links-label">Google 지도 확인:</span>
             <a id="vehicle-from-google-coord-link" class="vehicle-google-link" href="https://www.google.com/maps/" target="_blank" rel="noopener" hidden>출발 위치 보기</a>
@@ -237,6 +237,7 @@
                 <button id="vehicle-google-key-clear" type="button">삭제</button>
               </div>
               <p id="vehicle-google-key-status" class="vehicle-help" role="status" aria-live="polite"></p>
+              <p class="vehicle-help">Google Cloud에서 Maps JavaScript API, Places API(New), Routes API를 사용 설정한 키를 넣으면 지도·장소 검색과 교통 상황을 반영한 경로를 함께 사용합니다. Routes API를 사용할 수 없으면 Google 지도 길찾기(교통 반영)를 시도하고, 그래도 안 되면 OSRM 경로에 출퇴근 시간대 교통을 추정해 보정합니다.</p>
               <p class="vehicle-help">키는 이 브라우저에만 저장되며 백업·계정 동기화에는 포함되지 않습니다.</p>
             </div>
           </details>
@@ -288,9 +289,9 @@
     </section>
   </main>
 </div>
-<script src="assets/common.js?v=labels-95"></script>
-<script src="assets/auth.js?v=labels-95"></script>
-<script src="assets/theme.js?v=labels-95"></script>
+<script src="assets/common.js?v=labels-97"></script>
+<script src="assets/auth.js?v=labels-97"></script>
+<script src="assets/theme.js?v=labels-97"></script>
 <script id="vehicle-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
 (() => {
@@ -300,6 +301,10 @@
   const DELETED_KEY = "sap-vietnam-vehicle-deleted-v1";
   const SYNC_KEY = "vehicle-log";
   const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/driving/";
+  const GOOGLE_ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes";
+  const GOOGLE_ROUTES_FIELD_MASK = "routes.distanceMeters,routes.duration,routes.staticDuration,routes.polyline.encodedPolyline";
+  const GOOGLE_ROUTES_TIMEOUT_MS = 7000;
+  const ROUTE_TRAFFIC_FUTURE_DAYS = 7;
   const NOMINATIM_REVERSE_URL = "https://nominatim.openstreetmap.org/reverse";
   const NOMINATIM_SEARCH_URL = "https://nominatim.openstreetmap.org/search";
   const GOOGLE_PLACES_SEARCH_URL = "https://places.googleapis.com/v1/places:searchText";
@@ -315,6 +320,7 @@
   const GOOGLE_MAPS_DIRECTIONS_URL = "https://www.google.com/maps/dir/?api=1";
   const VIETNAM_BOUNDS = { minLat: 7.5, maxLat: 23.8, minLon: 102.0, maxLon: 110.0 };
   const FALLBACK_SPEED_KMH = 40;
+  const FALLBACK_ROAD_FACTOR = 1.2;
   const PLACE_SEARCH_MIN_LENGTH = 2;
   const PLACE_SEARCH_DEBOUNCE_MS = 420;
   const PLACE_SEARCH_INTERVAL_MS = 1100;
@@ -324,7 +330,7 @@
   const PLACE_SEARCH_CACHE_TTL_MS = 10 * 60 * 1000;
   const VIETNAM_SEARCH_VIEWBOX = "102.1,23.5,109.6,8.3";
   const VIETNAM_SEARCH_CENTER = { lat: 21.2, lon: 105.85 };
-  const DEFAULT_ROUTE_STATUS = "출발지와 도착지를 지도에서 고르거나 입력하면 이동 거리와 도착 예정 시간을 자동 계산합니다.";
+  const DEFAULT_ROUTE_STATUS = "출발지와 도착지를 지도에서 고르거나 입력하면 교통 상황을 반영해(API 키 설정 시) 이동 거리와 도착 예정 시간을 자동 계산합니다.";
   const MAP_DEFAULT_HINT = "지도를 클릭해 출발지·도착지를 선택하거나, 위 버튼으로 바꿀 위치를 고르세요.";
   const COMMUTE_ROUTES = {
     in: { label: "출근", from: "신라모노그램 하노이", to: "SEVT 타이응우옌" },
@@ -591,9 +597,10 @@
   }
   function fallbackRoute(first, second) {
     const rawKm = straightDistanceKm(first, second);
+    const distanceKm = roundKm(rawKm * FALLBACK_ROAD_FACTOR);
     return {
-      distanceKm: roundKm(rawKm),
-      durationMin: Math.max(1, Math.round(rawKm / FALLBACK_SPEED_KMH * 60)),
+      distanceKm,
+      durationMin: Math.max(1, Math.round(distanceKm / FALLBACK_SPEED_KMH * 60)),
       source: "straight",
     };
   }
@@ -619,9 +626,17 @@
     settingEnd = false;
     return true;
   }
+  function routeSourceLabel(route) {
+    if (route.source === "google") return "교통 반영 Google 경로";
+    if (route.source === "osrm") return route.trafficAdjusted ? "도로 경로 OSRM·시간대 교통 보정(추정)" : "도로 경로 OSRM(교통 미반영)";
+    return "직선거리 기준(도로 거리 보정)";
+  }
   function describeRoute(route, startTime = controls.startTime.value) {
-    const source = route.source === "osrm" ? "도로 경로 OSRM" : "직선거리 기준";
+    const source = routeSourceLabel(route);
     let text = `자동 계산(${source}): ${formatKm(route.distanceKm)} · 약 ${route.durationMin}분`;
+    if (route.source === "google" && Number.isFinite(route.staticDurationMin) && route.durationMin - route.staticDurationMin >= 1) {
+      text += ` (교통 정체 반영, 정체 없을 때 약 ${route.staticDurationMin}분)`;
+    }
     const arrival = startTime ? addMinutesToTime(startTime, route.durationMin) : "";
     if (arrival) text += autoEnd.checked ? ` · ${startTime} 출발 → ${arrival} 도착 예정` : ` · ${startTime} 출발 시 ${arrival} 도착 예정`;
     return text;
@@ -1375,10 +1390,10 @@
       return;
     }
     googleKeyStatusEl.textContent = readStoredGooglePlacesKey()
-      ? "이 브라우저에 저장된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과를 함께 표시합니다."
+      ? "이 브라우저에 저장된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과, 교통 반영 경로에 사용합니다."
       : readMetaGooglePlacesKey()
-        ? "페이지에 설정된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과를 함께 표시합니다."
-        : "Google Maps Platform API 키가 없어 OpenStreetMap 지도·검색과 Google 지도에서 열기 링크를 사용합니다.";
+        ? "페이지에 설정된 Google Maps Platform API 키를 사용합니다. Google 지도와 장소 검색 결과, 교통 반영 경로에 사용합니다."
+        : "Google Maps Platform API 키가 없어 OpenStreetMap 지도·검색과 OSRM 경로(교통 미반영), Google 지도에서 열기 링크를 사용합니다.";
   }
   function appendKeyRefreshNotice() {
     if (!googleKeyStatusEl) return;
@@ -1433,6 +1448,10 @@
     }
     if (!mapProvider && !pendingKey) startVehicleMap();
   }
+  function refreshRouteAfterGoogleKeyChange() {
+    if (!formCoords.from || !formCoords.to) return;
+    queueRouteCalculation({ immediate: true, fill: false });
+  }
   function saveGooglePlacesKey() {
     if (!googleKeyInput) return;
     const value = normalizedLabel(googleKeyInput.value);
@@ -1454,6 +1473,7 @@
     closeAllSuggestions();
     updateGooglePlacesKeyStatus("Google Maps Platform API 키를 이 브라우저에 저장했습니다. 계정 동기화·백업에는 포함되지 않습니다.");
     restartVehicleMapForSettings();
+    refreshRouteAfterGoogleKeyChange();
   }
   function clearGooglePlacesKey() {
     try { localStorage.removeItem(GOOGLE_PLACES_KEY_STORAGE); } catch {}
@@ -1461,6 +1481,7 @@
     closeAllSuggestions();
     updateGooglePlacesKeyStatus();
     restartVehicleMapForSettings();
+    refreshRouteAfterGoogleKeyChange();
   }
   function googleMapsSearchUrl(query) {
     const value = normalizedLabel(query);
@@ -2238,7 +2259,171 @@
     }
     if (event.key === "Tab" && state.open) closeSuggestions(endpoint);
   }
-  async function fetchDrivingRoute(first, second) {
+  function parseGoogleDurationSeconds(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : NaN;
+    const match = /^(\d+(?:\.\d+)?)s$/.exec(String(value || "").trim());
+    return match ? Number(match[1]) : NaN;
+  }
+  function decodeGooglePolyline(encoded) {
+    const text = String(encoded || "");
+    if (!text) return [];
+    const coordinates = [];
+    let index = 0;
+    let lat = 0;
+    let lon = 0;
+    while (index < text.length) {
+      let shift = 0;
+      let result = 0;
+      let byte = 0;
+      do {
+        if (index >= text.length) return [];
+        byte = text.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20);
+      lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+      shift = 0;
+      result = 0;
+      do {
+        if (index >= text.length) return [];
+        byte = text.charCodeAt(index++) - 63;
+        result |= (byte & 0x1f) << shift;
+        shift += 5;
+      } while (byte >= 0x20);
+      lon += (result & 1) ? ~(result >> 1) : (result >> 1);
+      coordinates.push([lon / 1e5, lat / 1e5]);
+    }
+    return coordinates;
+  }
+  function parseRouteDeparture(dateValue, timeValue) {
+    const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateValue || ""));
+    const timeMatch = /^(\d{2}):(\d{2})/.exec(String(timeValue || ""));
+    if (!dateMatch || !timeMatch) return null;
+    const hour = Number(timeMatch[1]);
+    const minute = Number(timeMatch[2]);
+    if (hour > 23 || minute > 59) return null;
+    const date = new Date(Number(dateMatch[1]), Number(dateMatch[2]) - 1, Number(dateMatch[3]), hour, minute, 0, 0);
+    if (Number.isNaN(date.getTime())) return null;
+    return { date, minutesOfDay: hour * 60 + minute };
+  }
+  function routeDepartureTime(dateValue = dateInput?.value || active?.date || today(), timeValue = controls.startTime?.value || "") {
+    const parts = parseRouteDeparture(dateValue, timeValue);
+    if (!parts) return "";
+    const diffMs = parts.date.getTime() - Date.now();
+    if (diffMs < -60000 || diffMs > ROUTE_TRAFFIC_FUTURE_DAYS * 24 * 60 * 60 * 1000) return "";
+    const pad = value => String(value).padStart(2, "0");
+    const offsetMinutes = -parts.date.getTimezoneOffset();
+    const sign = offsetMinutes >= 0 ? "+" : "-";
+    const absOffset = Math.abs(offsetMinutes);
+    return `${parts.date.getFullYear()}-${pad(parts.date.getMonth() + 1)}-${pad(parts.date.getDate())}T${pad(parts.date.getHours())}:${pad(parts.date.getMinutes())}:00${sign}${pad(Math.floor(absOffset / 60))}:${pad(absOffset % 60)}`;
+  }
+  function routeTrafficFactor(dateValue, timeValue) {
+    const parts = parseRouteDeparture(dateValue, timeValue);
+    if (!parts) return 1;
+    const day = parts.date.getDay();
+    const minutes = parts.minutesOfDay;
+    if (day === 0 || day === 6) return 1.05;
+    if (minutes >= 390 && minutes < 510) return 1.45;
+    if (minutes >= 990 && minutes < 1140) return 1.55;
+    if ((minutes >= 510 && minutes < 660) || (minutes >= 840 && minutes < 990)) return 1.2;
+    return 1.05;
+  }
+  async function fetchGoogleTrafficRoute(key, first, second, departureTime) {
+    const body = {
+      origin: { location: { latLng: { latitude: first.lat, longitude: first.lon } } },
+      destination: { location: { latLng: { latitude: second.lat, longitude: second.lon } } },
+      travelMode: "DRIVE",
+      routingPreference: "TRAFFIC_AWARE",
+      units: "METRIC",
+      languageCode: "ko",
+      polylineQuality: "OVERVIEW",
+    };
+    if (departureTime) body.departureTime = departureTime;
+    const options = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": GOOGLE_ROUTES_FIELD_MASK,
+      },
+      body: JSON.stringify(body),
+    };
+    const request = common.fetchWithTimeout
+      ? common.fetchWithTimeout(GOOGLE_ROUTES_URL, options, GOOGLE_ROUTES_TIMEOUT_MS)
+      : fetch(GOOGLE_ROUTES_URL, options);
+    const response = await request;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    const best = Array.isArray(data?.routes) ? data.routes[0] : null;
+    const meters = Number(best?.distanceMeters);
+    const seconds = parseGoogleDurationSeconds(best?.duration);
+    const staticSeconds = parseGoogleDurationSeconds(best?.staticDuration);
+    if (!Number.isFinite(meters) || meters <= 0 || !Number.isFinite(seconds) || seconds <= 0) throw new Error("경로 없음");
+    const geometry = decodeGooglePolyline(best?.polyline?.encodedPolyline || "");
+    return {
+      distanceKm: roundKm(meters / 1000),
+      durationMin: Math.max(1, Math.round(seconds / 60)),
+      staticDurationMin: Number.isFinite(staticSeconds) && staticSeconds > 0 ? Math.max(1, Math.round(staticSeconds / 60)) : null,
+      geometry: geometry.length > 1 ? geometry : null,
+    };
+  }
+  async function fetchGoogleDirectionsRoute(key, first, second, dateValue, timeValue) {
+    const api = await loadGoogleMapsApi(key);
+    if (!api) throw new Error("Google 지도 API를 사용할 수 없습니다.");
+    let routesLibrary = null;
+    if (typeof api.importLibrary === "function") {
+      routesLibrary = await Promise.resolve(api.importLibrary("routes")).catch(() => null);
+    }
+    const DirectionsServiceClass = routesLibrary?.DirectionsService || api.DirectionsService || window.google?.maps?.DirectionsService;
+    if (typeof DirectionsServiceClass !== "function") throw new Error("Google 지도 경로 서비스를 사용할 수 없습니다.");
+    const parts = parseRouteDeparture(dateValue, timeValue);
+    const now = Date.now();
+    const canPredict = parts && parts.date.getTime() >= now - 60000
+      && parts.date.getTime() <= now + ROUTE_TRAFFIC_FUTURE_DAYS * 24 * 60 * 60 * 1000;
+    const departureDate = canPredict ? parts.date : new Date();
+    const service = new DirectionsServiceClass();
+    const route = await new Promise((resolve, reject) => {
+      try {
+        service.route({
+          origin: { lat: first.lat, lng: first.lon },
+          destination: { lat: second.lat, lng: second.lon },
+          travelMode: "DRIVING",
+          provideRouteAlternatives: false,
+          drivingOptions: {
+            departureTime: departureDate,
+            trafficModel: window.google?.maps?.TrafficModel?.BEST_GUESS || "BEST_GUESS",
+          },
+        }, (result, status) => {
+          const best = result?.routes?.[0];
+          if (status === "OK" && best) resolve(best);
+          else reject(new Error(`Google 지도 경로 없음: ${status || "UNKNOWN"}`));
+        });
+      } catch (error) {
+        reject(error);
+      }
+    });
+    const leg = route?.legs?.[0];
+    const meters = Number(leg?.distance?.value);
+    const trafficSeconds = Number(leg?.duration_in_traffic?.value ?? leg?.duration?.value);
+    const staticSeconds = Number(leg?.duration?.value);
+    if (!Number.isFinite(meters) || meters <= 0 || !Number.isFinite(trafficSeconds) || trafficSeconds <= 0) throw new Error("경로 없음");
+    const geometry = Array.isArray(route?.overview_path)
+      ? route.overview_path.map(point => {
+        const lat = typeof point?.lat === "function" ? point.lat() : Number(point?.lat);
+        const lon = typeof point?.lng === "function" ? point.lng() : Number(point?.lng);
+        return [lon, lat];
+      }).filter(pair => Number.isFinite(pair[0]) && Number.isFinite(pair[1]))
+      : [];
+    return {
+      distanceKm: roundKm(meters / 1000),
+      durationMin: Math.max(1, Math.round(trafficSeconds / 60)),
+      staticDurationMin: Number.isFinite(staticSeconds) && staticSeconds > 0 ? Math.max(1, Math.round(staticSeconds / 60)) : null,
+      geometry: geometry.length > 1 ? geometry : null,
+      source: "google",
+      failure: "",
+    };
+  }
+  async function fetchOsrmDrivingRoute(first, second) {
     const url = `${OSRM_ROUTE_URL}${first.lon.toFixed(6)},${first.lat.toFixed(6)};${second.lon.toFixed(6)},${second.lat.toFixed(6)}?overview=full&geometries=geojson&alternatives=false&steps=false`;
     const response = await fetchJsonWithTimeout(url, 6000);
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -2256,6 +2441,43 @@
       distanceKm: roundKm(meters / 1000),
       durationMin: Math.max(1, Math.round(seconds / 60)),
       geometry: geometry.length > 1 ? geometry : null,
+    };
+  }
+  async function fetchDrivingRoute(first, second, dateValue = dateInput?.value || active?.date || today(), timeValue = controls.startTime?.value || "") {
+    const googleKey = readConfiguredGooglePlacesKey();
+    const departureTime = routeDepartureTime(dateValue, timeValue);
+    const trafficFactor = routeTrafficFactor(dateValue, timeValue);
+    let googleFailed = false;
+    if (googleKey) {
+      try {
+        const route = await fetchGoogleTrafficRoute(googleKey, first, second, departureTime);
+        return { ...route, source: "google", failure: "" };
+      } catch {}
+      try {
+        return await fetchGoogleDirectionsRoute(googleKey, first, second, dateValue, timeValue);
+      } catch {
+        googleFailed = true;
+      }
+    }
+    const route = await fetchOsrmDrivingRoute(first, second);
+    const trafficAdjusted = trafficFactor > 1.01;
+    const durationMin = trafficAdjusted
+      ? Math.max(1, Math.round(route.durationMin * trafficFactor))
+      : route.durationMin;
+    let failure = "";
+    if (googleFailed) {
+      failure = trafficAdjusted
+        ? " · Google 교통 경로를 불러오지 못해 OSRM 경로에 출퇴근 시간대 교통을 추정해 보정했습니다."
+        : " · Google 교통 경로를 불러오지 못해 OSRM 도로 경로(교통 미반영)로 계산했습니다.";
+    } else if (trafficAdjusted) {
+      failure = " · 교통 API 키가 없어 OSRM 경로에 출퇴근 시간대 교통을 추정해 보정했습니다.";
+    }
+    return {
+      ...route,
+      durationMin,
+      source: "osrm",
+      trafficAdjusted,
+      failure,
     };
   }
   function applyRouteToForm(route, { pending = false } = {}) {
@@ -2276,14 +2498,16 @@
     routeState = fallback;
     applyRouteToForm(fallback, { pending: true });
     try {
-      const refined = await fetchDrivingRoute(first, second);
+      const routeDate = dateInput?.value || active.date;
+      const routeTime = controls.startTime.value;
+      const refined = await fetchDrivingRoute(first, second, routeDate, routeTime);
       if (seq !== routeRequestSeq || key !== currentRouteKey()) return;
-      routeState = { key, ...refined, source: "osrm", failure: "" };
+      routeState = { key, ...refined, source: refined.source || "osrm", failure: refined.failure || "" };
       applyRouteToForm(routeState);
     } catch {
       if (seq !== routeRequestSeq || key !== currentRouteKey()) return;
       if (routeState.key === key && routeState.source === "straight") {
-        routeState.failure = " · 도로 경로를 불러오지 못해 직선거리와 평균 40km/h로 계산했습니다.";
+        routeState.failure = " · 도로 경로를 불러오지 못해 직선거리에 도로 우회 계수와 평균 40km/h를 적용해 계산했습니다.";
         setRouteStatus(describeRoute(routeState) + routeState.failure);
       }
     }
@@ -2572,7 +2796,8 @@
   }
   async function refineCommuteSegment(segmentId, fromCoord, toCoord, snapshot) {
     try {
-      const refined = await fetchDrivingRoute(fromCoord, toCoord);
+      const known = findSegment(segmentId);
+      const refined = await fetchDrivingRoute(fromCoord, toCoord, known?.record?.date || active.date, snapshot.startTime);
       const found = findSegment(segmentId);
       if (!found) return;
       const { record, segment } = found;
@@ -2915,6 +3140,9 @@
       applyAutoArrival();
     }
     updateRouteStatusDisplay();
+    if (autoEnd.checked && routeState.source === "google" && routeState.key && routeState.key === currentRouteKey()) {
+      queueRouteCalculation();
+    }
   });
   controls.endTime.addEventListener("input", () => {
     if (settingEnd) return;

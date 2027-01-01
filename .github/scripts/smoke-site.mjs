@@ -183,6 +183,7 @@ try {
       "*://api.open-meteo.com/*",
       "*://air-quality-api.open-meteo.com/*",
       "*://maps.googleapis.com/*",
+      "*://routes.googleapis.com/*",
       "*://router.project-osrm.org/*",
       "*://nominatim.openstreetmap.org/*",
       "*://tile.openstreetmap.org/*",
@@ -1378,6 +1379,8 @@ try {
         }
         return window.__vehicleRealFetch(input, init);
       };
+      const date = document.getElementById("vehicle-date");
+      date.value = "2001-01-04";
       const start = document.getElementById("vehicle-start-time");
       start.value = "08:00";
       start.dispatchEvent(new Event("input", { bubbles: true }));
@@ -1433,9 +1436,9 @@ try {
     }
     check(vehicleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng" && vehicleMapFirstPick.toPressed === "true"
       && vehicleMapFirstPick.pins === 1 && vehicleMapPicked.to === "Hanoi Opera House, Tràng Tiền"
-      && vehicleMapPicked.startTime === "08:00" && vehicleMapPicked.endTime === "08:21" && vehicleMapPicked.distance === "12.3"
+      && vehicleMapPicked.startTime === "08:00" && vehicleMapPicked.endTime === "08:30" && vehicleMapPicked.distance === "12.3"
       && vehicleMapPicked.autoEnd && vehicleMapPicked.status.includes("도로 경로 OSRM")
-      && vehicleMapPicked.status.includes("12.3 km") && vehicleMapPicked.status.includes("약 21분")
+      && vehicleMapPicked.status.includes("12.3 km") && vehicleMapPicked.status.includes("약 30분")
       && vehicleMapPicked.fromPins === 1 && vehicleMapPicked.toPins === 1 && vehicleMapPicked.routePaths >= 1
       && vehicleMapPicked.calls.nominatim === 2 && vehicleMapPicked.calls.osrm >= 1,
       "지도에서 출발·도착 위치를 고르면 지명·좌표·도로 경로를 저장하고 거리와 도착 시간을 자동 계산합니다",
@@ -1465,8 +1468,28 @@ try {
     window.__vehicleGoogleMode = "ok";
     window.__vehicleGooglePlaces = [];
     window.__vehicleGoogleDeferred = [];
+    window.__vehicleGoogleRouteMode = "error";
+    window.__vehicleGoogleRouteRequests = [];
     window.fetch = (input, init) => {
       const url = typeof input === "string" ? input : input?.url || "";
+      if (url.includes("routes.googleapis.com/directions/v2:computeRoutes")) {
+        const headers = {};
+        new Headers(init?.headers || {}).forEach((value, key) => { headers[key] = value; });
+        let body = null;
+        try { body = JSON.parse(init?.body || "{}"); } catch {}
+        window.__vehicleGoogleRouteRequests.push({ url, method: init?.method || "GET", headers, body });
+        if (window.__vehicleGoogleRouteMode !== "ok") {
+          return Promise.resolve(new Response(JSON.stringify({ error: { code: 400, message: "Routes API unavailable" } }), { status: 400, headers: { "Content-Type": "application/json" } }));
+        }
+        return Promise.resolve(new Response(JSON.stringify({
+          routes: [{
+            distanceMeters: 18700,
+            duration: "2100s",
+            staticDuration: "1500s",
+            polyline: { encodedPolyline: "_p~iF~ps|U_ulLnnqC_mqNvxq\`@" }
+          }]
+        }), { status: 200, headers: { "Content-Type": "application/json" } }));
+      }
       if (url.includes("places.googleapis.com/v1/places:searchText")) {
         const headers = {};
         new Headers(init?.headers || {}).forEach((value, key) => { headers[key] = value; });
@@ -1664,16 +1687,152 @@ try {
   }
   check(vehicleSearchPicked.from === "Nhà thờ Lớn Hà Nội, Phố Nhà Thờ"
     && vehicleSearchPicked.to === "Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập"
-    && vehicleSearchPicked.startTime === "08:00" && vehicleSearchPicked.endTime === "08:10"
+    && vehicleSearchPicked.startTime === "08:00" && vehicleSearchPicked.endTime === "08:15"
     && vehicleSearchPicked.distance === "4.3" && vehicleSearchPicked.autoEnd
     && vehicleSearchPicked.status.includes("도로 경로 OSRM") && vehicleSearchPicked.status.includes("4.3 km")
-    && vehicleSearchPicked.status.includes("약 10분") && vehicleSearchPicked.panelHidden
+    && vehicleSearchPicked.status.includes("약 15분") && vehicleSearchPicked.panelHidden
     && vehicleSearchPicked.expanded === "false"
     && vehicleSearchPicked.toCoord?.lat === 21.0362 && vehicleSearchPicked.toCoord?.lon === 105.8346
     && vehicleSearchPicked.locations.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
     && vehicleSearchPicked.options.includes("Lăng Chủ tịch Hồ Chí Minh, Phố Độc Lập")
     && vehicleSearchPicked.osrmCalls >= 1,
     "검색 결과를 선택하면 좌표를 저장하고 도로 경로로 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleSearchPicked));
+
+  await evaluate(`(() => {
+    window.__vehicleGoogleRouteMode = "ok";
+    const keyInput = document.getElementById("vehicle-google-key");
+    keyInput.value = "traffic-test-key";
+    document.getElementById("vehicle-google-key-save").click();
+  })()`);
+  let vehicleTrafficRoute = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    vehicleTrafficRoute = await evaluate(`(() => {
+      const requests = window.__vehicleGoogleRouteRequests || [];
+      return {
+        distance: document.getElementById("vehicle-distance").value,
+        endTime: document.getElementById("vehicle-end-time").value,
+        autoEnd: document.getElementById("vehicle-end-auto").checked,
+        status: document.getElementById("vehicle-route-status").textContent,
+        request: requests[requests.length - 1] || null
+      };
+    })()`);
+    if (vehicleTrafficRoute.status.includes("교통 반영 Google 경로")
+      && vehicleTrafficRoute.distance === "18.7") break;
+    await sleep(100);
+  }
+  const trafficRouteRequest = vehicleTrafficRoute.request || {};
+  check(vehicleTrafficRoute.distance === "18.7" && vehicleTrafficRoute.endTime === "08:35"
+    && vehicleTrafficRoute.autoEnd
+    && vehicleTrafficRoute.status.includes("교통 반영 Google 경로")
+    && vehicleTrafficRoute.status.includes("18.7 km")
+    && vehicleTrafficRoute.status.includes("약 35분")
+    && vehicleTrafficRoute.status.includes("정체 없을 때 약 25분")
+    && vehicleTrafficRoute.status.includes("08:00 출발 → 08:35 도착 예정")
+    && trafficRouteRequest.url === "https://routes.googleapis.com/directions/v2:computeRoutes"
+    && trafficRouteRequest.method === "POST"
+    && trafficRouteRequest.headers?.["x-goog-api-key"] === "traffic-test-key"
+    && String(trafficRouteRequest.headers?.["x-goog-fieldmask"] || "").includes("routes.duration")
+    && String(trafficRouteRequest.headers?.["x-goog-fieldmask"] || "").includes("routes.polyline.encodedPolyline")
+    && trafficRouteRequest.body?.travelMode === "DRIVE"
+    && trafficRouteRequest.body?.routingPreference === "TRAFFIC_AWARE"
+    && trafficRouteRequest.body?.origin?.location?.latLng?.latitude === 21.02858
+    && trafficRouteRequest.body?.destination?.location?.latLng?.latitude === 21.0362,
+    "Google Routes API 키가 있으면 교통 상황을 반영한 경로로 거리와 도착 예정 시간을 계산합니다",
+    JSON.stringify(vehicleTrafficRoute));
+
+  const vehicleTrafficTomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  const trafficTomorrowDate = `${vehicleTrafficTomorrow.getFullYear()}-${String(vehicleTrafficTomorrow.getMonth() + 1).padStart(2, "0")}-${String(vehicleTrafficTomorrow.getDate()).padStart(2, "0")}`;
+  const trafficRequestsBeforeDeparture = await evaluate(`window.__vehicleGoogleRouteRequests?.length || 0`);
+  await evaluate(`(() => {
+    document.getElementById("vehicle-date").value = ${JSON.stringify(trafficTomorrowDate)};
+    const start = document.getElementById("vehicle-start-time");
+    start.value = "08:05";
+    start.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleTrafficDeparture = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    vehicleTrafficDeparture = await evaluate(`(() => {
+      const requests = window.__vehicleGoogleRouteRequests || [];
+      return {
+        count: requests.length,
+        request: requests[requests.length - 1] || null,
+        endTime: document.getElementById("vehicle-end-time").value,
+        status: document.getElementById("vehicle-route-status").textContent
+      };
+    })()`);
+    if (vehicleTrafficDeparture.count > trafficRequestsBeforeDeparture
+      && vehicleTrafficDeparture.endTime === "08:40") break;
+    await sleep(100);
+  }
+  check(vehicleTrafficDeparture.count > trafficRequestsBeforeDeparture
+    && vehicleTrafficDeparture.endTime === "08:40"
+    && String(vehicleTrafficDeparture.request?.body?.departureTime || "").startsWith(`${trafficTomorrowDate}T08:05:00`)
+    && vehicleTrafficDeparture.status.includes("08:05 출발 → 08:40 도착 예정"),
+    "출발 예정 시각이 가까우면 Google Routes API에 출발 시각을 보내 교통 상황을 예측합니다",
+    JSON.stringify(vehicleTrafficDeparture));
+
+  await evaluate(`(() => {
+    window.__vehicleGoogleRouteMode = "error";
+    window.__vehicleDirectionsCalls = [];
+    class FakeDirectionsService {
+      route(options, callback) {
+        window.__vehicleDirectionsCalls.push(options);
+        callback({
+          routes: [{
+            legs: [{
+              distance: { value: 22100 },
+              duration: { value: 1800 },
+              duration_in_traffic: { value: 2700 }
+            }],
+            overview_path: [
+              { lat: () => 21.02858, lng: () => 105.85247 },
+              { lat: () => 21.0362, lng: () => 105.8346 }
+            ]
+          }]
+        }, "OK");
+      }
+    }
+    window.google = { maps: { Map: function FakeMap() {}, DirectionsService: FakeDirectionsService } };
+    const start = document.getElementById("vehicle-start-time");
+    start.value = "08:10";
+    start.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  let vehicleDirectionsRoute = {};
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    vehicleDirectionsRoute = await evaluate(`(() => {
+      const calls = window.__vehicleDirectionsCalls || [];
+      const call = calls[calls.length - 1] || null;
+      return {
+        distance: document.getElementById("vehicle-distance").value,
+        endTime: document.getElementById("vehicle-end-time").value,
+        status: document.getElementById("vehicle-route-status").textContent,
+        travelMode: call?.travelMode || "",
+        trafficModel: call?.drivingOptions?.trafficModel || "",
+        departureIsDate: call?.drivingOptions?.departureTime instanceof Date,
+        departureTime: call?.drivingOptions?.departureTime instanceof Date
+          ? call.drivingOptions.departureTime.getTime()
+          : 0
+      };
+    })()`);
+    if (vehicleDirectionsRoute.distance === "22.1" && vehicleDirectionsRoute.endTime === "08:55") break;
+    await sleep(100);
+  }
+  check(vehicleDirectionsRoute.distance === "22.1" && vehicleDirectionsRoute.endTime === "08:55"
+    && vehicleDirectionsRoute.status.includes("교통 반영 Google 경로")
+    && vehicleDirectionsRoute.status.includes("22.1 km")
+    && vehicleDirectionsRoute.status.includes("약 45분")
+    && vehicleDirectionsRoute.status.includes("정체 없을 때 약 30분")
+    && vehicleDirectionsRoute.travelMode === "DRIVING"
+    && vehicleDirectionsRoute.departureIsDate && vehicleDirectionsRoute.departureTime > 0
+    && vehicleDirectionsRoute.trafficModel === "BEST_GUESS",
+    "Routes API를 사용할 수 없어도 Google 지도 길찾기로 교통 반영 시간을 계산합니다",
+    JSON.stringify(vehicleDirectionsRoute));
+
+  await evaluate(`(() => {
+    delete window.google;
+    window.__vehicleGoogleRouteMode = "error";
+    document.getElementById("vehicle-google-key-clear").click();
+  })()`);
 
   const vehicleSearchGoogleLinks = await evaluate(`(() => {
     const container = document.getElementById("vehicle-google-map-links");
@@ -2407,14 +2566,14 @@ try {
       autoEnd: document.getElementById("vehicle-end-auto").checked,
       status: document.getElementById("vehicle-route-status").textContent
     })`);
-    if (vehicleFallback.distance === "42.7" && vehicleFallback.endTime === "09:04"
+    if (vehicleFallback.distance === "51.2" && vehicleFallback.endTime === "09:17"
       && vehicleFallback.status.includes("도로 경로를 불러오지 못해")) break;
     await sleep(100);
   }
-  check(vehicleFallback.startTime === "08:00" && vehicleFallback.endTime === "09:04"
-    && vehicleFallback.distance === "42.7" && vehicleFallback.autoEnd
-    && vehicleFallback.status.includes("직선거리 기준") && vehicleFallback.status.includes("42.7 km")
-    && vehicleFallback.status.includes("약 64분") && vehicleFallback.status.includes("도로 경로를 불러오지 못해"),
+  check(vehicleFallback.startTime === "08:00" && vehicleFallback.endTime === "09:17"
+    && vehicleFallback.distance === "51.2" && vehicleFallback.autoEnd
+    && vehicleFallback.status.includes("직선거리 기준") && vehicleFallback.status.includes("51.2 km")
+    && vehicleFallback.status.includes("약 77분") && vehicleFallback.status.includes("도로 경로를 불러오지 못해"),
     "저장된 좌표로 도로 경로를 불러오지 못하면 직선거리와 평균 40km/h로 거리와 도착 시간을 자동 계산합니다",
     JSON.stringify(vehicleFallback));
 
@@ -2428,8 +2587,8 @@ try {
     autoEnd: document.getElementById("vehicle-end-auto").checked,
     status: document.getElementById("vehicle-route-status").textContent
   })`);
-  check(vehicleStartShift.endTime === "09:14" && vehicleStartShift.autoEnd
-    && vehicleStartShift.status.includes("08:10 출발 → 09:14 도착 예정"),
+  check(vehicleStartShift.endTime === "09:27" && vehicleStartShift.autoEnd
+    && vehicleStartShift.status.includes("08:10 출발 → 09:27 도착 예정"),
     "시작 시간을 바꾸면 예상 이동 시간만큼 도착 시간을 다시 계산합니다", JSON.stringify(vehicleStartShift));
 
   await evaluate(`(() => {
@@ -2442,7 +2601,7 @@ try {
     endTime: document.getElementById("vehicle-end-time").value,
     distance: document.getElementById("vehicle-distance").value
   })`);
-  check(!vehicleManualEnd.autoEnd && vehicleManualEnd.endTime === "09:30" && vehicleManualEnd.distance === "42.7",
+  check(!vehicleManualEnd.autoEnd && vehicleManualEnd.endTime === "09:30" && vehicleManualEnd.distance === "51.2",
     "도착 시간을 직접 바꾸면 자동 계산을 해제하고 입력값을 유지합니다", JSON.stringify(vehicleManualEnd));
 
   await evaluate(`document.getElementById("vehicle-segment-form").requestSubmit()`);
@@ -2456,7 +2615,7 @@ try {
     };
   })()`);
   check(vehicleAutoSaved.count === "1" && vehicleAutoSaved.summary.includes("08:10 → 09:30")
-    && vehicleAutoSaved.summary.includes("42.7 km") && vehicleAutoSaved.segment?.distance === 42.7
+    && vehicleAutoSaved.summary.includes("51.2 km") && vehicleAutoSaved.segment?.distance === 51.2
     && vehicleAutoSaved.segment?.endTime === "09:30" && vehicleAutoSaved.segment?.autoEnd === false,
     "자동 계산을 해제한 도착 시간과 자동 거리로 차량 기록을 저장합니다", JSON.stringify(vehicleAutoSaved));
 
@@ -2487,7 +2646,7 @@ try {
     submitLabel: document.querySelector("#vehicle-segment-form button[type=submit]").textContent
   })`);
   check(vehicleEditPreserved.from === "신라모노그램 하노이" && vehicleEditPreserved.startTime === "08:10"
-    && vehicleEditPreserved.endTime === "09:30" && vehicleEditPreserved.distance === "42.7" && !vehicleEditPreserved.autoEnd
+    && vehicleEditPreserved.endTime === "09:30" && vehicleEditPreserved.distance === "51.2" && !vehicleEditPreserved.autoEnd
     && vehicleEditPreserved.submitLabel.includes("수정"),
     "기존 기록을 수정할 때 저장된 거리·도착 시간과 자동 계산 설정을 그대로 불러옵니다", JSON.stringify(vehicleEditPreserved));
   await evaluate(`(() => {
@@ -2500,7 +2659,7 @@ try {
     autoEnd: document.getElementById("vehicle-end-auto").checked,
     status: document.getElementById("vehicle-route-status").textContent
   })`);
-  check(vehicleAutoRecheck.autoEnd && vehicleAutoRecheck.endTime === "09:14"
+  check(vehicleAutoRecheck.autoEnd && vehicleAutoRecheck.endTime === "09:27"
     && vehicleAutoRecheck.status.includes("도착 예정"),
     "자동 계산을 다시 켜면 저장된 좌표의 예상 이동 시간으로 도착 시간을 다시 계산합니다", JSON.stringify(vehicleAutoRecheck));
   await evaluate(`document.getElementById("vehicle-edit-cancel").click()`);
@@ -2515,7 +2674,7 @@ try {
     };
   })()`);
   check(vehicleEditCanceled.endTime === "09:30" && vehicleEditCanceled.autoEnd === false
-    && vehicleEditCanceled.distance === 42.7 && vehicleEditCanceled.formEmpty,
+    && vehicleEditCanceled.distance === 51.2 && vehicleEditCanceled.formEmpty,
     "수정을 취소하면 저장된 도착 시간과 자동 계산 설정이 유지됩니다", JSON.stringify(vehicleEditCanceled));
 
   await evaluate(`(() => {
@@ -2618,13 +2777,13 @@ try {
       autoEnd: document.getElementById("vehicle-end-auto").checked,
       status: document.getElementById("vehicle-route-status").textContent
     })`);
-    if (vehicleImportedRoute.distance === "15.2" && vehicleImportedRoute.endTime === "09:23"
+    if (vehicleImportedRoute.distance === "18.3" && vehicleImportedRoute.endTime === "09:27"
       && vehicleImportedRoute.status.includes("도로 경로를 불러오지 못해")) break;
     await sleep(100);
   }
-  check(vehicleImportedRoute.distance === "15.2" && vehicleImportedRoute.endTime === "09:23"
+  check(vehicleImportedRoute.distance === "18.3" && vehicleImportedRoute.endTime === "09:27"
     && vehicleImportedRoute.autoEnd && vehicleImportedRoute.status.includes("직선거리 기준")
-    && vehicleImportedRoute.status.includes("약 23분"),
+    && vehicleImportedRoute.status.includes("약 27분"),
     "백업으로 복원한 위치 좌표로도 거리와 도착 시간을 자동 계산합니다", JSON.stringify(vehicleImportedRoute));
 
   const vehicleLegacyPayload = '{"version":3,"locations":["구 백업 위치"],"records":[{"date":"2001-01-07","updatedAt":1700000000000,"segments":[{"id":"legacy-3","from":"숙소","startTime":"07:00","to":"공장","endTime":"08:00","distance":10}]}]}';
@@ -2695,7 +2854,7 @@ try {
       count: document.getElementById("vehicle-segment-count").textContent,
       titles: [...document.querySelectorAll("#vehicle-segments .vehicle-segment-title")].map(el => el.textContent),
       stored: todayRecord?.segments || [],
-      arrivalMatches: (todayRecord?.segments || []).every(item => item.endTime === addMinutes(item.startTime, 64)),
+      arrivalMatches: (todayRecord?.segments || []).every(item => item.endTime === addMinutes(item.startTime, 77)),
       monthDays: document.getElementById("vehicle-month-days").textContent,
       monthSegments: document.getElementById("vehicle-month-segments").textContent,
       monthKm: document.getElementById("vehicle-month-km").textContent
@@ -2706,9 +2865,9 @@ try {
     && vehiclePreset.titles.some(title => title.includes("SEVT 타이응우옌 → 신라모노그램 하노이"))
     && vehiclePreset.stored.length === 2
     && vehiclePreset.stored.every(item => /^\d{2}:\d{2}$/.test(item.startTime) && item.startTime !== item.endTime
-      && item.from && item.to && item.distance === 42.7 && item.autoEnd === true)
+      && item.from && item.to && item.distance === 51.2 && item.autoEnd === true)
     && vehiclePreset.arrivalMatches
-    && vehiclePreset.monthDays === "1일" && vehiclePreset.monthSegments === "2" && vehiclePreset.monthKm === "85.4 km",
+    && vehiclePreset.monthDays === "1일" && vehiclePreset.monthSegments === "2" && vehiclePreset.monthKm === "102.4 km",
     "출근·퇴근 빠른 기록이 저장된 좌표로 거리와 도착 예정 시간을 자동 계산해 두 구간을 추가합니다", JSON.stringify(vehiclePreset));
 
   const vehicleNowTime = await evaluate(`(() => {
@@ -2839,6 +2998,7 @@ try {
       }
       return window.__vehicleGoogleMapRealFetch(input, init);
     };
+    document.getElementById("vehicle-date").value = "2001-01-04";
     const start = document.getElementById("vehicle-start-time");
     start.value = "08:00";
     start.dispatchEvent(new Event("input", { bubbles: true }));
@@ -2884,8 +3044,8 @@ try {
   }
   check(googleMapFirstPick.from === "Hoan Kiem Lake, Đinh Tiên Hoàng" && googleMapFirstPick.fromPins === 1 && googleMapFirstPick.mapBounds
     && googleMapPicked.to === "Hanoi Opera House, Tràng Tiền"
-    && googleMapPicked.startTime === "08:00" && googleMapPicked.endTime === "08:21" && googleMapPicked.distance === "12.3"
-    && googleMapPicked.status.includes("도로 경로 OSRM") && googleMapPicked.status.includes("약 21분")
+    && googleMapPicked.startTime === "08:00" && googleMapPicked.endTime === "08:30" && googleMapPicked.distance === "12.3"
+    && googleMapPicked.status.includes("도로 경로 OSRM") && googleMapPicked.status.includes("약 30분")
     && googleMapPicked.fromPins === 1 && googleMapPicked.toPins === 1
     && googleMapPicked.activeMarkers === 2 && googleMapPicked.activePolylines === 1 && googleMapPicked.routePathLength === 3
     && googleMapPicked.bounds?.north >= 21.0362 && googleMapPicked.bounds?.south <= 21.02858
@@ -2962,7 +3122,9 @@ try {
       };
     })()`);
     if (googleMapResaved.mapCount > googleMapCountBeforeResave && googleMapResaved.googleMapClass
-      && !googleMapResaved.pickDisabled && googleMapResaved.activePolylines >= 1) break;
+      && !googleMapResaved.pickDisabled && googleMapResaved.activePolylines >= 1
+      && googleMapResaved.routePathLength === 3
+      && googleMapResaved.routeStatus.includes("도로 경로 OSRM")) break;
     await sleep(100);
   }
   check(googleMapResaved.mapCount === googleMapCountBeforeResave + 1 && googleMapResaved.googleMapClass
