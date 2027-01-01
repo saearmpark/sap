@@ -129,19 +129,21 @@
     return rest ? `${hours}시간 ${rest}분` : `${hours}시간`;
   }
 
-  // 검색어·작가·갈래 조건에 맞는 책만 골라냅니다.
+  // 검색어·분류·작가·갈래 조건에 맞는 책만 골라냅니다.
   function filterBooks(books, filters) {
     const list = Array.isArray(books) ? books : [];
     const options = filters || {};
     const query = String(options.query == null ? "" : options.query).trim().toLocaleLowerCase("ko");
+    const category = String(options.category == null ? "" : options.category).trim();
     const author = String(options.author == null ? "" : options.author).trim();
     const genre = String(options.genre == null ? "" : options.genre).trim();
     return list.filter((book) => {
       if (!book) return false;
+      if (category && (book.category || "한국 문학") !== category) return false;
       if (author && book.author !== author) return false;
       if (genre && book.genre !== genre) return false;
       if (!query) return true;
-      const haystack = [book.title, book.author, book.year, book.genre, book.blurb]
+      const haystack = [book.title, book.author, book.year, book.genre, book.category, book.source, book.blurb]
         .filter((part) => part != null && part !== "")
         .join(" ")
         .toLocaleLowerCase("ko");
@@ -155,7 +157,7 @@
   }
 
   // 글자 폭(columns)과 줄 수(rows)를 기준으로 실제 책 쪽처럼 페이지 경계를 잡습니다.
-  function paginateLines(text, columns, rows, firstRows) {
+  function paginateLines(text, columns, rows, firstRows, wordWrap) {
     const source = String(text == null ? "" : text);
     const cols = Math.max(2, Math.floor(Number(columns)) || 30);
     const maxRows = Math.max(1, Math.floor(Number(rows)) || 12);
@@ -173,6 +175,18 @@
         while (offset < length) {
           let chunk = Math.min(cols, length - offset);
           if (offset + chunk < length) {
+            if (wordWrap) {
+              const sliceStart = position + offset;
+              const maxEnd = sliceStart + chunk;
+              let spaceIdx = -1;
+              for (let idx = maxEnd; idx > sliceStart + Math.floor(cols * 0.45); idx -= 1) {
+                if (source[idx] === " ") {
+                  spaceIdx = idx;
+                  break;
+                }
+              }
+              if (spaceIdx > sliceStart) chunk = spaceIdx - sliceStart + 1;
+            }
             const code = source.charCodeAt(position + offset + chunk - 1);
             if (code >= 0xd800 && code <= 0xdbff) chunk -= 1;
             if (chunk < 1) chunk = 1;
@@ -212,6 +226,7 @@
   // 책 전체를 장별로 나누고 각 쪽에 전체 글자 위치(anchor)를 붙입니다.
   function buildPages(book, columns, rows) {
     const chapters = book && Array.isArray(book.chapters) ? book.chapters : [];
+    const wordWrap = Boolean(book && book.language === "en");
     const pages = [];
     let offset = 0;
     for (let chapterIndex = 0; chapterIndex < chapters.length; chapterIndex += 1) {
@@ -222,7 +237,8 @@
         text,
         columns,
         rows,
-        hasTitle ? Math.max(1, Math.floor(Number(rows) || 12) - 3) : rows
+        hasTitle ? Math.max(1, Math.floor(Number(rows) || 12) - 3) : rows,
+        wordWrap
       );
       for (let localIndex = 0; localIndex < ranges.length; localIndex += 1) {
         const range = ranges[localIndex];
@@ -264,6 +280,7 @@
   const readerView = document.getElementById("reader-view");
   const bookList = document.getElementById("book-list");
   const librarySearch = document.getElementById("library-search");
+  const categoryFilter = document.getElementById("category-filter");
   const authorFilter = document.getElementById("author-filter");
   const genreFilter = document.getElementById("genre-filter");
   const filterReset = document.getElementById("filter-reset");
@@ -371,7 +388,7 @@
   let settings = loadSettings();
   let catalog = [];
   let catalogMeta = null;
-  let filterState = { query: "", author: "", genre: "" };
+  let filterState = { query: "", category: "", author: "", genre: "" };
   let current = null;
   let openRequestId = 0;
   let resizeTimer = 0;
@@ -424,16 +441,18 @@
     }
     const authors = new Set(catalog.map((book) => book.author).filter(Boolean));
     const chars = catalog.reduce((sum, book) => sum + (Number(book.charCount) || 0), 0);
-    libraryStats.textContent = `${catalog.length}편 · 작가 ${authors.size}명 · ${formatNumber(chars)}자`;
+    const categories = new Set(catalog.map((book) => book.category || "한국 문학"));
+    libraryStats.textContent = `${catalog.length}편 · 작가 ${authors.size}명 · ${categories.size}개 분류 · ${formatNumber(chars)}자`;
   }
 
   function renderProvenance() {
     if (!catalogMeta) return;
-    const notice = catalogMeta.notice || "저작권 보호 기간이 만료된 한국어 문학 원문을 한국어 위키문헌에서 가져와 정리했습니다.";
+    const notice = catalogMeta.notice || "저작권 보호 기간이 만료된 한국 문학과 세계 명작 한국어 번역·번안본을 한국어 위키문헌에서 가져와 정리했습니다.";
     libraryProvenance.innerHTML = `${escapeHtml(notice)} 원문 출처: <a href="https://ko.wikisource.org/" target="_blank" rel="noopener noreferrer">한국어 위키문헌</a> · 수록작은 모두 퍼블릭 도메인입니다.`;
   }
 
   function setSelectOptions(select, values, allLabel) {
+    if (!select) return;
     const previous = select.value;
     select.innerHTML = [
       `<option value="">${escapeHtml(allLabel)}</option>`,
@@ -443,16 +462,18 @@
   }
 
   function updateFilterOptions() {
+    const categories = [...new Set(catalog.map((book) => book.category || "한국 문학"))];
     const authors = [...new Set(catalog.map((book) => book.author).filter(Boolean))]
       .sort((left, right) => left.localeCompare(right, "ko"));
     const genres = [...new Set(catalog.map((book) => book.genre).filter(Boolean))];
+    setSelectOptions(categoryFilter, categories, "모든 분류");
     setSelectOptions(authorFilter, authors, "모든 작가");
     setSelectOptions(genreFilter, genres, "모든 갈래");
   }
 
   function renderCatalog() {
     const filtered = filterBooks(catalog, filterState);
-    const isFiltered = Boolean(filterState.query || filterState.author || filterState.genre);
+    const isFiltered = Boolean(filterState.query || filterState.category || filterState.author || filterState.genre);
     libraryCount.textContent = catalog.length
       ? (isFiltered ? `${filtered.length}편 / 전체 ${catalog.length}편` : `${catalog.length}편`)
       : "";
@@ -475,6 +496,7 @@
           ? `${percent}% · 이어 읽기`
           : "아직 읽지 않음";
       const genreLabel = book.genre === "장편소설" ? "장편" : book.genre === "단편소설" ? "단편" : (book.genre || "");
+      const langBadge = book.language === "en" ? '<span class="reading-book-lang">EN</span>' : "";
       const metaParts = [
         book.author,
         `${book.year}년`,
@@ -492,7 +514,7 @@
           <span class="reading-book-info">
             <span class="reading-book-head">
               <span class="reading-book-title">${escapeHtml(book.title)}</span>
-              <span class="reading-book-genre">${escapeHtml(genreLabel)}</span>
+              <span class="reading-book-badges">${langBadge}<span class="reading-book-genre">${escapeHtml(genreLabel)}</span></span>
             </span>
             <span class="reading-book-meta">${escapeHtml(metaParts.join(" · "))}</span>
             <span class="reading-book-blurb">${escapeHtml(book.blurb || "")}</span>
@@ -642,11 +664,15 @@
     const lineHeight = parseFloat(style.lineHeight) || fontSize * settings.lineHeight;
     const width = pageText.clientWidth || rect.width || 560;
     const height = pageText.clientHeight || rect.height || 420;
-    const sample = "가나다라마바사아자차카타파하".repeat(2);
+    const isEn = Boolean(current && current.book && current.book.language === "en");
+    const sample = isEn
+      ? "The quick brown fox jumps over the lazy dog and reads classic tales."
+      : "가나다라마바사아자차카타파하".repeat(2);
+    measureEl.style.fontFamily = isEn ? 'Georgia, "Times New Roman", "Noto Serif", serif' : "";
     measureEl.textContent = sample;
     const sampleWidth = measureEl.getBoundingClientRect().width;
-    const charWidth = sampleWidth > 0 ? sampleWidth / sample.length : fontSize;
-    const columns = Math.max(10, Math.floor((width * 0.98) / Math.max(charWidth, fontSize * 0.5)) - 1);
+    const charWidth = sampleWidth > 0 ? sampleWidth / sample.length : fontSize * (isEn ? 0.52 : 1);
+    const columns = Math.max(10, Math.floor((width * (isEn ? 0.96 : 0.98)) / Math.max(charWidth, fontSize * 0.35)) - 1);
     const rows = Math.max(4, Math.floor((height * 0.99) / Math.max(lineHeight, fontSize * 0.8)) - 1);
     return { columns, rows };
   }
@@ -926,6 +952,7 @@
       setLibraryStatus("");
       readerTitle.textContent = book.title;
       readerAuthor.textContent = `${book.author} · ${book.year}년 · ${book.source || "한국어 위키문헌"}`;
+      pageText.setAttribute("lang", book.language === "en" ? "en" : "ko");
       document.title = `${book.title} — 사피엔스 독서`;
       shelfView.hidden = true;
       readerView.hidden = false;
@@ -1037,6 +1064,12 @@
     filterState.query = librarySearch.value;
     renderCatalog();
   });
+  if (categoryFilter) {
+    categoryFilter.addEventListener("change", () => {
+      filterState.category = categoryFilter.value;
+      renderCatalog();
+    });
+  }
   authorFilter.addEventListener("change", () => {
     filterState.author = authorFilter.value;
     renderCatalog();
@@ -1046,8 +1079,9 @@
     renderCatalog();
   });
   filterReset.addEventListener("click", () => {
-    filterState = { query: "", author: "", genre: "" };
+    filterState = { query: "", category: "", author: "", genre: "" };
     librarySearch.value = "";
+    if (categoryFilter) categoryFilter.value = "";
     authorFilter.value = "";
     genreFilter.value = "";
     renderCatalog();

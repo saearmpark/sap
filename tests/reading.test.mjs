@@ -137,19 +137,21 @@ test("formatMinutes shows minutes and hours", () => {
   assert.equal(formatMinutes(509), "8시간 29분");
 });
 
-test("filterBooks narrows by search words, author, and genre", () => {
+test("filterBooks narrows by search words, category, author, and genre", () => {
   const books = [
-    { title: "상록수", author: "심훈", year: 1935, genre: "장편소설", blurb: "농촌 운동을 그린 작품" },
-    { title: "날개", author: "이상", year: 1936, genre: "단편소설", blurb: "박제가 되어 버린 천재" },
-    { title: "소금", author: "강경애", year: 1934, genre: "장편소설", blurb: "간도 농민의 삶" }
+    { title: "상록수", author: "심훈", year: 1935, genre: "장편소설", category: "한국 문학", blurb: "농촌 운동을 그린 작품" },
+    { title: "날개", author: "이상", year: 1936, genre: "단편소설", category: "한국 문학", blurb: "박제가 되어 버린 천재" },
+    { title: "사랑의 선물", author: "방정환 (편역)", year: 1922, genre: "세계명작", category: "세계 문학", blurb: "세계 명작 10편 번안집" },
+    { title: "털보 장사", author: "오스카 와일드 · 방정환", year: 1922, genre: "동화", category: "세계 문학", blurb: "이기적인 거인 번안작" }
   ];
   const titles = (filters) => Array.from(filterBooks(books, filters), (book) => book.title);
-  assert.equal(filterBooks(books, {}).length, 3);
-  assert.deepEqual(titles({ query: "농" }), ["상록수", "소금"]);
+  assert.equal(filterBooks(books, {}).length, 4);
+  assert.deepEqual(titles({ query: "번안" }), ["사랑의 선물", "털보 장사"]);
   assert.deepEqual(titles({ query: "이상 날개" }), ["날개"]);
-  assert.deepEqual(titles({ author: "심훈" }), ["상록수"]);
-  assert.deepEqual(titles({ genre: "장편소설" }), ["상록수", "소금"]);
-  assert.deepEqual(titles({ author: "강경애", genre: "단편소설" }), []);
+  assert.deepEqual(titles({ category: "세계 문학" }), ["사랑의 선물", "털보 장사"]);
+  assert.deepEqual(titles({ category: "한국 문학", author: "심훈" }), ["상록수"]);
+  assert.deepEqual(titles({ genre: "장편소설" }), ["상록수"]);
+  assert.deepEqual(titles({ author: "심훈", genre: "단편소설" }), []);
   assert.deepEqual(titles({ query: "없는 작품" }), []);
   assert.equal(filterBooks(null, {}).length, 0);
 });
@@ -231,9 +233,21 @@ test("buildPages maps chapters to contiguous anchors", () => {
   assert.equal(emptyBook.totalChars, 0);
 });
 
+test("paginateLines wraps English text at word boundaries when wordWrap is enabled", () => {
+  const text = "It is a truth universally acknowledged that a single man in possession of a good fortune must be in want of a wife.";
+  const pages = paginateLines(text, 24, 2, 2, true);
+  assert.ok(pages.length > 1);
+  assert.equal(pages[0].start, 0);
+  assert.equal(pages.at(-1).end, text.length);
+  for (let index = 0; index < pages.length - 1; index += 1) {
+    assert.equal(pages[index].end, pages[index + 1].start);
+    assert.equal(text[pages[index].end - 1], " ", "English line break should fall on whitespace");
+  }
+});
+
 test("reading catalog entries match their book files", () => {
   const catalog = JSON.parse(readFileSync(new URL("../reading/catalog.json", import.meta.url), "utf8"));
-  assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 20);
+  assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 35);
   assert.ok(catalog.notice && catalog.source);
 
   const ids = new Set();
@@ -245,7 +259,9 @@ test("reading catalog entries match their book files", () => {
     assert.ok(book.title && book.author && book.genre && book.blurb, `missing metadata: ${book.id}`);
     assert.ok(Number.isInteger(book.year) && book.year >= 1900 && book.year <= 1950, `odd year: ${book.id}`);
     assert.equal(book.rights, "퍼블릭 도메인");
-    assert.match(book.sourceUrl, /^https:\/\/ko\.wikisource\.org\/wiki\//);
+    assert.match(book.sourceUrl, /^https:\/\/ko\.wikisource\.org\/wiki\//, `unexpected sourceUrl: ${book.id}`);
+    assert.equal(book.language, "ko", `expected Korean book: ${book.id}`);
+    assert.ok(book.category === "한국 문학" || book.category === "세계 문학", `unexpected category: ${book.id}`);
     assert.ok(Number.isInteger(book.chapterCount) && book.chapterCount > 0);
     assert.ok(Number.isInteger(book.charCount) && book.charCount > 0);
     assert.ok(Number.isInteger(book.minutes) && book.minutes > 0);
@@ -264,11 +280,12 @@ test("reading catalog entries match their book files", () => {
         assert.equal(typeof paragraph, "string");
         assert.ok(paragraph.trim().length > 0, `blank paragraph: ${book.id}`);
         assert.ok(!/\{\{|\}\}|\[\[|\]\]/.test(paragraph), `wiki markup left in ${book.id}`);
+        assert.ok(!/Public domainPublic domainfalsefalse/i.test(paragraph), `license text left in ${book.id}`);
         chars += paragraph.length;
       }
     }
     assert.equal(chars, book.charCount, `charCount mismatch: ${book.id}`);
     totalChars += chars;
   }
-  assert.ok(totalChars > 500000, "library should contain the collected works");
+  assert.ok(totalChars > 600000, "library should contain Korean and translated world classics");
 });

@@ -1,6 +1,6 @@
 {
   "updated": "2027-01-01",
-  "notice": "저작권 보호 기간이 만료된 한국어 문학 원문을 한국어 위키문헌에서 가져와 정리했습니다.",
+  "notice": "저작권 보호 기간이 만료된 한국 문학과 세계 명작 한국어 번역·번안본을 한국어 위키문헌에서 가져와 정리했습니다.",
   "source": "한국어 위키문헌",
   "books": [
     {
@@ -15,7 +15,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 17,
       "charCount": 244236,
-      "minutes": 509
+      "minutes": 509,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "salt",
@@ -29,7 +31,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 6,
       "charCount": 41192,
-      "minutes": 86
+      "minutes": 86,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "wing",
@@ -43,7 +47,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 22184,
-      "minutes": 46
+      "minutes": 46,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "spider-meets-pig",
@@ -57,7 +63,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 14114,
-      "minutes": 29
+      "minutes": 29,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "jongsaenggi",
@@ -71,7 +79,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 18918,
-      "minutes": 39
+      "minutes": 39,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "tedium",
@@ -85,7 +95,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 7,
       "charCount": 10474,
-      "minutes": 22
+      "minutes": 22,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "donghae",
@@ -99,7 +111,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 6,
       "charCount": 17094,
-      "minutes": 36
+      "minutes": 36,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "bongbyeolgi",
@@ -113,7 +127,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 4,
       "charCount": 5195,
-      "minutes": 11
+      "minutes": 11,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "bob-hair",
@@ -127,7 +143,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 6662,
-      "minutes": 14
+      "minutes": 14,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "silhwa",
@@ -141,7 +159,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 9,
       "charCount": 9109,
-      "minutes": 19
+      "minutes": 19,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "good-luck-day",
@@ -155,7 +175,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 10060,
-      "minutes": 21
+      "minutes": 21,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "poor-wife",
@@ -169,7 +191,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 13562,
-      "minutes": 28
+      "minutes": 28,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "b-inspector",
@@ -183,7 +207,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 5238,
-      "minutes": 11
+      "minutes": 11,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "potato",
@@ -197,7 +223,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 6096,
-      "minutes": 13
+      "minutes": 13,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "baettaragi",
@@ -211,7 +239,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 12317,
-      "minutes": 26
+      "minutes": 26,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "flame-sonata",
@@ -225,7 +255,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 18466,
-      "minutes": 38
+      "minutes": 38,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "red-mountain",
@@ -239,7 +271,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 5046,
-      "minutes": 11
+      "minutes": 11,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "buckwheat",
@@ -253,7 +287,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 8122,
-      "minutes": 17
+      "minutes": 17,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "ready-made-life",
@@ -267,7 +303,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 11,
       "charCount": 23285,
-      "minutes": 49
+      "minutes": 49,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "chisuk",
@@ -281,7 +319,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 13628,
-      "minutes": 28
+      "minutes": 28,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "waterwheel",
@@ -295,7 +335,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 12167,
-      "minutes": 25
+      "minutes": 25,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "camellia",
@@ -309,7 +351,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 6809,
-      "minutes": 14
+      "minutes": 14,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "gold-bean-field",
@@ -323,7 +367,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 10288,
-      "minutes": 21
+      "minutes": 21,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "manmubang",
@@ -337,7 +383,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 22485,
-      "minutes": 47
+      "minutes": 47,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "sudden-rain",
@@ -351,7 +399,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 11360,
-      "minutes": 24
+      "minutes": 24,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "mountain-traveler",
@@ -365,7 +415,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 1,
       "charCount": 9751,
-      "minutes": 20
+      "minutes": 20,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "escape",
@@ -379,7 +431,9 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 6,
       "charCount": 8726,
-      "minutes": 18
+      "minutes": 18,
+      "category": "한국 문학",
+      "language": "ko"
     },
     {
       "id": "red-flame",
@@ -393,7 +447,185 @@
       "rights": "퍼블릭 도메인",
       "chapterCount": 5,
       "charCount": 15352,
-      "minutes": 32
+      "minutes": 32,
+      "category": "한국 문학",
+      "language": "ko"
+    },
+    {
+      "id": "gift-of-love",
+      "title": "사랑의 선물",
+      "author": "방정환 (편역)",
+      "year": 1922,
+      "genre": "세계명작",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "오스카 와일드의 《행복한 왕자》, 샤를 페로의 《신데렐라》, 그림 형제와 안데르센의 동화 등 세계 명작 10편을 방정환이 우리말로 번안해 엮은 책.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EC%82%AC%EB%9E%91%EC%9D%98_%EC%84%A0%EB%AC%BC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 10,
+      "charCount": 76041,
+      "minutes": 158
+    },
+    {
+      "id": "hairy-giant",
+      "title": "털보 장사",
+      "author": "오스카 와일드 · 방정환",
+      "year": 1922,
+      "genre": "동화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "오스카 와일드의 명작 《이기적인 거인》을 방정환이 우리말로 따뜻하게 번안한 작품(1922년 《개벽》 발표).",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%ED%84%B8%EB%B3%B4_%EC%9E%A5%EC%82%AC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 7236,
+      "minutes": 15
+    },
+    {
+      "id": "makbo-good-bargain",
+      "title": "막보의 큰 장사",
+      "author": "그림 형제 · 방정환",
+      "year": 1924,
+      "genre": "동화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "그림 형제의 《좋은 거래》를 방정환이 구수한 우리말 해학으로 번안한 명작 동화(1924년 《어린이》 발표).",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EB%A7%89%EB%B3%B4%EC%9D%98_%ED%81%B0_%EC%9E%A5%EC%82%AC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 5,
+      "charCount": 6948,
+      "minutes": 14
+    },
+    {
+      "id": "gold-axe",
+      "title": "금도끼",
+      "author": "이솝 · 방정환",
+      "year": 1924,
+      "genre": "우화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "이솝 우화 《금도끼 은도끼》 이야기를 방정환이 어린이 눈높이에 맞게 들려주는 번안 우화.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EA%B8%88%EB%8F%84%EB%81%BC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 809,
+      "minutes": 2
+    },
+    {
+      "id": "country-mouse",
+      "title": "시골쥐 서울 구경",
+      "author": "이솝 · 방정환",
+      "year": 1926,
+      "genre": "우화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "이솝 우화 《시골 쥐와 도시 쥐》를 서울과 시골 풍경으로 유쾌하게 번안한 작품.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EC%8B%9C%EA%B3%A8%EC%A5%90_%EC%84%9C%EC%9A%B8_%EA%B5%AC%EA%B2%BD",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 4139,
+      "minutes": 9
+    },
+    {
+      "id": "greedy-land",
+      "title": "욕심쟁이 땅차지",
+      "author": "레프 톨스토이 · 방정환",
+      "year": 1926,
+      "genre": "우화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "욕심 많은 사내가 더 넓은 땅을 차지하려다 끝내 쓰러지는 이야기로, 톨스토이의 우화 계통을 방정환이 번안한 작품.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EC%9A%95%EC%8B%AC%EC%9F%81%EC%9D%B4_%EB%95%85%EC%B0%A8%EC%A7%80",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 1480,
+      "minutes": 3
+    },
+    {
+      "id": "blind-hunter",
+      "title": "눈 어두운 포수",
+      "author": "방정환 (인도 설화 번안)",
+      "year": 1923,
+      "genre": "우화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "인도 고전 설화집 《판차탄트라》의 〈소밀라카 이야기〉를 방정환이 지혜와 우정의 동화로 옮긴 작품.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EB%88%88_%EC%96%B4%EB%91%90%EC%9A%B4_%ED%8F%AC%EC%88%98",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 2639,
+      "minutes": 5
+    },
+    {
+      "id": "gift-not-gift",
+      "title": "선물 아닌 선물",
+      "author": "방정환 (세계 동화 번안)",
+      "year": 1924,
+      "genre": "동화",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "착한 마음과 재치를 통해 진정한 선물의 의미를 전하는 방정환의 번안 동화(1924년 《어린이》 발표).",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EC%84%A0%EB%AC%BC_%EC%95%84%EB%8B%8C_%EC%84%A0%EB%AC%BC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 2915,
+      "minutes": 6
+    },
+    {
+      "id": "strange-spring",
+      "title": "이상한 샘물",
+      "author": "방정환",
+      "year": 1923,
+      "genre": "동화",
+      "category": "한국 문학",
+      "language": "ko",
+      "blurb": "가난하지만 착한 노부부와 욕심 많은 이웃 영감의 대비를 통해 욕심의 끝을 그린 방정환 동화.",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EC%9D%B4%EC%83%81%ED%95%9C_%EC%83%98%EB%AC%BC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 1,
+      "charCount": 3447,
+      "minutes": 7
+    },
+    {
+      "id": "finding-sister",
+      "title": "동생을 찾으러",
+      "author": "방정환",
+      "year": 1925,
+      "genre": "동화",
+      "category": "한국 문학",
+      "language": "ko",
+      "blurb": "사라진 여동생 순희를 찾기 위해 창호가 벌이는 19장짜리 소년 탐정 동화(1925년 《어린이》 연재).",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EB%8F%99%EC%83%9D%EC%9D%84_%EC%B0%BE%EC%9C%BC%EB%9F%AC",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 18,
+      "charCount": 31744,
+      "minutes": 66
+    },
+    {
+      "id": "park-world-poems",
+      "title": "박용철 세계 명시선",
+      "author": "박용철 (역)",
+      "year": 1939,
+      "genre": "시집",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "시인 박용철이 옮긴 괴테, 실러, 릴케, 로버트 번스, 에밀리 브론테, 크리스티나 로제티, 오스카 와일드, 에밀리 디킨슨의 세계 명시 모음(1939년 《박용철 전집》 수록).",
+      "source": "한국어 위키문헌",
+      "sourceUrl": "https://ko.wikisource.org/wiki/%EB%B0%95%EC%9A%A9%EC%B2%A0_%EB%B2%88%EC%97%AD%EC%8B%9C%EC%A7%91",
+      "rights": "퍼블릭 도메인",
+      "chapterCount": 8,
+      "charCount": 8939,
+      "minutes": 19
     }
   ]
 }

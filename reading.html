@@ -4,13 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="한국어 위키문헌의 퍼블릭 도메인 문학 작품을 책처럼 넘겨 읽는 독서 페이지입니다. 작품 검색, 목차, 글자 크기 조절, 책갈피와 읽던 위치 저장을 지원합니다.">
+<meta name="description" content="한국어 위키문헌의 퍼블릭 도메인 한국 문학과 세계 명작 한국어 번역·번안 작품을 책처럼 넘겨 읽는 독서 페이지입니다. 분류·작가·갈래 검색, 목차, 글자 크기 조절, 책갈피와 읽던 위치 저장을 지원합니다.">
 <link rel="canonical" href="https://saearmpark.github.io/sap/reading.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — 독서">
-<meta property="og:description" content="한국어 위키문헌의 퍼블릭 도메인 문학 작품을 책처럼 넘겨 읽는 독서 페이지입니다. 작품 검색, 목차, 글자 크기 조절, 책갈피와 읽던 위치 저장을 지원합니다.">
+<meta property="og:description" content="한국어 위키문헌의 퍼블릭 도메인 한국 문학과 세계 명작 한국어 번역·번안 작품을 책처럼 넘겨 읽는 독서 페이지입니다. 분류·작가·갈래 검색, 목차, 글자 크기 조절, 책갈피와 읽던 위치 저장을 지원합니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/reading.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 독서</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-90">
+<link rel="stylesheet" href="assets/style.css?v=labels-91">
 <style>
   :root {
     --reading-paper: #fbf8f1;
@@ -145,6 +145,7 @@
   .reading-book-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
   .reading-book-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
   .reading-book-title { font-size: 15.5px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+  .reading-book-badges { display: flex; flex: none; gap: 4px; align-items: center; }
   .reading-book-genre {
     flex: none;
     padding: 2px 6px;
@@ -154,6 +155,16 @@
     font-family: var(--mono);
     font-size: 10.5px;
     line-height: 1.5;
+  }
+  .reading-book-lang {
+    flex: none;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    color: var(--ink-soft);
+    font-family: var(--mono);
+    font-size: 10px;
+    line-height: 1.4;
   }
   .reading-book-meta { color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
   .reading-book-blurb {
@@ -229,6 +240,15 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
     word-break: break-word;
+  }
+  .reading-text[lang="en"] {
+    font-family: Georgia, "Times New Roman", "Noto Serif", serif;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  .reading-text[lang="en"] .reading-paragraph {
+    overflow-wrap: break-word;
+    word-break: normal;
   }
   .reading-chapter-heading {
     margin: 0 0 0.85em;
@@ -484,11 +504,11 @@
 
     <div id="reading-app">
       <section id="shelf-view" aria-labelledby="shelf-heading">
-        <p class="reading-lead">저작권 보호 기간이 끝난 한국어 문학 작품을 원문 그대로 책처럼 넘겨 읽는 서재입니다. 작품을 고르면 목차와 책갈피, 글자 크기 조절을 이용해 이어 읽을 수 있습니다.</p>
+        <p class="reading-lead">저작권 보호 기간이 끝난 한국 문학과 세계 명작 한국어 번역·번안 작품을 원문 그대로 책처럼 넘겨 읽는 서재입니다. 분류·작가·갈래별 검색과 목차, 책갈피, 글자 크기 조절을 지원합니다.</p>
 
         <div class="reading-shelf-head">
           <div>
-            <h2 id="shelf-heading" class="reading-section-title">한국 공익 문학 서재</h2>
+            <h2 id="shelf-heading" class="reading-section-title">한국 · 세계 문학 서재</h2>
             <p id="library-stats" class="reading-stats"></p>
           </div>
           <span id="library-count" class="reading-result-count" aria-live="polite"></span>
@@ -498,6 +518,10 @@
           <label class="reading-filter reading-filter-search">
             <span class="reading-filter-label">검색</span>
             <input type="search" id="library-search" placeholder="제목, 작가, 줄거리로 찾기" autocomplete="off">
+          </label>
+          <label class="reading-filter">
+            <span class="reading-filter-label">분류</span>
+            <select id="category-filter"><option value="">모든 분류</option></select>
           </label>
           <label class="reading-filter">
             <span class="reading-filter-label">작가</span>
@@ -586,9 +610,9 @@
   </main>
 </div>
 
-<script src="assets/common.js?v=labels-90"></script>
-<script src="assets/auth.js?v=labels-90"></script>
-<script src="assets/reading.js?v=labels-90"></script>
-<script src="assets/theme.js?v=labels-90"></script>
+<script src="assets/common.js?v=labels-91"></script>
+<script src="assets/auth.js?v=labels-91"></script>
+<script src="assets/reading.js?v=labels-91"></script>
+<script src="assets/theme.js?v=labels-91"></script>
 </body>
 </html>
