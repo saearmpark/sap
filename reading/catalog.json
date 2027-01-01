@@ -668,6 +668,20 @@
       "sourceUrl": "https://books.littlesijak.com/read/crime-and-punishment-vol-3?lang=ko",
       "externalUrl": "https://books.littlesijak.com/read/crime-and-punishment-vol-3?lang=ko",
       "rights": "본문은 외부 사이트에서 읽기"
+    },
+    {
+      "id": "anna-karenina",
+      "title": "안나 카레니나",
+      "author": "레프 톨스토이",
+      "year": 1877,
+      "genre": "장편소설",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "안나와 브론스키의 사랑, 그리고 러시아 귀족 사회의 삶을 통해 사랑과 가족, 선택의 결과를 그린 톨스토이의 장편소설입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/anna-karenina?lang=ko",
+      "externalUrl": "https://books.littlesijak.com/read/anna-karenina?lang=ko",
+      "rights": "본문은 외부 사이트에서 읽기"
     }
   ]
 }

@@ -254,6 +254,8 @@ test("reading catalog entries match their book files", () => {
     assert.ok(book, `missing Crime and Punishment volume ${volume}`);
     assert.match(book.externalUrl, new RegExp(`^https://books\\.littlesijak\\.com/read/crime-and-punishment-vol-${volume}\\?`));
   }
+  const annaKarenina = catalog.books.find((book) => book.id === "anna-karenina");
+  assert.equal(annaKarenina?.externalUrl, "https://books.littlesijak.com/read/anna-karenina?lang=ko");
 
   const ids = new Set();
   let totalChars = 0;
