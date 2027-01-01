@@ -277,15 +277,11 @@ try {
       making: [...items("제작")].map(link => ({ label: link.textContent.trim(), href: link.getAttribute("href") }))
     };
   })()`);
-  const learningItems = Object.fromEntries(learnAndMakeNav.learning.map(item => [item.label, item.href]));
-  check(learnAndMakeNav.learning.length === 4
-    && learningItems["웹"] === "manual.html"
-    && learningItems["영어"] === "english.html"
-    && learningItems["베트남어"] === "vietnamese.html"
-    && learningItems["독서"] === "reading.html"
+  check(learnAndMakeNav.learning.length === 1
+    && learnAndMakeNav.learning[0].href === "reading.html"
     && learnAndMakeNav.making.length === 1
     && learnAndMakeNav.making[0].href === "game.html",
-    "학습 메뉴에 웹·영어·베트남어·독서가, 제작 메뉴에 앱·게임이 있습니다", JSON.stringify(learnAndMakeNav));
+    "학습 메뉴에는 독서, 제작 메뉴에는 게임이 있습니다", JSON.stringify(learnAndMakeNav));
 
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),
@@ -1062,7 +1058,7 @@ try {
   }
   check(pageErrors.length === 0, "호텔 주변 지도 페이지에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
 
-  for (const page of ["manual.html", "english.html", "vietnamese.html", "calendar.html"]) {
+  for (const page of ["calendar.html"]) {
     await navigate(page, 600);
     const info = await evaluate(`({
       nav: document.querySelectorAll(".nav-submenu a").length,
@@ -3208,100 +3204,6 @@ try {
   check(pageErrors.length === 0, "Google 지도 대체에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
   await evaluate(`localStorage.removeItem("sap-vietnam-google-places-key-v1")`);
 
-  for (const page of ["english.html", "vietnamese.html"]) {
-    await navigate(page, 600);
-    const speechLang = page === "english.html" ? "en-US" : "vi-VN";
-    const speech = await evaluate(`({
-      api: Boolean(window.SapSpeech),
-      koreanOnly: window.SapSpeech?.pickVoice([{ name: "Microsoft Heami", lang: "ko-KR", localService: true }], ${JSON.stringify(speechLang)}) === null,
-      best: window.SapSpeech?.pickVoice([
-        { name: "Microsoft Heami", lang: "ko-KR", localService: true },
-        { name: "Google", lang: ${JSON.stringify(speechLang)}, localService: false }
-      ], ${JSON.stringify(speechLang)})?.lang || "",
-      notice: Boolean(document.getElementById("tts-notice")),
-      noticeHidden: document.getElementById("tts-notice")?.hidden === true
-    })`);
-    check(speech.api && speech.koreanOnly && speech.best === speechLang && speech.notice && speech.noticeHidden,
-      `${page} 음성 읽기가 엉뚱한 언어 음성으로 재생되지 않습니다`, JSON.stringify(speech));
-    const choices = await evaluate(`document.querySelectorAll("#topic-choices [data-topic-choice]").length`);
-    await evaluate(`document.getElementById("start-exam").click()`);
-    await sleep(400);
-    const exam = await evaluate(`({
-      question: document.getElementById("question-text")?.textContent?.trim() || "",
-      korean: document.getElementById("question-ko")?.textContent?.trim() || "",
-      progress: document.getElementById("exam-progress-label")?.textContent?.trim() || ""
-    })`);
-    check(choices >= 7 && exam.question.length > 5 && exam.korean.length > 3 && exam.progress.length > 0,
-      `${page} 모의고사가 시작됩니다`, JSON.stringify({ choices, ...exam }));
-    const sampleAnswer = page === "english.html"
-      ? "I live in Seoul. I usually watch movies on weekends because it helps me relax. For example, I watch movies with my family at home."
-      : "Mình sống ở Seoul. Mình thường xem phim vào cuối tuần vì nó giúp mình thư giãn. Ví dụ, mình xem phim với gia đình ở nhà.";
-    await evaluate(`(() => {
-      const input = document.getElementById("answer-input");
-      input.value = ${JSON.stringify(sampleAnswer)};
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      document.getElementById("submit-answer").click();
-    })()`);
-    await sleep(400);
-    const graded = await evaluate(`({
-      visible: !document.getElementById("evaluation").hidden,
-      grade: document.querySelector("#evaluation .grade-hero h3")?.textContent?.trim() || "",
-      score: document.querySelector("#evaluation .grade-score strong")?.textContent?.trim() || "",
-      tailored: document.querySelector("#evaluation .tailored-en")?.textContent?.trim() || ""
-    })`);
-    check(graded.visible && graded.grade.length > 0 && graded.score.length > 0 && graded.tailored.length > 10,
-      `${page} 답변 제출 시 등급과 맞춤 답안이 나옵니다`, JSON.stringify(graded));
-    const quest = await evaluate(`({
-      card: Boolean(document.querySelector("#missions .missions-list")),
-      missions: document.querySelectorAll("#missions .mission").length,
-      xp: window.SapMissions?.state().xp || 0,
-      label: document.querySelector("#missions .missions-eyebrow")?.textContent?.trim() || ""
-    })`);
-    check(quest.card && quest.missions === 3 && quest.xp > 0 && quest.label === "DAILY QUEST",
-      `${page} 오늘의 미션이 표시되고 학습이 XP로 쌓입니다`, JSON.stringify(quest));
-    check(pageErrors.length === 0, `${page} 모의고사 시작에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
-    await evaluate(`document.getElementById("tab-scripts").click()`);
-    await sleep(300);
-    const scripts = await evaluate(`({
-      visible: !document.getElementById("scripts").hidden,
-      topics: document.querySelectorAll("#script-list .script-card, #scripts .script-card").length,
-      vietnamese: document.querySelector("#scripts .script-en")?.textContent?.trim() || ""
-    })`);
-    await evaluate(`document.getElementById("tab-sentences").click()`);
-    await sleep(300);
-    const sentences = await evaluate(`({
-      visible: !document.getElementById("sentences").hidden,
-      text: document.getElementById("sentence-en")?.textContent?.trim() || "",
-      korean: document.getElementById("sentence-ko")?.textContent?.trim() || ""
-    })`);
-    check(scripts.visible && scripts.topics > 0 && scripts.vietnamese.length > 10,
-      `${page} 주제별 스크립트 탭이 표시됩니다`, JSON.stringify(scripts));
-    check(sentences.visible && sentences.text.length > 5 && sentences.korean.length > 3,
-      `${page} 암기 문장 탭이 표시됩니다`, JSON.stringify(sentences));
-    check(pageErrors.length === 0, `${page} 탭 전환에서 스크립트 오류가 없습니다`, pageErrors.join(" | "));
-  }
-
-  await navigate("vietnamese.html", 600);
-  await evaluate(`document.getElementById("tab-course").click()`);
-  await sleep(300);
-  const course = await evaluate(`({
-    visible: !document.getElementById("course").hidden,
-    steps: document.querySelectorAll("#course-steps [data-course-step]").length,
-    title: document.querySelector("#course-lesson h3")?.textContent?.trim() || "",
-    vocab: document.querySelectorAll("#course-lesson .course-vocab-item").length
-  })`);
-  check(course.visible && course.steps === 7 && course.vocab >= 4,
-    "베트남어 기초 과정 7단계가 표시됩니다", JSON.stringify(course));
-  await evaluate(`document.querySelector('#course-lesson [data-course-question="0"][data-course-option="2"]')?.click()`);
-  await sleep(300);
-  const courseQuiz = await evaluate(`({
-    feedback: document.querySelector("#course-lesson .course-feedback")?.textContent?.trim() || "",
-    correct: Boolean(document.querySelector("#course-lesson .course-option.is-correct"))
-  })`);
-  check(courseQuiz.correct && courseQuiz.feedback.includes("정답"),
-    "기초 과정 확인 문제가 채점됩니다", JSON.stringify(courseQuiz));
-  check(pageErrors.length === 0, "기초 과정에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
-
   const notFoundResponse = await fetch(`${base}/no-such-page`, { redirect: "manual" });
   const notFoundHtml = await notFoundResponse.text();
   check(notFoundResponse.status === 404, "없는 주소가 404 상태를 반환합니다", String(notFoundResponse.status));
@@ -3324,20 +3226,10 @@ try {
   const mobile = await evaluate(`({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
     skipLink: Boolean(document.querySelector(".skip-link")),
-    sidebar: Boolean(document.querySelector(".sidebar")),
-    missionsHome: Boolean(document.getElementById("missions-home")) && !document.getElementById("missions-home").hidden,
-    missionsText: document.getElementById("missions-home")?.textContent?.includes("오늘의 미션") || false
+    sidebar: Boolean(document.querySelector(".sidebar"))
   })`);
   check(mobile.overflow <= 1, "모바일에 가로 스크롤이 없습니다", String(mobile.overflow));
   check(mobile.skipLink && mobile.sidebar, "모바일에서도 사이드바와 바로가기가 유지됩니다");
-  check(mobile.missionsHome && mobile.missionsText, "홈에 오늘의 미션 요약이 표시됩니다", JSON.stringify(mobile));
-  await navigate("vietnamese.html", 600);
-  const mobileLearning = await evaluate(`({
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
-    missions: document.querySelectorAll("#missions .mission").length
-  })`);
-  check(mobileLearning.overflow <= 1 && mobileLearning.missions === 3,
-    "모바일 학습 페이지에 가로 스크롤이 없고 오늘의 미션이 보입니다", JSON.stringify(mobileLearning));
   await navigate("vehicle.html", 700);
   const mobileVehicle = await evaluate(`({
     overflow: document.documentElement.scrollWidth - window.innerWidth,
