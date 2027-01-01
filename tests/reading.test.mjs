@@ -258,6 +258,10 @@ test("reading catalog entries match their book files", () => {
   assert.equal(annaKarenina?.externalUrl, "https://books.littlesijak.com/read/anna-karenina?lang=ko");
   const capital = catalog.books.find((book) => book.id === "capital-vol-1");
   assert.equal(capital?.externalUrl, "https://books.littlesijak.com/read/capital-vol-1?lang=ko");
+  for (const id of ["don-quixote-part-1", "war-and-peace-vol-1", "analects-vol-1"]) {
+    const book = catalog.books.find((item) => item.id === id);
+    assert.ok(book?.externalUrl, `missing external link for ${id}`);
+  }
 
   const ids = new Set();
   let totalChars = 0;
@@ -266,7 +270,7 @@ test("reading catalog entries match their book files", () => {
     assert.ok(!ids.has(book.id), `duplicate id: ${book.id}`);
     ids.add(book.id);
     assert.ok(book.title && book.author && book.genre && book.blurb, `missing metadata: ${book.id}`);
-    assert.ok(Number.isInteger(book.year) && book.year >= 1800 && book.year <= 1950, `odd year: ${book.id}`);
+    assert.ok(Number.isInteger(book.year) && book.year >= -1000 && book.year <= 1950, `odd year: ${book.id}`);
     if (book.externalUrl) {
       assert.match(book.externalUrl, /^https:\/\//, `invalid externalUrl: ${book.id}`);
       assert.equal(book.sourceUrl, book.externalUrl);

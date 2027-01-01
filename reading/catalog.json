@@ -696,6 +696,48 @@
       "sourceUrl": "https://books.littlesijak.com/read/capital-vol-1?lang=ko",
       "externalUrl": "https://books.littlesijak.com/read/capital-vol-1?lang=ko",
       "rights": "본문은 외부 사이트에서 읽기"
+    },
+    {
+      "id": "don-quixote-part-1",
+      "title": "돈키호테 1권",
+      "author": "미겔 데 세르반테스",
+      "year": 1605,
+      "genre": "장편소설",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "기사도 이야기에 빠진 돈키호테가 산초 판사와 함께 모험을 떠나며 현실과 환상의 경계를 펼쳐 보이는 고전입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/don-quixote-part-1?lang=ko",
+      "externalUrl": "https://books.littlesijak.com/read/don-quixote-part-1?lang=ko",
+      "rights": "본문은 외부 사이트에서 읽기"
+    },
+    {
+      "id": "war-and-peace-vol-1",
+      "title": "전쟁과 평화 1권",
+      "author": "레프 톨스토이",
+      "year": 1869,
+      "genre": "장편소설",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "나폴레옹 전쟁기의 러시아 사회를 배경으로 여러 귀족 가문의 삶과 전쟁, 사랑과 역사의 흐름을 그린 대작입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/war-and-peace-vol-1?lang=ko",
+      "externalUrl": "https://books.littlesijak.com/read/war-and-peace-vol-1?lang=ko",
+      "rights": "본문은 외부 사이트에서 읽기"
+    },
+    {
+      "id": "analects-vol-1",
+      "title": "논어 1권",
+      "author": "공자",
+      "year": -479,
+      "genre": "철학·고전",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "공자와 제자들의 문답을 통해 배움과 수양, 사람 사이의 도리와 정치에 관한 생각을 전하는 동양 고전입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/analects-vol-1?lang=ko",
+      "externalUrl": "https://books.littlesijak.com/read/analects-vol-1?lang=ko",
+      "rights": "본문은 외부 사이트에서 읽기"
     }
   ]
 }
