@@ -18,13 +18,8 @@ public class SiteSettingsService {
     // assets/common.js의 NAV 항목과 같은 키를 사용합니다. 메뉴가 추가되면 이 목록도 함께 갱신하세요.
     private static final Set<String> ALLOWED_NAV_KEYS = Set.of(
             "index", "news", "stocks", "hotel", "manual", "english", "vietnamese",
-            "learn", "game", "reading", "board", "chat", "files", "apps",
+            "game", "reading", "board", "chat", "files", "apps",
             "translator", "translator-en", "calendar", "notifications", "profile", "login");
-
-    // assets/common.js의 APP_ITEMS와 learn.html의 data-app 값과 같은 키를 사용합니다.
-    private static final Set<String> ALLOWED_APP_KEYS = Set.of(
-            "todo", "notes", "expenses", "calculator", "gallery", "timer",
-            "unit", "password", "random", "contacts");
 
     private final SiteSettingRepository settings;
 
@@ -39,29 +34,12 @@ public class SiteSettingsService {
                 .orElseGet(List::of);
     }
 
-    public List<String> hiddenAppKeys() {
-        return settings.findById(SETTINGS_ID)
-                .map(SiteSetting::getHiddenAppKeys)
-                .map(value -> parseStoredKeys(value, ALLOWED_APP_KEYS))
-                .orElseGet(List::of);
-    }
-
     @Transactional
     public List<String> updateHiddenNavKeys(List<String> keys) {
         List<String> normalized = normalizeKeys(keys, ALLOWED_NAV_KEYS, "알 수 없는 메뉴 항목입니다: ");
         SiteSetting setting = settings.findById(SETTINGS_ID)
                 .orElseGet(() -> new SiteSetting(SETTINGS_ID, ""));
         setting.setHiddenNavKeys(String.join(",", normalized));
-        settings.save(setting);
-        return normalized;
-    }
-
-    @Transactional
-    public List<String> updateHiddenAppKeys(List<String> keys) {
-        List<String> normalized = normalizeKeys(keys, ALLOWED_APP_KEYS, "알 수 없는 앱 항목입니다: ");
-        SiteSetting setting = settings.findById(SETTINGS_ID)
-                .orElseGet(() -> new SiteSetting(SETTINGS_ID, ""));
-        setting.setHiddenAppKeys(String.join(",", normalized));
         settings.save(setting);
         return normalized;
     }

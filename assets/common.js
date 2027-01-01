@@ -33,7 +33,6 @@
       { href: "reading.html", label: "독서" }
     ] },
     { label: "제작", items: [
-      { href: "learn.html", label: "앱" },
       { href: "game.html", label: "게임" }
     ] },
     { label: "소통", items: [
@@ -63,26 +62,11 @@
     ] }
   ];
 
-  const APP_ITEMS = [
-    { key: "todo", label: "할 일 관리" },
-    { key: "notes", label: "메모장" },
-    { key: "expenses", label: "지출 관리" },
-    { key: "calculator", label: "간단 계산기" },
-    { key: "gallery", label: "갤러리" },
-    { key: "timer", label: "타이머" },
-    { key: "unit", label: "단위 변환기" },
-    { key: "password", label: "비밀번호 생성기" },
-    { key: "random", label: "랜덤 추첨기" },
-    { key: "contacts", label: "연락처 관리" }
-  ];
-
   const ACCOUNT_PAGES = ["admin.html"];
   const NAV_HIDDEN_KEY = "sap-nav-hidden-v1";
-  const APP_HIDDEN_KEY = "sap-app-hidden-v1";
   const NAV_SYNC_KEY = "sap-nav-settings-synced-at";
   const NAV_SYNC_INTERVAL = 5 * 60 * 1000;
   let hiddenNavKeys = readHiddenNav();
-  let hiddenAppKeys = readHiddenApps();
   let navSettingsRequest = null;
   const NOTIFICATION_CACHE_KEY = "sap-notifications-cache";
   const NOTIFICATION_SEEN_KEY = "sap-notifications-seen-v1";
@@ -156,31 +140,6 @@
     return [...next];
   }
 
-  function readHiddenApps() {
-    try {
-      const raw = JSON.parse(localStorage.getItem(APP_HIDDEN_KEY) || "[]");
-      return new Set(Array.isArray(raw) ? raw.filter(isNavKey) : []);
-    } catch {
-      return new Set();
-    }
-  }
-
-  function writeHiddenApps(keys) {
-    try { localStorage.setItem(APP_HIDDEN_KEY, JSON.stringify([...keys])); } catch {}
-  }
-
-  function applyHiddenApps(keys) {
-    const next = new Set((Array.isArray(keys) ? keys : []).filter(isNavKey));
-    const changed = next.size !== hiddenAppKeys.size
-      || [...next].some(key => !hiddenAppKeys.has(key));
-    hiddenAppKeys = next;
-    writeHiddenApps(next);
-    if (changed) {
-      document.dispatchEvent(new CustomEvent("sap:hidden-apps-changed", { detail: { hidden: [...next] } }));
-    }
-    return [...next];
-  }
-
   async function fetchUserData(key) {
     if (!window.SAPAuth?.getToken?.()) return null;
     const response = await window.SAPAuth.apiFetch(`${API_ROOT}/user-data/${encodeURIComponent(key)}`, {
@@ -220,7 +179,6 @@
         if (!response.ok) return null;
         const data = await response.json();
         const hidden = applyHiddenNav(Array.isArray(data.hidden) ? data.hidden : []);
-        if (Array.isArray(data.hiddenApps)) applyHiddenApps(data.hiddenApps);
         return hidden;
       } catch {
         return null;
@@ -662,15 +620,6 @@
       hiddenNavKeys = next;
       if (changed) renderSidebar();
     }
-    if (event.key === APP_HIDDEN_KEY) {
-      const next = readHiddenApps();
-      const changed = next.size !== hiddenAppKeys.size
-        || [...next].some(key => !hiddenAppKeys.has(key));
-      hiddenAppKeys = next;
-      if (changed) {
-        document.dispatchEvent(new CustomEvent("sap:hidden-apps-changed", { detail: { hidden: [...next] } }));
-      }
-    }
     if (event.key === NOTIFICATION_CACHE_KEY || event.key === NOTIFICATION_SEEN_KEY) {
       updateNotificationBadge();
     }
@@ -683,9 +632,9 @@
   });
 
   window.SAPCommon = {
-    API_ROOT, addDays, addMonths, appItems: () => APP_ITEMS.map(item => ({ ...item })), applyHiddenApps, applyHiddenNav,
+    API_ROOT, addDays, addMonths, applyHiddenNav,
     buildNotificationItems, clearNotificationState, escapeHtml, expandOccurrences, fetchUserData, fetchWithTimeout,
-    hiddenAppKeys: () => [...hiddenAppKeys], hiddenNavKeys: () => [...hiddenNavKeys], localDate, markNotificationSynced,
+hiddenNavKeys: () => [...hiddenNavKeys], localDate, markNotificationSynced,
     navItems, notificationUnreadCount, readCache, refreshNavSettings, refreshNotificationCache, relTime, renderSidebar,
     saveUserData, sortNotificationItems, updateNotificationBadge, withTimeout, writeCache
   };

@@ -277,15 +277,13 @@ try {
     };
   })()`);
   const learningItems = Object.fromEntries(learnAndMakeNav.learning.map(item => [item.label, item.href]));
-  const makingItems = Object.fromEntries(learnAndMakeNav.making.map(item => [item.label, item.href]));
   check(learnAndMakeNav.learning.length === 4
     && learningItems["웹"] === "manual.html"
     && learningItems["영어"] === "english.html"
     && learningItems["베트남어"] === "vietnamese.html"
     && learningItems["독서"] === "reading.html"
-    && learnAndMakeNav.making.length === 2
-    && makingItems["앱"] === "learn.html"
-    && makingItems["게임"] === "game.html",
+    && learnAndMakeNav.making.length === 1
+    && learnAndMakeNav.making[0].href === "game.html",
     "학습 메뉴에 웹·영어·베트남어·독서가, 제작 메뉴에 앱·게임이 있습니다", JSON.stringify(learnAndMakeNav));
 
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
@@ -1101,10 +1099,10 @@ try {
     && translatorReady.inputLanguage && translatorReady.memory && !translatorReady.photo
     && JSON.stringify(translatorReady.activeNav) === JSON.stringify(["한·베 말 번역기"])
     && translatorReady.talkOpen
-    && translatorReady.appEntries.length === 10
-    && !translatorReady.appEntries.includes("translator")
-    && !translatorReady.appEntries.includes("translator-en"),
-    "소통 메뉴에서 한·베 말 번역기를 바로 열면 사이드바 옆 본문 영역에 번역기와 메뉴가 활성 표시되고 앱 제작 목록에서는 빠집니다", JSON.stringify(translatorReady));
+    && translatorReady.appEntries.length === 2
+    && translatorReady.appEntries.includes("translator")
+    && translatorReady.appEntries.includes("translator-en"),
+    "소통 메뉴에서 한·베 말 번역기를 열고 번역기 선택 화면에 두 번역 언어가 표시됩니다", JSON.stringify(translatorReady));
   await evaluate(`(() => {
     const input = document.getElementById("translator-input");
     input.value = "Xin chào";
@@ -1276,47 +1274,6 @@ try {
     && translatorEnReady.talkOpen && !translatorEnReady.menuVisible,
     "소통 메뉴에서 한·영 말 번역기를 바로 열면 사이드바 옆 본문 영역에 번역기와 메뉴가 활성 표시됩니다", JSON.stringify(translatorEnReady));
   check(pageErrors.length === 0, "한·영 번역기에서 스크립트 오류가 없습니다", pageErrors.join(" | "));
-
-  await navigate("learn.html", 500);
-  const learnMenu = await evaluate(`({
-    menuVisible: !document.getElementById("app-menu").hidden,
-    apps: [...document.querySelectorAll("#app-menu [data-app]")].map(button => button.dataset.app),
-    activeNav: [...document.querySelectorAll(".nav-submenu a.active")].map(link => link.textContent.trim())
-  })`);
-  check(learnMenu.menuVisible && learnMenu.apps.length === 10
-    && learnMenu.apps.includes("gallery") && !learnMenu.apps.includes("drawing")
-    && !learnMenu.apps.includes("translator") && !learnMenu.apps.includes("translator-en")
-    && JSON.stringify(learnMenu.activeNav) === JSON.stringify(["앱"]),
-    "앱 제작 페이지에는 번역기 항목이 빠지고 제작 메뉴의 앱만 활성 표시됩니다", JSON.stringify(learnMenu));
-
-  await evaluate(`document.querySelector('#app-menu [data-app="gallery"]').click()`);
-  const galleryReady = await evaluate(`({
-    visible: !document.getElementById("app-gallery").hidden,
-    prompt: Boolean(document.getElementById("gallery-prompt")),
-    styleAbsent: !document.getElementById("gallery-style"),
-    ideas: document.querySelectorAll("[data-gallery-idea]").length,
-    generateDisabled: document.getElementById("gallery-generate").disabled,
-    previewHidden: document.getElementById("gallery-preview").hidden,
-    list: Boolean(document.getElementById("gallery-list")),
-    emptyMessage: document.querySelector("#gallery-list .gallery-empty")?.textContent || "",
-    loginVisible: !document.getElementById("gallery-login-link").hidden,
-    back: Boolean(document.querySelector("#app-gallery .app-back"))
-  })`);
-  check(galleryReady.visible && galleryReady.prompt && galleryReady.styleAbsent && galleryReady.ideas >= 3
-    && galleryReady.generateDisabled && galleryReady.previewHidden && galleryReady.list
-    && galleryReady.emptyMessage.includes("로그인") && galleryReady.loginVisible && galleryReady.back,
-    "앱 제작의 갤러리 앱은 스타일 선택 없이 AI 그림 입력과 미리보기, 로그인 안내와 내 갤러리 목록을 표시합니다",
-    JSON.stringify(galleryReady));
-  const galleryCode = await evaluate(`(() => {
-    document.querySelector('#app-menu [data-code-range="gallery"]').click();
-    const title = document.getElementById("app-code-title").textContent;
-    const content = document.getElementById("app-code-content").textContent;
-    const open = document.getElementById("app-code-dialog").open;
-    document.getElementById("app-code-close").click();
-    return { open, title, hasText: content.includes("galleryDrawApi") };
-  })()`);
-  check(galleryCode.open && galleryCode.title.includes("갤러리") && galleryCode.hasText,
-    "갤러리 코드 보기는 앱 소스 코드를 표시합니다", JSON.stringify(galleryCode));
 
   await navigate("vehicle.html", 700);
   const vehicleReady = await evaluate(`({

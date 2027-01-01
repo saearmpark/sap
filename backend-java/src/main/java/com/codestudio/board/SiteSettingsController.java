@@ -31,17 +31,12 @@ public class SiteSettingsController {
         if (request.hidden() != null) {
             settings.updateHiddenNavKeys(request.hidden());
         }
-        if (request.hiddenApps() != null) {
-            settings.updateHiddenAppKeys(request.hiddenApps());
-        }
         return displaySettings();
     }
 
     private Map<String, Object> displaySettings() {
-        return Map.of(
-                "hidden", settings.hiddenNavKeys(),
-                "hiddenApps", settings.hiddenAppKeys());
+        return Map.of("hidden", settings.hiddenNavKeys());
     }
 
-    public record NavSettingsRequest(List<String> hidden, List<String> hiddenApps) {}
+    public record NavSettingsRequest(List<String> hidden) {}
 }
