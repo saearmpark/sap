@@ -682,6 +682,20 @@
       "sourceUrl": "https://books.littlesijak.com/read/anna-karenina?lang=ko",
       "externalUrl": "https://books.littlesijak.com/read/anna-karenina?lang=ko",
       "rights": "본문은 외부 사이트에서 읽기"
+    },
+    {
+      "id": "capital-vol-1",
+      "title": "자본론 1권",
+      "author": "카를 마르크스",
+      "year": 1867,
+      "genre": "정치경제학",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "상품과 가치, 화폐와 자본의 형성을 분석하며 자본주의 생산 체계를 다루는 마르크스의 대표 저작입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/capital-vol-1?lang=ko",
+      "externalUrl": "https://books.littlesijak.com/read/capital-vol-1?lang=ko",
+      "rights": "본문은 외부 사이트에서 읽기"
     }
   ]
 }

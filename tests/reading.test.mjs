@@ -256,6 +256,8 @@ test("reading catalog entries match their book files", () => {
   }
   const annaKarenina = catalog.books.find((book) => book.id === "anna-karenina");
   assert.equal(annaKarenina?.externalUrl, "https://books.littlesijak.com/read/anna-karenina?lang=ko");
+  const capital = catalog.books.find((book) => book.id === "capital-vol-1");
+  assert.equal(capital?.externalUrl, "https://books.littlesijak.com/read/capital-vol-1?lang=ko");
 
   const ids = new Set();
   let totalChars = 0;
