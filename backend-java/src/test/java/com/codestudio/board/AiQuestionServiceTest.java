@@ -35,7 +35,7 @@ class AiQuestionServiceTest {
     private static final String ENDPOINT = "https://example.test/v1beta/interactions";
     private final ObjectMapper mapper = new ObjectMapper();
 
-    private AiQuestionService service(AiQuestionService.Transport transport, String apiKey) {
+    private AiQuestionService service(GeminiAiProvider.Transport transport, String apiKey) {
         return new AiQuestionService(mapper, transport, ENDPOINT, apiKey, "test-model",
                 Duration.ofSeconds(12), new AiRateLimiter(100, 60_000L, System::currentTimeMillis));
     }
@@ -51,7 +51,7 @@ class AiQuestionServiceTest {
             headers.set(requestHeaders);
             body.set(requestBody);
             timeout.set(requestTimeout);
-            return new AiQuestionService.UpstreamResponse(200, """
+            return new GeminiAiProvider.UpstreamResponse(200, """
                     {"id":"v1_test","status":"completed","steps":[
                       {"type":"model_output","content":[
                         {"type":"thought","text":"숨김"},
@@ -62,13 +62,15 @@ class AiQuestionServiceTest {
                     """);
         }, "secret-api-key");
 
-        String answer = service.ask(7L, "  하노이 날씨는?  ");
+        AiQuestionService.AskResult result = service.ask(7L, "  하노이 날씨는?  ");
 
-        assertEquals("첫째 문단\n둘째 문단", answer);
+        assertEquals("첫째 문단\n둘째 문단", result.answer());
+        assertEquals("gemini", result.providerId());
+        assertEquals("Gemini", result.providerName());
         assertEquals(URI.create(ENDPOINT), uri.get());
         assertEquals("application/json", headers.get().get("Content-Type"));
         assertEquals("secret-api-key", headers.get().get("x-goog-api-key"));
-        assertEquals(AiQuestionService.API_REVISION, headers.get().get("Api-Revision"));
+        assertEquals(GeminiAiProvider.API_REVISION, headers.get().get("Api-Revision"));
         assertEquals(Duration.ofSeconds(12), timeout.get());
         assertFalse(body.get().contains("secret-api-key"));
 
@@ -77,7 +79,7 @@ class AiQuestionServiceTest {
         assertEquals("하노이 날씨는?", requestJson.path("input").asText());
         assertFalse(requestJson.path("system_instruction").asText().isBlank());
         assertFalse(requestJson.path("store").asBoolean(true));
-        assertEquals(AiQuestionService.MAX_OUTPUT_TOKENS,
+        assertEquals(AiProvider.MAX_OUTPUT_TOKENS,
                 requestJson.path("generation_config").path("max_output_tokens").asInt());
         JsonNode format = requestJson.path("response_format");
         assertEquals("text", format.path("type").asText());
@@ -94,10 +96,10 @@ class AiQuestionServiceTest {
     @Test
     void acceptsTopLevelOutputText() {
         AiQuestionService service = service(
-                (u, h, b, t) -> new AiQuestionService.UpstreamResponse(200,
+                (u, h, b, t) -> new GeminiAiProvider.UpstreamResponse(200,
                         "{\"status\":\"completed\",\"output_text\":\"안녕하세요\"}"),
                 "api-key");
-        assertEquals("안녕하세요", service.ask(1L, "인사해줘"));
+        assertEquals("안녕하세요", service.ask(1L, "인사해줘").answer());
     }
 
     @Test
@@ -105,7 +107,7 @@ class AiQuestionServiceTest {
         AtomicInteger calls = new AtomicInteger();
         AiQuestionService service = service((uri, headers, body, timeout) -> {
             calls.incrementAndGet();
-            return new AiQuestionService.UpstreamResponse(200, "{\"output_text\":\"ok\"}");
+            return new GeminiAiProvider.UpstreamResponse(200, "{\"output_text\":\"ok\"}");
         }, "api-key");
 
         ResponseStatusException nullQuestion = assertThrows(ResponseStatusException.class,
@@ -124,7 +126,7 @@ class AiQuestionServiceTest {
         assertTrue(tooLong.getReason().contains("1000"));
         assertEquals(0, calls.get());
 
-        assertEquals("ok", service.ask(1L, "가".repeat(AiQuestionService.MAX_QUESTION_LENGTH)));
+        assertEquals("ok", service.ask(1L, "가".repeat(AiQuestionService.MAX_QUESTION_LENGTH)).answer());
         assertEquals(1, calls.get());
     }
 
@@ -133,7 +135,7 @@ class AiQuestionServiceTest {
         AtomicInteger calls = new AtomicInteger();
         AiQuestionService service = service((uri, headers, body, timeout) -> {
             calls.incrementAndGet();
-            return new AiQuestionService.UpstreamResponse(200, "{\"output_text\":\"ok\"}");
+            return new GeminiAiProvider.UpstreamResponse(200, "{\"output_text\":\"ok\"}");
         }, "   ");
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
@@ -160,7 +162,7 @@ class AiQuestionServiceTest {
             String errorBody = "{\"error\":{\"code\":" + item.upstreamStatus()
                     + ",\"status\":\"UPSTREAM_FAILURE\",\"message\":\"secret internal detail\"}}";
             AiQuestionService service = service(
-                    (uri, headers, body, timeout) -> new AiQuestionService.UpstreamResponse(
+                    (uri, headers, body, timeout) -> new GeminiAiProvider.UpstreamResponse(
                             item.upstreamStatus(), errorBody),
                     "secret-key");
 
@@ -213,7 +215,7 @@ class AiQuestionServiceTest {
                 "{\"status\":\"completed\",\"steps\":[]}",
                 "not-json")) {
             AiQuestionService service = service(
-                    (uri, headers, requestBody, timeout) -> new AiQuestionService.UpstreamResponse(200, body),
+                    (uri, headers, requestBody, timeout) -> new GeminiAiProvider.UpstreamResponse(200, body),
                     "api-key");
             ResponseStatusException error = assertThrows(ResponseStatusException.class,
                     () -> service.ask(1L, "질문"), body);
@@ -229,14 +231,14 @@ class AiQuestionServiceTest {
         AiQuestionService service = new AiQuestionService(mapper,
                 (uri, headers, body, timeout) -> {
                     calls.incrementAndGet();
-                    return new AiQuestionService.UpstreamResponse(200, "{\"output_text\":\"답변\"}");
+                    return new GeminiAiProvider.UpstreamResponse(200, "{\"output_text\":\"답변\"}");
                 },
                 ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(AiQuestionService.MAX_REQUESTS_PER_WINDOW,
                         AiQuestionService.RATE_LIMIT_WINDOW_MILLIS, now::get));
 
         for (int index = 0; index < AiQuestionService.MAX_REQUESTS_PER_WINDOW; index++) {
-            assertEquals("답변", service.ask(1L, "질문 " + index));
+            assertEquals("답변", service.ask(1L, "질문 " + index).answer());
         }
         ResponseStatusException limited = assertThrows(ResponseStatusException.class,
                 () -> service.ask(1L, "질문이 너무 많아요"));
@@ -245,11 +247,11 @@ class AiQuestionServiceTest {
         assertTrue(limited.getReason().contains("5번"));
         assertEquals(AiQuestionService.MAX_REQUESTS_PER_WINDOW, calls.get());
 
-        assertEquals("답변", service.ask(2L, "다른 사용자 질문"));
+        assertEquals("답변", service.ask(2L, "다른 사용자 질문").answer());
         assertEquals(AiQuestionService.MAX_REQUESTS_PER_WINDOW + 1, calls.get());
 
         now.addAndGet(AiQuestionService.RATE_LIMIT_WINDOW_MILLIS);
-        assertEquals("답변", service.ask(1L, "창이 지난 질문"));
+        assertEquals("답변", service.ask(1L, "창이 지난 질문").answer());
         assertEquals(AiQuestionService.MAX_REQUESTS_PER_WINDOW + 2, calls.get());
     }
 
@@ -277,9 +279,9 @@ class AiQuestionServiceTest {
                 }, ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
 
-        assertEquals("첫 답변", service.ask(9L, "자바를 공부합니다"));
+        assertEquals("첫 답변", service.ask(9L, "자바를 공부합니다").answer());
         assertEquals("다음 답변", service.ask(9L, "스프링 질문", List.of(
-                new AiQuestionService.ConversationTurn("자바를 공부합니다", "첫 답변"))));
+                new AiQuestionService.ConversationTurn("자바를 공부합니다", "첫 답변"))).answer());
 
         assertTrue(secondInput.get().contains("기존 상황: 사용자는 자바를 공부 중"));
         assertTrue(secondInput.get().contains("스프링 질문"));
@@ -292,7 +294,7 @@ class AiQuestionServiceTest {
     void clearMemoryDeletesOnlyTheAiMemoryRecord() {
         UserDataRepository repository = mock(UserDataRepository.class);
         AiQuestionService service = new AiQuestionService(mapper,
-                (uri, headers, body, timeout) -> new AiQuestionService.UpstreamResponse(200, "{}"),
+                (uri, headers, body, timeout) -> new GeminiAiProvider.UpstreamResponse(200, "{}"),
                 ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
 
@@ -307,7 +309,7 @@ class AiQuestionServiceTest {
         doThrow(new RuntimeException("db down")).when(repository)
                 .deleteByOwnerIdAndDataKey(5L, AiQuestionService.MEMORY_DATA_KEY);
         AiQuestionService service = new AiQuestionService(mapper,
-                (uri, headers, body, timeout) -> new AiQuestionService.UpstreamResponse(200, "{}"),
+                (uri, headers, body, timeout) -> new GeminiAiProvider.UpstreamResponse(200, "{}"),
                 ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
 
@@ -342,7 +344,7 @@ class AiQuestionServiceTest {
                 }, ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
 
-        assertEquals("답변", service.ask(3L, "질문"));
+        assertEquals("답변", service.ask(3L, "질문").answer());
         assertTrue(input.get().contains("가".repeat(AiQuestionService.MAX_MEMORY_SUMMARY_LENGTH)));
         assertFalse(input.get().contains("가".repeat(AiQuestionService.MAX_MEMORY_SUMMARY_LENGTH + 1)));
         assertTrue(input.get().contains("현재 질문: 질문"));
@@ -379,12 +381,13 @@ class AiQuestionServiceTest {
                 ENDPOINT, "api-key", "test-model", Duration.ofSeconds(12),
                 new AiRateLimiter(100, 60_000L, System::currentTimeMillis), repository);
 
-        assertEquals("답변", service.ask(4L, "질문"));
+        assertEquals("답변", service.ask(4L, "질문").answer());
     }
 
-    private AiQuestionService.UpstreamResponse modelOutput(String answer, String summary) throws IOException {
+    private GeminiAiProvider.UpstreamResponse modelOutput(String answer, String summary) throws IOException {
+        // Shared Gemini Interactions response fixture.
         String output = mapper.writeValueAsString(Map.of("answer", answer, "memory_summary", summary));
-        return new AiQuestionService.UpstreamResponse(200,
+        return new GeminiAiProvider.UpstreamResponse(200,
                 mapper.writeValueAsString(Map.of("status", "completed", "output_text", output)));
     }
 }

@@ -1,31 +1,23 @@
 package com.codestudio.board;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.time.Duration;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
 
 /**
- * Google Gemini Interactions API로 로그인한 사용자의 질문과 후속 대화를 처리합니다.
- * API 키는 서버 환경변수에서만 읽으며 응답이나 로그에 남기지 않습니다.
+ * AI 문의의 질문 검증, 분당 횟수 제한, 대화 문맥과 계정 요약을 관리하고
+ * {@link AiRouter}가 고른 AI 제공자에게 답변을 요청합니다.
+ * 앞선 제공자가 실패하면 다음 순위 제공자로 자동으로 넘어갑니다.
  */
 @Service
 public class AiQuestionService {
@@ -39,78 +31,59 @@ public class AiQuestionService {
     static final int MAX_REQUESTS_PER_WINDOW = 5;
     static final long RATE_LIMIT_WINDOW_MILLIS = 60_000L;
     static final String MEMORY_DATA_KEY = "ai-memory";
-    static final String DEFAULT_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
-    static final String DEFAULT_MODEL = "gemini-3.5-flash-lite";
-    static final String API_REVISION = "2026-05-20";
-    static final int MAX_OUTPUT_TOKENS = 2048;
     private static final int USER_LOCK_STRIPES = 64;
-
-    private static final String SYSTEM_INSTRUCTION =
-            "당신은 사피엔스 사이트의 친절한 한국어 AI 도우미입니다. "
-                    + "사용자의 질문에 정확하고 이해하기 쉽게 답하세요. "
-                    + "확실하지 않은 내용은 추측하지 말고 모른다고 답하세요. "
-                    + "응답은 answer와 memory_summary를 가진 JSON 객체로 작성하세요. "
-                    + "memory_summary에는 기존 요약과 대화에서 앞으로 도움이 될 핵심 정보만 한국어로 최대 1200자 요약하세요. "
-                    + "새 정보는 기존 정보와 합치고 사용자가 명시적으로 정정한 정보는 최신 내용으로 바꾸세요. "
-                    + "일회성 질문의 세부 내용은 빼고 비밀번호, API 키, 인증 정보는 절대 요약에 넣지 마세요. "
-                    + "저장할 만한 정보가 없으면 memory_summary를 빈 문자열로 두세요.";
-
-    @FunctionalInterface
-    interface Transport {
-        UpstreamResponse send(URI uri, Map<String, String> headers, String body, Duration timeout)
-                throws IOException, InterruptedException;
-    }
-
-    record UpstreamResponse(int status, String body) {
-    }
 
     public record ConversationTurn(String question, String answer) {
     }
 
+    public record AskResult(String answer, String providerId, String providerName, String category) {
+    }
+
+    private final AiRouter router;
     private final ObjectMapper mapper;
-    private final Transport transport;
-    private final String endpoint;
-    private final String apiKey;
-    private final String model;
-    private final Duration timeout;
     private final AiRateLimiter rateLimiter;
     private final UserDataRepository userDataRepository;
     // Bounded lock stripes serialize each account's memory read/merge/write without retaining a lock per account.
     private final ReentrantLock[] userLocks = createUserLocks();
 
     @Autowired
-    public AiQuestionService(ObjectMapper mapper,
-            @Value("${sap.ai.api-key:}") String apiKey,
-            @Value("${sap.ai.model:gemini-3.5-flash-lite}") String model,
-            @Value("${sap.ai.timeout-seconds:25}") long timeoutSeconds,
-            UserDataRepository userDataRepository) {
-        this(mapper, httpTransport(), DEFAULT_ENDPOINT, apiKey, model, configuredTimeout(timeoutSeconds),
+    public AiQuestionService(AiRouter router, ObjectMapper mapper, UserDataRepository userDataRepository) {
+        this(router, mapper,
                 new AiRateLimiter(MAX_REQUESTS_PER_WINDOW, RATE_LIMIT_WINDOW_MILLIS, System::currentTimeMillis),
                 userDataRepository);
     }
 
-    AiQuestionService(ObjectMapper mapper, Transport transport, String endpoint, String apiKey,
-            String model, Duration timeout, AiRateLimiter rateLimiter) {
-        this(mapper, transport, endpoint, apiKey, model, timeout, rateLimiter, null);
-    }
-
-    AiQuestionService(ObjectMapper mapper, Transport transport, String endpoint, String apiKey,
-            String model, Duration timeout, AiRateLimiter rateLimiter, UserDataRepository userDataRepository) {
+    AiQuestionService(AiRouter router, ObjectMapper mapper, AiRateLimiter rateLimiter,
+            UserDataRepository userDataRepository) {
+        this.router = router;
         this.mapper = mapper;
-        this.transport = transport;
-        this.endpoint = endpoint;
-        this.apiKey = apiKey == null ? "" : apiKey.trim();
-        this.model = model == null || model.isBlank() ? DEFAULT_MODEL : model.trim();
-        this.timeout = timeout;
         this.rateLimiter = rateLimiter;
         this.userDataRepository = userDataRepository;
     }
 
-    public String ask(long userId, String rawQuestion) {
+    AiQuestionService(ObjectMapper mapper, GeminiAiProvider.Transport transport, String endpoint, String apiKey,
+            String model, Duration timeout, AiRateLimiter rateLimiter) {
+        this(mapper, transport, endpoint, apiKey, model, timeout, rateLimiter, null);
+    }
+
+    AiQuestionService(ObjectMapper mapper, GeminiAiProvider.Transport transport, String endpoint, String apiKey,
+            String model, Duration timeout, AiRateLimiter rateLimiter, UserDataRepository userDataRepository) {
+        this(singleGeminiRouter(mapper, transport, endpoint, apiKey, model, timeout),
+                mapper, rateLimiter, userDataRepository);
+    }
+
+    private static AiRouter singleGeminiRouter(ObjectMapper mapper, GeminiAiProvider.Transport transport,
+            String endpoint, String apiKey, String model, Duration timeout) {
+        GeminiAiProvider provider = new GeminiAiProvider(mapper, transport, endpoint, apiKey, model, timeout);
+        return new AiRouter(List.of(provider), Map.of(), List.of("gemini"),
+                (question, history) -> AiCategory.GENERAL);
+    }
+
+    public AskResult ask(long userId, String rawQuestion) {
         return ask(userId, rawQuestion, List.of());
     }
 
-    public String ask(long userId, String rawQuestion, List<ConversationTurn> history) {
+    public AskResult ask(long userId, String rawQuestion, List<ConversationTurn> history) {
         ReentrantLock lock = lockForUser(userId);
         lock.lock();
         try {
@@ -120,7 +93,7 @@ public class AiQuestionService {
         }
     }
 
-    private String askLocked(long userId, String rawQuestion, List<ConversationTurn> history) {
+    private AskResult askLocked(long userId, String rawQuestion, List<ConversationTurn> history) {
         String question = rawQuestion == null ? "" : rawQuestion.trim();
         if (question.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "질문을 입력해주세요.");
@@ -130,8 +103,8 @@ public class AiQuestionService {
         }
         String previousSummary = loadMemory(userId);
         String input = buildInput(question, history, previousSummary);
-        if (apiKey.isEmpty()) {
-            log.warn("AI question requested but GEMINI_API_KEY is not configured.");
+        if (!router.hasConfiguredProvider()) {
+            log.warn("AI question requested but no AI provider is configured.");
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
         }
@@ -140,36 +113,43 @@ public class AiQuestionService {
                     "질문은 1분에 5번까지 보낼 수 있습니다. 잠시 후 다시 시도해주세요.");
         }
 
-        UpstreamResponse response;
-        try {
-            response = transport.send(URI.create(endpoint), headers(), requestBody(input), timeout);
-        } catch (HttpTimeoutException error) {
-            log.warn("Gemini request timed out: {}", error.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
-                    "AI 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
-        } catch (InterruptedException error) {
-            Thread.currentThread().interrupt();
+        AiRouter.Route route = router.route(question, history);
+        List<AiProvider> candidates = route.candidates();
+        if (candidates.isEmpty()) {
+            log.warn("AI question routing produced no candidates.");
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "AI 요청이 중단되었습니다. 잠시 후 다시 시도해주세요.");
-        } catch (IOException | IllegalArgumentException error) {
-            log.warn("Gemini request failed: {}", error.getClass().getSimpleName());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "AI 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.");
+                    "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
         }
 
-        if (response.status() != 200) {
-            throw upstreamError(response);
+        ResponseStatusException lastError = null;
+        for (AiProvider provider : candidates) {
+            try {
+                AiProvider.Answer output = provider.answer(input);
+                String answer = output.answer() == null ? "" : output.answer().trim();
+                if (answer.isEmpty()) {
+                    lastError = new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
+                    log.warn("AI provider {} returned an empty answer.", provider.id());
+                    continue;
+                }
+                if (output.memorySummary() != null && !output.memorySummary().isBlank()) {
+                    saveMemory(userId, output.memorySummary());
+                }
+                return new AskResult(answer, provider.id(), provider.displayName(), route.category().id());
+            } catch (ResponseStatusException error) {
+                lastError = error;
+                log.warn("AI provider {} failed with HTTP {}.",
+                        provider.id(), error.getStatusCode().value());
+                if (Thread.currentThread().isInterrupted()) {
+                    throw error;
+                }
+            }
         }
-        ModelOutput output = extractModelOutput(response.body());
-        if (output.answer().isEmpty()) {
-            log.warn("Gemini response did not contain an answer.");
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
+        if (lastError != null) {
+            throw lastError;
         }
-        if (!output.memorySummary().isBlank()) {
-            saveMemory(userId, output.memorySummary());
-        }
-        return output.answer();
+        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
     }
 
     public void clearMemory(long userId) {
@@ -290,161 +270,5 @@ public class AiQuestionService {
             return value;
         }
         return value.substring(0, value.offsetByCodePoints(0, maxCodePoints));
-    }
-
-    private record ModelOutput(String answer, String memorySummary) {
-    }
-
-    private ModelOutput extractModelOutput(String responseBody) {
-        String outputText = extractAnswer(responseBody);
-        if (outputText.isBlank()) {
-            return new ModelOutput("", "");
-        }
-        try {
-            JsonNode root = mapper.readTree(outputText);
-            String answer = root.path("answer").asText("").trim();
-            if (!answer.isBlank()) {
-                return new ModelOutput(answer, root.path("memory_summary").asText("").trim());
-            }
-        } catch (IOException ignored) {
-            // Keep compatibility with plain-text responses and older test fixtures.
-        }
-        return new ModelOutput(outputText, "");
-    }
-
-    private Map<String, String> headers() {
-        Map<String, String> headers = new LinkedHashMap<>();
-        headers.put("Content-Type", "application/json");
-        headers.put("x-goog-api-key", apiKey);
-        headers.put("Api-Revision", API_REVISION);
-        return headers;
-    }
-
-    private String requestBody(String question) {
-        ObjectNode body = mapper.createObjectNode();
-        body.put("model", model);
-        body.put("input", question);
-        body.put("system_instruction", SYSTEM_INSTRUCTION);
-        body.put("store", false);
-        body.putObject("generation_config").put("max_output_tokens", MAX_OUTPUT_TOKENS);
-        ObjectNode format = body.putObject("response_format");
-        format.put("type", "text");
-        format.put("mime_type", "application/json");
-        ObjectNode schema = format.putObject("schema");
-        schema.put("type", "object");
-        ObjectNode properties = schema.putObject("properties");
-        properties.putObject("answer").put("type", "string");
-        properties.putObject("memory_summary").put("type", "string");
-        schema.putArray("required").add("answer").add("memory_summary");
-        try {
-            return mapper.writeValueAsString(body);
-        } catch (IOException error) {
-            throw new IllegalStateException("Could not build the AI request.", error);
-        }
-    }
-
-    String extractAnswer(String responseBody) {
-        if (responseBody == null || responseBody.isBlank()) {
-            return "";
-        }
-        try {
-            JsonNode root = mapper.readTree(responseBody);
-            String status = root.path("status").asText("");
-            if ("failed".equals(status) || "cancelled".equals(status)) {
-                return "";
-            }
-            String outputText = root.path("output_text").asText("");
-            if (!outputText.isBlank()) {
-                return outputText.trim();
-            }
-            StringBuilder answer = new StringBuilder();
-            JsonNode steps = root.path("steps");
-            if (steps.isArray()) {
-                for (JsonNode step : steps) {
-                    if (!"model_output".equals(step.path("type").asText(""))) {
-                        continue;
-                    }
-                    JsonNode content = step.path("content");
-                    if (!content.isArray()) {
-                        continue;
-                    }
-                    for (JsonNode block : content) {
-                        String type = block.path("type").asText("");
-                        if (!type.isEmpty() && !"text".equals(type)) {
-                            continue;
-                        }
-                        String text = block.path("text").asText("");
-                        if (text.isBlank()) {
-                            continue;
-                        }
-                        if (answer.length() > 0) {
-                            answer.append('\n');
-                        }
-                        answer.append(text.trim());
-                    }
-                }
-            }
-            return answer.toString().trim();
-        } catch (IOException error) {
-            log.warn("Could not parse Gemini response: {}", error.getClass().getSimpleName());
-            return "";
-        }
-    }
-
-    private ResponseStatusException upstreamError(UpstreamResponse response) {
-        int status = response.status();
-        log.warn("Gemini request failed with HTTP {} ({})", status, errorCode(response.body()));
-        return switch (status) {
-            case 400 -> new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "AI가 질문을 처리하지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
-            case 401, 403 -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "AI 서비스 인증에 문제가 있습니다. 관리자에게 문의해주세요.");
-            case 404 -> new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "AI 모델 설정에 문제가 있습니다. 관리자에게 문의해주세요.");
-            case 429 -> new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                    "AI 사용량이 잠시 초과되었습니다. 잠시 후 다시 시도해주세요.");
-            default -> status >= 500
-                    ? new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                            "AI 서비스가 일시적으로 응답하지 않습니다. 잠시 후 다시 시도해주세요.")
-                    : new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                            "AI 요청을 처리하지 못했습니다. 잠시 후 다시 시도해주세요.");
-        };
-    }
-
-    private String errorCode(String body) {
-        if (body == null || body.isBlank()) {
-            return "";
-        }
-        try {
-            JsonNode root = mapper.readTree(body);
-            String code = root.path("error").path("status").asText("");
-            if (code.isBlank()) {
-                code = root.path("error").path("code").asText("");
-            }
-            code = code.replaceAll("[^A-Za-z0-9_]", "");
-            return code.length() > 40 ? code.substring(0, 40) : code;
-        } catch (IOException error) {
-            return "";
-        }
-    }
-
-    private static Duration configuredTimeout(long timeoutSeconds) {
-        long seconds = timeoutSeconds <= 0 ? 25 : Math.min(timeoutSeconds, 60);
-        return Duration.ofSeconds(seconds);
-    }
-
-    private static Transport httpTransport() {
-        HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(5))
-                .followRedirects(HttpClient.Redirect.NORMAL)
-                .build();
-        return (uri, headers, body, timeout) -> {
-            HttpRequest.Builder builder = HttpRequest.newBuilder(uri)
-                    .timeout(timeout)
-                    .POST(HttpRequest.BodyPublishers.ofString(body));
-            headers.forEach(builder::header);
-            HttpResponse<String> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            return new UpstreamResponse(response.statusCode(), response.body());
-        };
     }
 }

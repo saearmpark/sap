@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#202124">
-<meta name="description" content="로그인한 사용자가 Google Gemini AI에 질문하고 후속 질문까지 이어가며 답변을 받는 AI 문의 페이지입니다.">
+<meta name="description" content="로그인한 사용자가 질문 내용에 맞는 AI(Gemini·DeepSeek·GPT)를 자동으로 선택해 답변받는 AI 문의 페이지입니다.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://saearmpark.github.io/sap/ai.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="사피엔스">
 <meta property="og:locale" content="ko_KR">
 <meta property="og:title" content="사피엔스 — AI 문의">
-<meta property="og:description" content="로그인한 사용자가 Google Gemini AI에 질문하고 후속 질문까지 이어가며 답변을 받는 AI 문의 페이지입니다.">
+<meta property="og:description" content="로그인한 사용자가 질문 내용에 맞는 AI(Gemini·DeepSeek·GPT)를 자동으로 선택해 답변받는 AI 문의 페이지입니다.">
 <meta property="og:url" content="https://saearmpark.github.io/sap/ai.html">
 <meta property="og:image" content="https://saearmpark.github.io/sap/assets/icons/icon-512.png">
 <meta name="twitter:card" content="summary">
@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — AI 문의</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-95">
+<link rel="stylesheet" href="assets/style.css?v=labels-97">
 <style>
   .ai-intro { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
   .ai-form label { display: block; margin-bottom: 6px; color: var(--ink-soft); font-size: 13px; }
@@ -49,7 +49,7 @@
   <main class="main">
     <div class="eyebrow">AI 문의</div>
     <h1>AI 문의</h1>
-    <p class="ai-intro">궁금한 내용을 질문하고 답변에 이어 추가 질문도 할 수 있습니다. 로그인한 사용자만 이용할 수 있습니다.</p>
+    <p class="ai-intro">궁금한 내용을 질문하면 질문에 가장 잘 맞는 AI가 자동으로 답변합니다. 답변에 이어 추가 질문도 할 수 있으며, 로그인한 사용자만 이용할 수 있습니다.</p>
 
     <form id="ai-form" class="card ai-form" novalidate>
       <div class="form-row">
@@ -75,8 +75,8 @@
     <p class="ai-note">답변은 참고용입니다. 질문 내용을 살펴 가장 강점이 높은 AI(Gemini·DeepSeek·GPT)가 답변하며, 답변 옆에 어떤 AI가 답했는지 표시됩니다. 사용할 수 있는 AI가 없거나 사용량 초과·지연·네트워크 오류가 발생하면 화면에 재시도 안내를 표시합니다. 질문·답변 원문은 저장하지 않고, AI가 핵심만 요약한 정보는 로그인 계정별 DB에 계속 보관해 다음 문의에 반영합니다. 최근 대화 5개도 문맥으로 사용되며, 저장 요약 초기화 버튼으로 계정 요약을 지울 수 있습니다. 질문은 1분에 5번까지 보낼 수 있습니다.</p>
   </main>
 </div>
-<script src="assets/common.js?v=labels-95"></script>
-<script src="assets/auth.js?v=labels-95"></script>
+<script src="assets/common.js?v=labels-97"></script>
+<script src="assets/auth.js?v=labels-97"></script>
 <script>
   (() => {
     const MAX_LENGTH = 1000;
@@ -170,7 +170,7 @@
 
         const answerLabel = document.createElement("span");
         answerLabel.className = "ai-message-label";
-        answerLabel.textContent = "답변";
+        answerLabel.textContent = turn.provider ? `답변 · ${turn.provider}` : "답변";
         const answerText = document.createElement("div");
         answerText.className = "ai-message";
         answerText.textContent = turn.answer;
@@ -183,7 +183,10 @@
     async function ask(question) {
       let response;
       try {
-        response = await requestAnswer(question, conversation.slice(-5));
+        response = await requestAnswer(question, conversation.slice(-5).map(({ question: previousQuestion, answer }) => ({
+          question: previousQuestion,
+          answer
+        })));
       } catch (error) {
         if (error?.name === "AbortError") {
           throw new Error("응답이 늦어지고 있습니다. 잠시 후 다시 시도해주세요.");
@@ -207,7 +210,8 @@
       if (!answer) {
         throw new Error("AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
       }
-      conversation.push({ question, answer });
+      const provider = typeof data.provider === "string" ? data.provider.trim() : "";
+      conversation.push({ question, answer, provider });
       renderConversation();
       answerCard.hidden = false;
       questionInput.value = "";
@@ -314,6 +318,6 @@
     });
   })();
 </script>
-<script src="assets/theme.js?v=labels-95"></script>
+<script src="assets/theme.js?v=labels-97"></script>
 </body>
 </html>

@@ -50,19 +50,6 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 | GET | `/api/files/{id}/preview` | 이미지 미리보기 (SVG 제외) |
 | DELETE | `/api/files/{id}` | 파일 삭제 |
 
-### AI 그림 갤러리
-
-그림은 스타일 선택이나 여러 버전 없이 중심 대상 하나를 화면 가운데에 크게 그린 단순한 구도로, 종이 바탕에 흑연 무채색 외곽선·해칭·접촉 그림자만 써서 최대한 간단한 연필 스케치 느낌으로 그립니다. 실제 비율과 빠뜨리면 안 되는 부위를 살리고 해칭과 회색 명암으로 입체감을 주며, 글자·라벨·설명 띠는 넣지 않습니다. 사람은 얼굴 중심 좌표를 기준으로 이목구비를 좌우 대칭 배치하고 뒷머리·얼굴·이목구비·앞머리 순서로 겹쳐 그려 머리카락이 얼굴을 가리지 않게 합니다. 우산·물뿌리개 같은 도구는 어깨마다 팔을 하나만 두고 도구를 든 팔을 뻗어 손으로 손잡이를 쥐게 하며, 대상 쪽으로 향하게 합니다. 동물은 머리·얼굴·몸통·다리·꼬리를 구분해 그리며, 접촉 그림자는 대상 바닥과 겹치게 그립니다.
-
-그림 생성 API는 사용자가 설명한 장면(`prompt`, 500자 이내)을 AI 문의와 같은 Google Gemini 텍스트 모델로 그려 연필 스케치 느낌의 사실적인 SVG 일러스트로 반환합니다. 이미지 생성 전용 모델(유료 등급 필요)을 호출하지 않아 이미지 사용량을 쓰지 않으며 결과물도 수 KB로 작습니다. 로그인 토큰이 필요하고 사용자별 1분에 5번까지 요청할 수 있습니다. 서버는 AI가 만든 SVG에서 허용한 도형·속성만 남기고 스크립트·이벤트 속성·외부 참조·글자 요소(`text`, `tspan`)를 제거하며, `#` 없이 나온 16진수 색상값에는 `#`을 붙여 원래 색으로 그려지게 한 뒤 `image/svg+xml`로 반환합니다. 브라우저는 미리보기를 표시하고 다운로드할 때 1024px PNG로 바꿉니다. 새 그림을 계정에 저장하는 `POST /api/drawings`는 제공하지 않으며, 이전에 갤러리에 저장한 그림의 목록·불러오기·삭제만 로그인한 본인에 한정해 지원합니다.
-
-| 메서드 | 경로 | 설명 |
-|---|---|---|
-| POST | `/api/ai/draw` | AI 벡터 그림 생성 (`{ "prompt": "..." }`, SVG 응답, `Authorization: Bearer <token>` 필요) |
-| GET | `/api/drawings` | 이전에 저장한 내 갤러리 그림 목록 (최신순, `prompt` 포함) |
-| GET | `/api/drawings/{id}` | 이전에 저장한 내 그림 불러오기 |
-| DELETE | `/api/drawings/{id}` | 이전에 저장한 내 그림 삭제 |
-
 ### 실시간 대화
 
 실시간 대화는 승인된 로그인 사용자만 이용할 수 있습니다. 공용방과 1:1 대화를 지원하고, 접속 상태는 WebSocket 연결로 갱신됩니다. 메시지는 DB에 저장되어 2일 후 자동 삭제됩니다.
@@ -112,11 +99,11 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 
 ### AI 문의
 
-로그인한 사용자의 질문을 Google Gemini API로 보내 답변을 받습니다. 같은 페이지에서 후속 질문을 이어갈 수 있으며, 최근 5개 대화를 문맥으로 함께 보냅니다. Gemini는 답변과 함께 대화의 핵심만 1,200자 이내로 요약하고, 요약은 계정별 `user_data`의 `ai-memory` 항목에 계속 저장합니다. 질문·답변 원문은 DB에 저장하지 않습니다. Gemini 요청에는 `store: false`를 지정하고, 계정을 삭제하면 요약도 함께 지워집니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
+로그인한 사용자의 질문을 질문 내용에 맞는 AI 제공자에게 보내 답변을 받습니다. `HybridQuestionClassifier`가 질문을 최신 정보(`current_info`), 긴 문서(`long_document`), 코딩(`coding`), 추론(`reasoning`), 글쓰기(`writing`), 일반(`general`) 카테고리로 분류하고, `AiRouter`가 `sap.ai.router.strengths.*`에 설정된 카테고리별 강점 점수가 가장 높은 제공자를 고릅니다. 키워드가 뚜렷한 질문은 외부 호출 없이 분류하고, 애매한 질문만 Gemini 초소형 분류 요청(`sap.ai.router.classifier-model`, 기본 `gemini-3.5-flash-lite`)을 사용하며 분류에 실패하면 키워드 결과나 `general`로 대체합니다. 현재 제공자는 Gemini, DeepSeek, OpenAI(GPT)이며 API 키가 없는 제공자는 자동으로 후보에서 빠집니다. 1순위 제공자가 사용량 초과·지연·오류로 실패하면 같은 카테고리의 다음 순위 제공자로 자동으로 넘어갑니다. 같은 페이지에서 후속 질문을 이어갈 수 있으며, 최근 5개 대화를 문맥으로 함께 보냅니다. 어떤 AI가 답하든 답변과 함께 대화의 핵심만 1,200자 이내로 요약하고, 요약은 계정별 `user_data`의 `ai-memory` 항목에 계속 저장합니다. 질문·답변 원문은 DB에 저장하지 않습니다. Gemini 요청에는 `store: false`를 지정하고, 계정을 삭제하면 요약도 함께 지워집니다. 질문은 1,000자 이내로 제한되고 사용자별 1분에 5회까지 요청할 수 있습니다.
 
 | 메서드 | 경로 | 설명 |
 |---|---|---|
-| POST | `/api/ai/ask` | 질문(`question`)과 선택 대화 이력(`history`)을 보내 답변(`answer`)을 반환. `Authorization: Bearer <token>` 필요 |
+| POST | `/api/ai/ask` | 질문(`question`)과 선택 대화 이력(`history`)을 보내 답변(`answer`), 답변한 AI(`provider`, `providerId`), 라우팅 카테고리(`category`)를 반환. `Authorization: Bearer <token>` 필요 |
 | DELETE | `/api/ai/memory` | 현재 계정의 저장된 AI 요약을 초기화 |
 
 요청·응답 예시:
@@ -125,7 +112,7 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 { "question": "하노이는 어느 나라 수도인가요?" }
 ```
 
-후속 질문은 최근 대화를 `history`로 함께 보냅니다. `history`는 생략할 수 있으며 최대 최근 5개 대화까지 보낼 수 있습니다. 5개를 넘거나 각 항목의 질문(1,000자)·답변(12,000자) 길이 제한을 넘으면 Gemini를 호출하지 않고 400을 반환합니다. 요약 저장에 실패해도 이미 받은 답변은 반환하며, 다음 요청부터는 기존 요약을 사용합니다.
+후속 질문은 최근 대화를 `history`로 함께 보냅니다. `history`는 생략할 수 있으며 최대 최근 5개 대화까지 보낼 수 있습니다. 5개를 넘거나 각 항목의 질문(1,000자)·답변(12,000자) 길이 제한을 넘으면 어떤 AI도 호출하지 않고 400을 반환합니다. 요약 저장에 실패해도 이미 받은 답변은 반환하며, 다음 요청부터는 기존 요약을 사용합니다.
 
 ```json
 {
@@ -137,19 +124,23 @@ Windows PowerShell에서는 `.\mvnw.cmd spring-boot:run`을 실행합니다. 첫
 ```
 
 ```json
-{ "answer": "하노이는 베트남의 수도입니다." }
+{ "answer": "하노이는 베트남의 수도입니다.", "provider": "Gemini", "providerId": "gemini", "category": "general" }
 ```
 
-Render 서비스의 **Environment**에 Google AI Studio에서 발급받은 API 키를 `GEMINI_API_KEY`로 설정하고 재배포하세요. 키는 저장소나 정적 파일에 기록하지 마세요.
+Render 서비스의 **Environment**에 사용할 AI의 API 키를 설정하고 재배포하세요. 키는 저장소나 정적 파일에 기록하지 마세요.
 
 ```text
 GEMINI_API_KEY=Google_AI_Studio에서_발급받은_키
+DEEPSEEK_API_KEY=DeepSeek_플랫폼에서_발급받은_키
+OPENAI_API_KEY=OpenAI_플랫폼에서_발급받은_키
 GEMINI_MODEL=gemini-3.5-flash-lite
+DEEPSEEK_MODEL=deepseek-chat
+OPENAI_MODEL=gpt-4o-mini
+AI_ROUTER_CLASSIFIER_MODEL=gemini-3.5-flash-lite
 SAP_AI_TIMEOUT_SECONDS=25
-SAP_AI_DRAW_TIMEOUT_SECONDS=150
 ```
 
-`GEMINI_MODEL`과 `SAP_AI_TIMEOUT_SECONDS`는 선택이며 기본값은 각각 `gemini-3.5-flash-lite`, 25초입니다. `SAP_AI_DRAW_TIMEOUT_SECONDS`도 선택이며 AI 그림 갤러리의 기본값은 150초(최대 180초)입니다. Google Gemini Interactions API(`POST https://generativelanguage.googleapis.com/v1beta/interactions`)의 JSON Schema 응답으로 답변과 요약을 한 번에 받고, AI 그림은 같은 텍스트 모델이 JSON Schema 응답(`{ "svg": "..." }`, 최대 출력 토큰 8192)으로 SVG를 받아 안전하게 정리하고, 일시적인 5xx 응답이나 쓸 수 없는 그림 응답은 짧게 기다려 최대 두 번 다시 시도합니다. 지연·연결 오류·5xx처럼 사용자가 책임질 수 없는 실패는 그 요청의 분당 횟수 슬롯을 되돌려 주고, 쓸 수 없는 그림 응답이나 4xx·사용량 초과 응답은 슬롯을 유지합니다. 그림 아이디어 예시도 중심 대상 하나에 집중한 단순한 문장으로 안내합니다. Gemini 이미지 생성 전용 모델은 무료 등급에서 제공되지 않아 사용하지 않습니다. 키가 없으면 외부 요청 없이 503과 준비되지 않았다는 안내를 반환하고, 빈 질문·1,000자 초과·잘못된 `history`나 빈 그림 설명·500자 초과는 400, 로그인 누락은 401, 분당 5회 초과나 Gemini 사용량 초과는 429, 지연은 504, 그 밖의 외부 서비스 오류는 502·503과 `{ "message": "..." }` 안내를 반환합니다. API 키와 외부 오류 본문은 응답이나 로그에 남기지 않습니다.
+`DEEPSEEK_API_KEY` and `OPENAI_API_KEY` are optional. Providers without keys are skipped. `GEMINI_API_KEY` is used for Gemini answers and question classification. Model names and `SAP_AI_TIMEOUT_SECONDS` are optional settings. Provider strengths and fallback order can be adjusted in `application.properties`. If no provider key is configured, the API returns 503 without making an external request.
 
 ### 계정과 일정
 
@@ -161,9 +152,8 @@ SAP_AI_DRAW_TIMEOUT_SECONDS=150
 | POST | `/api/auth/logout` | 현재 토큰 폐기 |
 | GET | `/api/admin/users/pending` | 관리자: 승인 대기 회원 목록 |
 | PUT | `/api/admin/users/{id}/approval` | 관리자: 회원 승인 또는 거절 (`status`) |
-| GET | `/api/site/nav` | 숨긴 좌측 메뉴·앱 제작 항목 키 목록. 로그인 없이 조회 가능 |
-| GET | `/api/admin/nav` | 관리자: 숨긴 좌측 메뉴·앱 제작 항목 키 목록 |
-| PUT | `/api/admin/nav` | 관리자: 숨길 좌측 메뉴(`hidden` 배열)와 앱 제작 항목(`hiddenApps` 배열) 저장. 보낸 항목만 변경 |
+| GET | `/api/site/nav` | Hidden navigation menu keys. Public endpoint |
+| GET | `/api/admin/nav` | Administrator: hidden navigation menu keys |
 | GET | `/api/events` | 내 일정 목록 |
 | GET | `/api/events/export` | 내 일정을 ICS(iCalendar) 파일로 내보내기 |
 | POST | `/api/events` | 일정 추가 (`repeatRule`: `none`/`daily`/`weekly`/`monthly`) |
@@ -181,7 +171,7 @@ SAP_ADMIN_USERNAME=사용할_관리자_아이디
 SAP_ADMIN_PASSWORD=비공개_관리자_비밀번호
 ```
 
-이후 사이트의 `로그인 / 회원가입` 화면에서 위 아이디와 비밀번호로 로그인하면 **관리자** 메뉴가 나타납니다. 관리자 페이지에서는 승인 대기 회원을 관리하고, 좌측 메뉴 표시와 앱 제작 목록 표시에서 체크를 해제한 메뉴·앱을 모든 방문자에게 숨길 수 있습니다. 숨긴 메뉴 페이지와 앱도 주소(`learn.html#app-translator` 또는 `learn.html?app=translator` 등)로는 계속 열 수 있으며, 숨김 설정은 `site_setting` 테이블에 저장됩니다. 새 회원은 가입 즉시 자동 승인되며, 승인 대기 목록은 이전에 가입한 승인 대기 회원을 관리하는 용도입니다. 로그인 상태로 좌측 메뉴의 **비밀번호 변경**을 열고 현재 비밀번호와 새 비밀번호를 입력하면 계정 비밀번호를 변경할 수 있습니다. 변경 시 기존 로그인 토큰을 모두 폐기하므로 새 비밀번호로 다시 로그인해야 합니다. Render 환경변수 `SAP_ADMIN_PASSWORD`는 관리자 계정을 처음 생성할 때 사용하는 초기값입니다. 이미 존재하는 관리자 계정의 비밀번호는 서버 재시작으로 덮어쓰지 않으며, 일반적인 비밀번호 변경은 사이트 화면에서 진행하세요. 환경변수가 설정되지 않으면 회원가입은 처리되지 않습니다.
+After signing in with the configured administrator credentials, administrators can manage pending accounts and hide navigation entries for all visitors. New registrations are approved automatically. Password changes revoke existing tokens. `SAP_ADMIN_PASSWORD` initializes the administrator account only once.
 
 ## 테스트
 

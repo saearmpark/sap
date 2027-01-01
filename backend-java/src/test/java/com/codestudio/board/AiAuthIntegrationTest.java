@@ -53,8 +53,6 @@ class AiAuthIntegrationTest {
     @MockBean
     private AiQuestionService aiQuestionService;
 
-    @MockBean
-    private AiDrawingService aiDrawingService;
 
     private String registerAndLogin(String username, String displayName) throws Exception {
         mvc.perform(post("/api/auth/register")
@@ -104,14 +102,18 @@ class AiAuthIntegrationTest {
     @Test
     void authenticatedUserReceivesAnswer() throws Exception {
         String token = registerAndLogin("ai_tester", "AI 테스터");
-        when(aiQuestionService.ask(anyLong(), eq("하노이는 어느 나라인가요?"))).thenReturn("베트남입니다.");
+        when(aiQuestionService.ask(anyLong(), eq("하노이는 어느 나라인가요?")))
+                .thenReturn(new AiQuestionService.AskResult("베트남입니다.", "gemini", "Gemini", "general"));
 
         mvc.perform(post("/api/ai/ask")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(Map.of("question", "하노이는 어느 나라인가요?"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.answer").value("베트남입니다."));
+                .andExpect(jsonPath("$.answer").value("베트남입니다."))
+                .andExpect(jsonPath("$.provider").value("Gemini"))
+                .andExpect(jsonPath("$.providerId").value("gemini"))
+                .andExpect(jsonPath("$.category").value("general"));
         verify(aiQuestionService).ask(anyLong(), eq("하노이는 어느 나라인가요?"));
     }
 
@@ -119,7 +121,7 @@ class AiAuthIntegrationTest {
     void authenticatedUserCanSendFollowUpHistory() throws Exception {
         String token = registerAndLogin("ai_followup", "AI 후속 질문");
         when(aiQuestionService.ask(anyLong(), eq("그 나라의 공식 언어는?"), anyList()))
-                .thenReturn("베트남어입니다.");
+                .thenReturn(new AiQuestionService.AskResult("베트남어입니다.", "deepseek", "DeepSeek", "general"));
 
         mvc.perform(post("/api/ai/ask")
                         .header("Authorization", "Bearer " + token)
@@ -130,7 +132,9 @@ class AiAuthIntegrationTest {
                                         "question", "하노이는 어느 나라 수도인가요?",
                                         "answer", "하노이는 베트남의 수도입니다."))))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.answer").value("베트남어입니다."));
+                .andExpect(jsonPath("$.answer").value("베트남어입니다."))
+                .andExpect(jsonPath("$.provider").value("DeepSeek"))
+                .andExpect(jsonPath("$.providerId").value("deepseek"));
 
         verify(aiQuestionService).ask(anyLong(), eq("그 나라의 공식 언어는?"), anyList());
     }
@@ -165,85 +169,4 @@ class AiAuthIntegrationTest {
                 .andExpect(jsonPath("$.message").value("질문을 입력해주세요."));
     }
 
-    @Test
-    void requiresLoginForAiDrawings() throws Exception {
-        mvc.perform(post("/api/ai/draw")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"prompt\":\"고양이\"}"))
-                .andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/ai/draw")
-                        .header("Authorization", "Bearer invalid-token")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"prompt\":\"고양이\"}"))
-                .andExpect(status().isUnauthorized());
-        verifyNoInteractions(aiDrawingService);
-    }
-
-    @Test
-    void authenticatedUserReceivesSvgIllustration() throws Exception {
-        String token = registerAndLogin("ai_drawer", "AI 그림 사용자");
-        byte[] svg = ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\">"
-                + "<rect width=\"800\" height=\"800\" fill=\"#102040\"/></svg>").getBytes(StandardCharsets.UTF_8);
-        when(aiDrawingService.draw(anyLong(), eq("별이 쏟아지는 밤하늘"))).thenReturn(svg);
-
-        mvc.perform(post("/api/ai/draw")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsBytes(Map.of("prompt", "별이 쏟아지는 밤하늘"))))
-                .andExpect(status().isOk())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.parseMediaType("image/svg+xml")))
-                .andExpect(header().string("Cache-Control", "no-store"))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
-                .andExpect(content().bytes(svg));
-        verify(aiDrawingService).draw(anyLong(), eq("별이 쏟아지는 밤하늘"));
-    }
-
-    @Test
-    void returnsFriendlyJsonMessageWhenAiDrawingRejectsRequest() throws Exception {
-        String token = registerAndLogin("ai_draw_limited", "그림 제한 사용자");
-        when(aiDrawingService.draw(anyLong(), anyString()))
-                .thenThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
-                        "그림은 1분에 5번까지 그릴 수 있습니다. 잠시 후 다시 시도해주세요."));
-
-        mvc.perform(post("/api/ai/draw")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"prompt\":\"고양이\"}"))
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.message")
-                        .value("그림은 1분에 5번까지 그릴 수 있습니다. 잠시 후 다시 시도해주세요."));
-    }
-
-    @Test
-    void missingDrawPromptIsPassedToValidation() throws Exception {
-        String token = registerAndLogin("ai_draw_blank", "빈 그림 사용자");
-        when(aiDrawingService.draw(anyLong(), isNull()))
-                .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "어떤 그림을 그릴지 설명을 입력해주세요."));
-
-        mvc.perform(post("/api/ai/draw")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.message").value("어떤 그림을 그릴지 설명을 입력해주세요."));
-    }
-
-    @Test
-    void galleryRegistrationIsDisabledAndExistingGalleryRemainsPrivate() throws Exception {
-        String token = registerAndLogin("gallery_owner", "갤러리 주인");
-        String otherToken = registerAndLogin("gallery_other", "다른 사용자");
-
-        mvc.perform(get("/api/drawings")).andExpect(status().isUnauthorized());
-
-        mvc.perform(post("/api/drawings")
-                        .header("Authorization", "Bearer " + token))
-                .andExpect(status().isMethodNotAllowed());
-
-        mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isEmpty());
-        mvc.perform(get("/api/drawings").header("Authorization", "Bearer " + otherToken))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$").isEmpty());
-    }
 }
