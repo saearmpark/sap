@@ -249,6 +249,9 @@ test("reading catalog entries match their book files", () => {
   const catalog = JSON.parse(readFileSync(new URL("../reading/catalog.json", import.meta.url), "utf8"));
   assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 35);
   assert.ok(catalog.notice && catalog.source);
+  const externalClassic = catalog.books.find((book) => book.id === "crime-and-punishment-vol-1");
+  assert.equal(externalClassic?.externalUrl,
+    "https://books.littlesijak.com/read/crime-and-punishment-vol-1?bm=1&lang=ko&bmMode=card");
 
   const ids = new Set();
   let totalChars = 0;
@@ -257,7 +260,14 @@ test("reading catalog entries match their book files", () => {
     assert.ok(!ids.has(book.id), `duplicate id: ${book.id}`);
     ids.add(book.id);
     assert.ok(book.title && book.author && book.genre && book.blurb, `missing metadata: ${book.id}`);
-    assert.ok(Number.isInteger(book.year) && book.year >= 1900 && book.year <= 1950, `odd year: ${book.id}`);
+    assert.ok(Number.isInteger(book.year) && book.year >= 1800 && book.year <= 1950, `odd year: ${book.id}`);
+    if (book.externalUrl) {
+      assert.match(book.externalUrl, /^https:\/\//, `invalid externalUrl: ${book.id}`);
+      assert.equal(book.sourceUrl, book.externalUrl);
+      assert.equal(book.language, "ko");
+      assert.equal(book.category, "세계 문학");
+      continue;
+    }
     assert.equal(book.rights, "퍼블릭 도메인");
     assert.match(book.sourceUrl, /^https:\/\/ko\.wikisource\.org\/wiki\//, `unexpected sourceUrl: ${book.id}`);
     assert.equal(book.language, "ko", `expected Korean book: ${book.id}`);

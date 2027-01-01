@@ -626,6 +626,20 @@
       "chapterCount": 8,
       "charCount": 8939,
       "minutes": 19
+    },
+    {
+      "id": "crime-and-punishment-vol-1",
+      "title": "죄와 벌 1권",
+      "author": "표도르 도스토옙스키",
+      "year": 1866,
+      "genre": "장편소설",
+      "category": "세계 문학",
+      "language": "ko",
+      "blurb": "가난한 청년 라스콜니코프가 저지른 범죄와 그 뒤에 찾아오는 심리적 고통, 죄와 책임의 의미를 그린 러시아 고전입니다.",
+      "source": "리틀시작",
+      "sourceUrl": "https://books.littlesijak.com/read/crime-and-punishment-vol-1?bm=1&lang=ko&bmMode=card",
+      "externalUrl": "https://books.littlesijak.com/read/crime-and-punishment-vol-1?bm=1&lang=ko&bmMode=card",
+      "rights": "본문은 외부 사이트에서 읽기"
     }
   ]
 }

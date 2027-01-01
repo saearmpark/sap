@@ -490,22 +490,21 @@
     bookList.innerHTML = filtered.map((book) => {
       const progress = progressFor(book.id);
       const percent = progress ? progress.percent : 0;
-      const state = progress && percent >= 100
+      const state = book.externalUrl
+        ? "외부 사이트에서 읽기"
+        : progress && percent >= 100
         ? "다 읽음"
         : progress && percent > 0
           ? `${percent}% · 이어 읽기`
           : "아직 읽지 않음";
       const genreLabel = book.genre === "장편소설" ? "장편" : book.genre === "단편소설" ? "단편" : (book.genre || "");
       const langBadge = book.language === "en" ? '<span class="reading-book-lang">EN</span>' : "";
-      const metaParts = [
-        book.author,
-        `${book.year}년`,
-        formatMinutes(book.minutes)
-      ];
+      const metaParts = [book.author, `${book.year}년`];
+      if (!book.externalUrl) metaParts.push(formatMinutes(book.minutes));
       if (Number(book.chapterCount) > 1) metaParts.push(`${book.chapterCount}장`);
-      const href = `reading.html?book=${encodeURIComponent(book.id)}`;
+      const href = book.externalUrl || `reading.html?book=${encodeURIComponent(book.id)}`;
       return `<li class="reading-shelf-item">
-        <a class="reading-book" href="${escapeHtml(href)}" data-book-id="${escapeHtml(book.id)}">
+        <a class="reading-book" href="${escapeHtml(href)}"${book.externalUrl ? ' target="_blank" rel="noopener noreferrer"' : ` data-book-id="${escapeHtml(book.id)}"`}>
           <span class="reading-cover" style="${coverStyle(book)}" aria-hidden="true">
             <span class="reading-cover-author">${escapeHtml(book.author)}</span>
             <span class="reading-cover-title">${escapeHtml(book.title)}</span>
