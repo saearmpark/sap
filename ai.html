@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — AI 문의</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-94">
+<link rel="stylesheet" href="assets/style.css?v=labels-95">
 <style>
   .ai-intro { margin: 0 0 16px; color: var(--ink-soft); font-size: 14px; }
   .ai-form label { display: block; margin-bottom: 6px; color: var(--ink-soft); font-size: 13px; }
@@ -72,15 +72,15 @@
       <div id="ai-answer" class="ai-conversation" aria-live="polite"></div>
     </section>
 
-    <p class="ai-note">답변은 참고용입니다. 질문·답변 원문은 저장하지 않고, AI가 핵심만 요약한 정보는 로그인 계정별 DB에 계속 보관해 다음 문의에 반영합니다. 최근 대화 5개도 문맥으로 사용되며, 저장 요약 초기화 버튼으로 계정 요약을 지울 수 있습니다. 질문은 1분에 5번까지 보낼 수 있습니다.</p>
+    <p class="ai-note">답변은 참고용입니다. 질문 내용을 살펴 가장 강점이 높은 AI(Gemini·DeepSeek·GPT)가 답변하며, 답변 옆에 어떤 AI가 답했는지 표시됩니다. 사용할 수 있는 AI가 없거나 사용량 초과·지연·네트워크 오류가 발생하면 화면에 재시도 안내를 표시합니다. 질문·답변 원문은 저장하지 않고, AI가 핵심만 요약한 정보는 로그인 계정별 DB에 계속 보관해 다음 문의에 반영합니다. 최근 대화 5개도 문맥으로 사용되며, 저장 요약 초기화 버튼으로 계정 요약을 지울 수 있습니다. 질문은 1분에 5번까지 보낼 수 있습니다.</p>
   </main>
 </div>
-<script src="assets/common.js?v=labels-94"></script>
-<script src="assets/auth.js?v=labels-94"></script>
+<script src="assets/common.js?v=labels-95"></script>
+<script src="assets/auth.js?v=labels-95"></script>
 <script>
   (() => {
     const MAX_LENGTH = 1000;
-    const ASK_TIMEOUT_MS = 75000;
+    const ASK_TIMEOUT_MS = 100000;
     const MEMORY_CLEAR_TIMEOUT_MS = 75000;
     const SESSION_CHECK_TIMEOUT_MS = 15000;
     const form = document.getElementById("ai-form");
@@ -314,6 +314,6 @@
     });
   })();
 </script>
-<script src="assets/theme.js?v=labels-94"></script>
+<script src="assets/theme.js?v=labels-95"></script>
 </body>
 </html>

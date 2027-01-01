@@ -472,7 +472,11 @@
   }
 
   function renderCatalog() {
-    const filtered = filterBooks(catalog, filterState);
+    const filtered = filterBooks(catalog, filterState).sort((left, right) => (
+      String(left.title || "").localeCompare(String(right.title || ""), "ko")
+      || String(left.author || "").localeCompare(String(right.author || ""), "ko")
+      || String(left.id || "").localeCompare(String(right.id || ""), "ko")
+    ));
     const isFiltered = Boolean(filterState.query || filterState.category || filterState.author || filterState.genre);
     libraryCount.textContent = catalog.length
       ? (isFiltered ? `${filtered.length}편 / 전체 ${catalog.length}편` : `${catalog.length}편`)
