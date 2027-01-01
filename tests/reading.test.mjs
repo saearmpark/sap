@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import test from "node:test";
 import assert from "node:assert/strict";
 
-// reading.js의 화면 코드는 건너뛰고, 페이지 나눔 계산만 가져와 검사합니다.
+// reading.js의 화면 코드는 건너뛰고, 페이지 나눔·검색 계산만 가져와 검사합니다.
 const source = readFileSync(new URL("../assets/reading.js", import.meta.url), "utf8");
 const sandbox = {
   console,
@@ -13,7 +13,20 @@ const sandbox = {
 sandbox.window = sandbox;
 createContext(sandbox);
 runInContext(source, sandbox);
-const { paginate, pageIndexForAnchor, percentOf, formatSize, snippetOf, charsForView } = sandbox.SAPReading;
+const {
+  paginate,
+  pageIndexForAnchor,
+  percentOf,
+  formatSize,
+  snippetOf,
+  charsForView,
+  formatNumber,
+  formatMinutes,
+  filterBooks,
+  chapterText,
+  paginateLines,
+  buildPages
+} = sandbox.SAPReading;
 
 function sample(lines, width) {
   return Array.from({ length: lines }, (_, index) => `문단 ${index} ` + "가".repeat(width)).join("\n");
@@ -107,4 +120,155 @@ test("charsForView stays inside safe bounds", () => {
   assert.equal(charsForView(5000, 5000, 1, 1), 8000);
   const normal = charsForView(640, 480, 22, 43);
   assert.ok(normal > 24 && normal < 8000);
+});
+
+test("formatNumber adds thousands separators", () => {
+  assert.equal(formatNumber(0), "0");
+  assert.equal(formatNumber(999), "999");
+  assert.equal(formatNumber(1234567), "1,234,567");
+  assert.equal(formatNumber("2500"), "2,500");
+  assert.equal(formatNumber(-30), "0");
+});
+
+test("formatMinutes shows minutes and hours", () => {
+  assert.equal(formatMinutes(0), "1분 미만");
+  assert.equal(formatMinutes(45), "45분");
+  assert.equal(formatMinutes(60), "1시간");
+  assert.equal(formatMinutes(509), "8시간 29분");
+});
+
+test("filterBooks narrows by search words, author, and genre", () => {
+  const books = [
+    { title: "상록수", author: "심훈", year: 1935, genre: "장편소설", blurb: "농촌 운동을 그린 작품" },
+    { title: "날개", author: "이상", year: 1936, genre: "단편소설", blurb: "박제가 되어 버린 천재" },
+    { title: "소금", author: "강경애", year: 1934, genre: "장편소설", blurb: "간도 농민의 삶" }
+  ];
+  const titles = (filters) => Array.from(filterBooks(books, filters), (book) => book.title);
+  assert.equal(filterBooks(books, {}).length, 3);
+  assert.deepEqual(titles({ query: "농" }), ["상록수", "소금"]);
+  assert.deepEqual(titles({ query: "이상 날개" }), ["날개"]);
+  assert.deepEqual(titles({ author: "심훈" }), ["상록수"]);
+  assert.deepEqual(titles({ genre: "장편소설" }), ["상록수", "소금"]);
+  assert.deepEqual(titles({ author: "강경애", genre: "단편소설" }), []);
+  assert.deepEqual(titles({ query: "없는 작품" }), []);
+  assert.equal(filterBooks(null, {}).length, 0);
+});
+
+test("chapterText joins paragraphs with blank lines", () => {
+  assert.equal(chapterText({ paragraphs: ["첫 문단", "둘째 문단"] }), "첫 문단\n\n둘째 문단");
+  assert.equal(chapterText({}), "");
+  assert.equal(chapterText(null), "");
+});
+
+test("paginateLines wraps to columns and rows without gaps", () => {
+  const text = Array.from({ length: 14 }, (_, index) => `줄 ${index} ` + "가".repeat(40)).join("\n");
+  const pages = paginateLines(text, 30, 5);
+
+  assert.ok(pages.length > 1, "should split into several pages");
+  assert.equal(pages[0].start, 0);
+  assert.equal(pages.at(-1).end, text.length);
+  for (let index = 1; index < pages.length; index += 1) {
+    assert.equal(pages[index].start, pages[index - 1].end, `page ${index} must start where the previous ended`);
+  }
+  for (const page of pages) assert.ok(page.end > page.start, "no empty pages");
+});
+
+test("paginateLines reserves first-page rows for a chapter heading", () => {
+  const text = "가".repeat(30 * 14);
+  const plain = paginateLines(text, 30, 5);
+  const headed = paginateLines(text, 30, 5, 2);
+
+  assert.equal(plain.length, 3);
+  assert.equal(plain[0].end, 150);
+  assert.equal(headed.length, 4);
+  assert.equal(headed[0].end, 60);
+  assert.equal(headed.at(-1).end, text.length);
+});
+
+test("paginateLines keeps surrogate pairs together and handles empty text", () => {
+  const text = "😀".repeat(10);
+  const pages = paginateLines(text, 3, 2);
+  for (const page of pages) {
+    const last = text.charCodeAt(page.end - 1);
+    assert.ok(!(last >= 0xd800 && last <= 0xdbff), "page must not end in the middle of an emoji");
+  }
+  assert.equal(pages.at(-1).end, text.length);
+  const empty = paginateLines("", 30, 10);
+  assert.equal(empty.length, 1);
+  assert.equal(empty[0].start, 0);
+  assert.equal(empty[0].end, 0);
+});
+
+test("buildPages maps chapters to contiguous anchors", () => {
+  const book = {
+    chapters: [
+      { title: "제1장", paragraphs: ["첫 문단입니다. ".repeat(20), "둘째 문단입니다. ".repeat(20)] },
+      { title: "", paragraphs: ["둘째 장의 본문입니다. ".repeat(10)] }
+    ]
+  };
+  const built = buildPages(book, 18, 4);
+  const firstText = chapterText(book.chapters[0]);
+  const secondText = chapterText(book.chapters[1]);
+
+  assert.equal(built.totalChars, firstText.length + secondText.length);
+  assert.ok(built.pages.length > 2);
+  assert.equal(built.pages[0].chapterIndex, 0);
+  assert.equal(built.pages[0].isChapterStart, true);
+  assert.equal(built.pages[0].start, 0);
+  for (let index = 1; index < built.pages.length; index += 1) {
+    assert.equal(built.pages[index].start, built.pages[index - 1].end);
+  }
+  assert.equal(built.pages.at(-1).end, built.totalChars);
+
+  const firstOfSecond = built.pages.findIndex((page) => page.chapterIndex === 1);
+  assert.ok(firstOfSecond > 0);
+  assert.equal(built.pages[firstOfSecond].isChapterStart, false);
+  assert.equal(built.pages[firstOfSecond].localStart, 0);
+  const anchor = built.pages[firstOfSecond].start;
+  assert.equal(pageIndexForAnchor(built.pages, anchor), firstOfSecond);
+  const emptyBook = buildPages({ chapters: [] }, 20, 5);
+  assert.equal(emptyBook.pages.length, 0);
+  assert.equal(emptyBook.totalChars, 0);
+});
+
+test("reading catalog entries match their book files", () => {
+  const catalog = JSON.parse(readFileSync(new URL("../reading/catalog.json", import.meta.url), "utf8"));
+  assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 20);
+  assert.ok(catalog.notice && catalog.source);
+
+  const ids = new Set();
+  let totalChars = 0;
+  for (const book of catalog.books) {
+    assert.match(book.id, /^[a-z0-9-]+$/, `unexpected id: ${book.id}`);
+    assert.ok(!ids.has(book.id), `duplicate id: ${book.id}`);
+    ids.add(book.id);
+    assert.ok(book.title && book.author && book.genre && book.blurb, `missing metadata: ${book.id}`);
+    assert.ok(Number.isInteger(book.year) && book.year >= 1900 && book.year <= 1950, `odd year: ${book.id}`);
+    assert.equal(book.rights, "퍼블릭 도메인");
+    assert.match(book.sourceUrl, /^https:\/\/ko\.wikisource\.org\/wiki\//);
+    assert.ok(Number.isInteger(book.chapterCount) && book.chapterCount > 0);
+    assert.ok(Number.isInteger(book.charCount) && book.charCount > 0);
+    assert.ok(Number.isInteger(book.minutes) && book.minutes > 0);
+
+    const file = new URL(`../reading/books/${book.id}.json`, import.meta.url);
+    assert.ok(existsSync(file), `missing book file for ${book.id}`);
+    const payload = JSON.parse(readFileSync(file, "utf8"));
+    assert.ok(Array.isArray(payload.chapters), `missing chapters: ${book.id}`);
+    assert.equal(payload.chapters.length, book.chapterCount, `chapter mismatch: ${book.id}`);
+
+    let chars = 0;
+    for (const chapter of payload.chapters) {
+      assert.ok(Array.isArray(chapter.paragraphs) && chapter.paragraphs.length > 0, `empty chapter: ${book.id}`);
+      assert.equal(typeof chapter.title, "string");
+      for (const paragraph of chapter.paragraphs) {
+        assert.equal(typeof paragraph, "string");
+        assert.ok(paragraph.trim().length > 0, `blank paragraph: ${book.id}`);
+        assert.ok(!/\{\{|\}\}|\[\[|\]\]/.test(paragraph), `wiki markup left in ${book.id}`);
+        chars += paragraph.length;
+      }
+    }
+    assert.equal(chars, book.charCount, `charCount mismatch: ${book.id}`);
+    totalChars += chars;
+  }
+  assert.ok(totalChars > 500000, "library should contain the collected works");
 });

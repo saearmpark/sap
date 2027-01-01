@@ -1,5 +1,5 @@
 /* SAP PWA shell: cache core pages and assets, fall back to offline.html. */
-const CACHE = "sap-shell-labels-89";
+const CACHE = "sap-shell-labels-90";
 const CORE = [
   "./",
   "index.html",
@@ -16,23 +16,24 @@ const CORE = [
   "vehicle.html",
   "learn.html",
   "reading.html",
+  "reading/catalog.json",
   "calendar.html",
   "login.html",
   "manifest.webmanifest",
   "manifest-translator.webmanifest",
   "manifest-vehicle.webmanifest",
-  "assets/style.css?v=labels-89",
-  "assets/common.js?v=labels-89",
-  "assets/auth.js?v=labels-89",
-  "assets/theme.js?v=labels-89",
-  "assets/english.js?v=labels-89",
-  "assets/speech.js?v=labels-89",
-  "assets/missions.js?v=labels-89",
-  "assets/reading.js?v=labels-89",
-  "assets/vietnamese.js?v=labels-89",
-  "assets/vietnamese-course.js?v=labels-89",
-  "assets/feed.js?v=labels-89",
-  "assets/notifications.js?v=labels-89",
+  "assets/style.css?v=labels-90",
+  "assets/common.js?v=labels-90",
+  "assets/auth.js?v=labels-90",
+  "assets/theme.js?v=labels-90",
+  "assets/english.js?v=labels-90",
+  "assets/speech.js?v=labels-90",
+  "assets/missions.js?v=labels-90",
+  "assets/reading.js?v=labels-90",
+  "assets/vietnamese.js?v=labels-90",
+  "assets/vietnamese-course.js?v=labels-90",
+  "assets/feed.js?v=labels-90",
+  "assets/notifications.js?v=labels-90",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
   "assets/icons/icon-maskable-512.png",
@@ -74,6 +75,24 @@ async function networkFirst(request) {
   }
 }
 
+async function networkFirstJson(request) {
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      const cache = await caches.open(CACHE);
+      await cache.put(request, response.clone());
+    }
+    return response;
+  } catch {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    return new Response(JSON.stringify({ error: "offline" }), {
+      status: 503,
+      headers: { "Content-Type": "application/json; charset=utf-8" }
+    });
+  }
+}
+
 async function cacheFirst(request) {
   const cached = await caches.match(request);
   if (cached) return cached;
@@ -97,6 +116,11 @@ self.addEventListener("fetch", (event) => {
 
   if (request.mode === "navigate") {
     event.respondWith(networkFirst(request));
+    return;
+  }
+
+  if (/\/reading\/(?:catalog|books\/[^/]+)\.json$/i.test(url.pathname)) {
+    event.respondWith(networkFirstJson(request));
     return;
   }
 

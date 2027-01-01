@@ -1,12 +1,37 @@
-/* 독서: txt 책을 계정에 보관하고, 종이책처럼 한 장씩 넘기며 읽습니다.
-   페이지 나눔·진행률 계산은 화면 없이도 검사할 수 있도록 window.SAPReading으로 노출합니다. */
+/* 독서: 한국어 공익 문학 서재와 책처럼 넘겨 읽는 리더.
+   페이지 나눔·검색·진행률 계산은 화면 없이도 검사할 수 있도록 window.SAPReading으로 노출합니다. */
 (() => {
-  const FONT_KEY = "sap-reading-font";
-  const FONT_STEPS = [10, 11, 12, 14, 16, 18, 20, 22, 25, 28, 32];
-  const DEFAULT_FONT_STEP = FONT_STEPS.indexOf(22);
-  const MAX_BYTES = 8 * 1024 * 1024;
+  const PROGRESS_KEY = "sap-reading-progress-v1";
+  const BOOKMARKS_KEY = "sap-reading-bookmarks-v1";
+  const SETTINGS_KEY = "sap-reading-settings-v1";
+  const LEGACY_FONT_KEY = "sap-reading-font";
+  const FONT_STEPS = [14, 16, 18, 20, 22, 24, 26, 29, 32];
+  const DEFAULT_FONT_SIZE = 20;
+  const LINE_HEIGHTS = [
+    { value: 1.7, label: "좁게" },
+    { value: 1.95, label: "보통" },
+    { value: 2.25, label: "넓게" }
+  ];
+  const DEFAULT_LINE_INDEX = 1;
+  const SCENE_BREAK = "* * *";
+  const COVER_TONES = [
+    { bg: "#31424e", ink: "#f4efe4", accent: "#d9b36c" },
+    { bg: "#5b2f2f", ink: "#f8eee4", accent: "#e1b877" },
+    { bg: "#2f4a3c", ink: "#f1f5ec", accent: "#d6c27a" },
+    { bg: "#3d3553", ink: "#f3eff8", accent: "#c7b8e6" },
+    { bg: "#57432d", ink: "#fbf1df", accent: "#e7c27d" },
+    { bg: "#264653", ink: "#f0f4f5", accent: "#e9c46a" },
+    { bg: "#4a2f3d", ink: "#f9edf2", accent: "#deb7c8" },
+    { bg: "#3d4a2d", ink: "#f5f6ec", accent: "#d6d38a" }
+  ];
 
   // ---------- 계산만 하는 함수 ----------
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => (
+      { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]
+    ));
+  }
 
   // 글자 수 목표에 맞춰 장을 나누되, 가능하면 줄바꿈에서 자릅니다.
   function paginate(text, targetChars) {
@@ -38,7 +63,7 @@
     return pages.length ? pages : [{ start: 0, end: 0 }];
   }
 
-  // 저장된 글자 위치(anchor)가 몇 번째 장에 속하는지 찾습니다.
+  // 저장된 글자 위치(anchor)가 몇 번째 쪽에 속하는지 찾습니다.
   function pageIndexForAnchor(pages, anchor) {
     const target = Math.max(0, Math.floor(Number(anchor)) || 0);
     if (!pages || !pages.length) return 0;
@@ -90,432 +115,723 @@
     return Math.max(24, Math.min(8000, Math.round(perLine * rows * 0.94)));
   }
 
-  window.SAPReading = { paginate, pageIndexForAnchor, percentOf, formatSize, snippetOf, charsForView };
+  function formatNumber(value) {
+    const rounded = Math.max(0, Math.round(Number(value) || 0));
+    return String(rounded).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+
+  function formatMinutes(minutes) {
+    const total = Math.max(0, Math.round(Number(minutes) || 0));
+    if (total <= 0) return "1분 미만";
+    if (total < 60) return `${total}분`;
+    const hours = Math.floor(total / 60);
+    const rest = total % 60;
+    return rest ? `${hours}시간 ${rest}분` : `${hours}시간`;
+  }
+
+  // 검색어·작가·갈래 조건에 맞는 책만 골라냅니다.
+  function filterBooks(books, filters) {
+    const list = Array.isArray(books) ? books : [];
+    const options = filters || {};
+    const query = String(options.query == null ? "" : options.query).trim().toLocaleLowerCase("ko");
+    const author = String(options.author == null ? "" : options.author).trim();
+    const genre = String(options.genre == null ? "" : options.genre).trim();
+    return list.filter((book) => {
+      if (!book) return false;
+      if (author && book.author !== author) return false;
+      if (genre && book.genre !== genre) return false;
+      if (!query) return true;
+      const haystack = [book.title, book.author, book.year, book.genre, book.blurb]
+        .filter((part) => part != null && part !== "")
+        .join(" ")
+        .toLocaleLowerCase("ko");
+      return query.split(/\s+/).every((token) => haystack.includes(token));
+    });
+  }
+
+  function chapterText(chapter) {
+    const paragraphs = chapter && Array.isArray(chapter.paragraphs) ? chapter.paragraphs : [];
+    return paragraphs.join("\n\n");
+  }
+
+  // 글자 폭(columns)과 줄 수(rows)를 기준으로 실제 책 쪽처럼 페이지 경계를 잡습니다.
+  function paginateLines(text, columns, rows, firstRows) {
+    const source = String(text == null ? "" : text);
+    const cols = Math.max(2, Math.floor(Number(columns)) || 30);
+    const maxRows = Math.max(1, Math.floor(Number(rows)) || 12);
+    const headRows = Math.max(1, Math.min(maxRows, Math.floor(Number(firstRows)) || maxRows));
+    if (!source) return [{ start: 0, end: 0 }];
+
+    const visualLines = [];
+    let position = 0;
+    while (position <= source.length) {
+      const newline = source.indexOf("\n", position);
+      const lineEnd = newline === -1 ? source.length : newline;
+      const length = lineEnd - position;
+      if (length > 0) {
+        let offset = 0;
+        while (offset < length) {
+          let chunk = Math.min(cols, length - offset);
+          if (offset + chunk < length) {
+            const code = source.charCodeAt(position + offset + chunk - 1);
+            if (code >= 0xd800 && code <= 0xdbff) chunk -= 1;
+            if (chunk < 1) chunk = 1;
+          }
+          visualLines.push({ start: position + offset, end: position + offset + chunk });
+          offset += chunk;
+        }
+      }
+      if (newline === -1) break;
+      position = newline + 1;
+      if (position >= source.length) break;
+    }
+    if (!visualLines.length) return [{ start: 0, end: source.length }];
+
+    const pages = [];
+    let lineIndex = 0;
+    let pageStart = 0;
+    let first = true;
+    let guard = 0;
+    while (lineIndex < visualLines.length && guard < 1000000) {
+      guard += 1;
+      const capacity = first ? headRows : maxRows;
+      const nextIndex = Math.min(visualLines.length, lineIndex + capacity);
+      let pageEnd = nextIndex < visualLines.length ? visualLines[nextIndex].start : source.length;
+      if (pageEnd <= pageStart) pageEnd = Math.min(source.length, pageStart + 1);
+      pages.push({ start: pageStart, end: pageEnd });
+      pageStart = pageEnd;
+      lineIndex = nextIndex;
+      first = false;
+    }
+    if (pages.length && pages[pages.length - 1].end < source.length) {
+      pages[pages.length - 1].end = source.length;
+    }
+    return pages.length ? pages : [{ start: 0, end: source.length }];
+  }
+
+  // 책 전체를 장별로 나누고 각 쪽에 전체 글자 위치(anchor)를 붙입니다.
+  function buildPages(book, columns, rows) {
+    const chapters = book && Array.isArray(book.chapters) ? book.chapters : [];
+    const pages = [];
+    let offset = 0;
+    for (let chapterIndex = 0; chapterIndex < chapters.length; chapterIndex += 1) {
+      const chapter = chapters[chapterIndex];
+      const text = chapterText(chapter);
+      const hasTitle = Boolean(chapter && chapter.title);
+      const ranges = paginateLines(
+        text,
+        columns,
+        rows,
+        hasTitle ? Math.max(1, Math.floor(Number(rows) || 12) - 3) : rows
+      );
+      for (let localIndex = 0; localIndex < ranges.length; localIndex += 1) {
+        const range = ranges[localIndex];
+        pages.push({
+          chapterIndex,
+          localStart: range.start,
+          localEnd: range.end,
+          start: offset + range.start,
+          end: offset + range.end,
+          isChapterStart: localIndex === 0 && hasTitle
+        });
+      }
+      offset += text.length;
+    }
+    return { pages, totalChars: offset };
+  }
+
+  window.SAPReading = {
+    paginate,
+    pageIndexForAnchor,
+    percentOf,
+    formatSize,
+    snippetOf,
+    charsForView,
+    formatNumber,
+    formatMinutes,
+    filterBooks,
+    chapterText,
+    paginateLines,
+    buildPages
+  };
 
   // ---------- 화면 ----------
 
-  const shelfView = document.getElementById("shelf-view");
-  if (!shelfView) return;
+  const app = document.getElementById("reading-app");
+  if (!app) return;
 
+  const shelfView = document.getElementById("shelf-view");
   const readerView = document.getElementById("reader-view");
   const bookList = document.getElementById("book-list");
-  const dropZone = document.getElementById("drop-zone");
-  const fileInput = document.getElementById("file-input");
-  const uploadForm = document.getElementById("upload-form");
-  const titleInput = document.getElementById("book-title");
-  const uploadButton = document.getElementById("upload-button");
-  const shelfStatus = document.getElementById("shelf-status");
-  const shelfCount = document.getElementById("shelf-count");
+  const librarySearch = document.getElementById("library-search");
+  const authorFilter = document.getElementById("author-filter");
+  const genreFilter = document.getElementById("genre-filter");
+  const filterReset = document.getElementById("filter-reset");
+  const libraryStatus = document.getElementById("library-status");
+  const libraryRetry = document.getElementById("library-retry");
+  const libraryCount = document.getElementById("library-count");
+  const libraryStats = document.getElementById("library-stats");
+  const libraryProvenance = document.getElementById("library-provenance");
+
   const stage = document.getElementById("page-stage");
   const pageEl = document.getElementById("page");
   const pageText = document.getElementById("page-text");
+  const pageChapter = document.getElementById("page-chapter");
   const pageNumber = document.getElementById("page-number");
   const pagePercent = document.getElementById("page-percent");
   const pageIndicator = document.getElementById("page-indicator");
   const progressBar = document.getElementById("progress-bar");
   const progressTrack = document.getElementById("progress-track");
   const readerTitle = document.getElementById("reader-title");
+  const readerAuthor = document.getElementById("reader-author");
   const readerStatus = document.getElementById("reader-status");
+  const prevPage = document.getElementById("prev-page");
+  const nextPage = document.getElementById("next-page");
+  const fontSmaller = document.getElementById("font-smaller");
+  const fontLarger = document.getElementById("font-larger");
+  const lineHeightToggle = document.getElementById("line-height-toggle");
+  const bookmarkAdd = document.getElementById("bookmark-add");
   const bookmarkList = document.getElementById("bookmark-list");
   const bookmarkEmpty = document.getElementById("bookmark-empty");
   const bookmarkPanel = document.getElementById("bookmark-panel");
   const bookmarkCount = document.getElementById("bookmark-count");
   const bookmarkToggle = document.getElementById("bookmark-toggle");
+  const tocPanel = document.getElementById("toc-panel");
+  const tocToggle = document.getElementById("toc-toggle");
+  const tocInfo = document.getElementById("toc-info");
+  const tocList = document.getElementById("toc-list");
   const fullscreenButton = document.getElementById("reading-fullscreen");
   const measureEl = document.getElementById("reading-measure");
 
-  const escapeHtml = (window.SAPCommon && window.SAPCommon.escapeHtml) || ((value) => String(value));
-  const API_ROOT = (window.SAPCommon && window.SAPCommon.API_ROOT) || "";
-  const API = `${API_ROOT}/reading`;
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      const parsed = JSON.parse(raw);
+      return parsed == null ? fallback : parsed;
+    } catch {
+      return fallback;
+    }
+  }
 
-  let books = [];
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {}
+  }
+
+  function loadProgressStore() {
+    const stored = readJson(PROGRESS_KEY, {});
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+    return stored;
+  }
+
+  function loadBookmarkStore() {
+    const stored = readJson(BOOKMARKS_KEY, {});
+    if (!stored || typeof stored !== "object" || Array.isArray(stored)) return {};
+    return stored;
+  }
+
+  function nearestFontSize(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number <= 0) return DEFAULT_FONT_SIZE;
+    return FONT_STEPS.reduce(
+      (best, size) => (Math.abs(size - number) < Math.abs(best - number) ? size : best),
+      FONT_STEPS[0]
+    );
+  }
+
+  function nearestLineHeight(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number) || number <= 0) return LINE_HEIGHTS[DEFAULT_LINE_INDEX].value;
+    return LINE_HEIGHTS.reduce(
+      (best, item) => (Math.abs(item.value - number) < Math.abs(best.value - number) ? item : best),
+      LINE_HEIGHTS[0]
+    ).value;
+  }
+
+  function loadSettings() {
+    const saved = readJson(SETTINGS_KEY, null);
+    let fontSize = saved && typeof saved === "object" ? saved.fontSize : null;
+    if (!Number.isFinite(Number(fontSize))) {
+      try {
+        const legacy = Number(localStorage.getItem(LEGACY_FONT_KEY));
+        if (Number.isFinite(legacy) && legacy > 0) fontSize = legacy;
+      } catch {}
+    }
+    const lineHeight = saved && typeof saved === "object" ? saved.lineHeight : null;
+    return {
+      fontSize: nearestFontSize(fontSize),
+      lineHeight: nearestLineHeight(lineHeight)
+    };
+  }
+
+  let progressStore = loadProgressStore();
+  let bookmarkStore = loadBookmarkStore();
+  let settings = loadSettings();
+  let catalog = [];
+  let catalogMeta = null;
+  let filterState = { query: "", author: "", genre: "" };
   let current = null;
-  let pendingFile = null;
-  let fontStep = loadFontStep();
-  let saveTimer = 0;
+  let openRequestId = 0;
   let resizeTimer = 0;
   let chromeTimer = 0;
   let pointerY = -1;
   let touchStart = null;
 
-  function loadFontStep() {
-    try {
-      const stored = Number(localStorage.getItem(FONT_KEY));
-      if (!stored) return DEFAULT_FONT_STEP;
-      const exact = FONT_STEPS.indexOf(stored);
-      if (exact >= 0) return exact;
-      return FONT_STEPS.reduce(
-        (best, size, index) => (Math.abs(size - stored) < Math.abs(FONT_STEPS[best] - stored) ? index : best),
-        DEFAULT_FONT_STEP
-      );
-    } catch {
-      return DEFAULT_FONT_STEP;
-    }
-  }
-
-  function setShelfStatus(message) {
-    shelfStatus.textContent = message || "";
+  function setLibraryStatus(message, isError) {
+    libraryStatus.textContent = message || "";
+    libraryStatus.classList.toggle("is-error", Boolean(isError));
   }
 
   function setReaderStatus(message) {
     readerStatus.textContent = message || "";
   }
 
-  function formatDate(milliseconds) {
-    if (!milliseconds) return "";
+  function safeHttpUrl(value) {
     try {
-      return new Date(milliseconds).toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
+      const url = new URL(String(value || ""), location.href);
+      return /^https?:$/.test(url.protocol) ? url.href : "";
     } catch {
       return "";
     }
   }
 
-  async function messageOf(response, fallback) {
-    try {
-      const data = await response.clone().json();
-      return data && data.message ? data.message : fallback;
-    } catch {
-      return fallback;
-    }
+  function progressFor(id) {
+    const entry = progressStore && progressStore[id];
+    if (!entry || typeof entry !== "object") return null;
+    const percent = Math.max(0, Math.min(100, Math.round(Number(entry.percent) || 0)));
+    const anchor = Math.max(0, Math.floor(Number(entry.anchor) || 0));
+    const updatedAt = Number(entry.updatedAt) || 0;
+    if (!percent && !anchor) return null;
+    return { anchor, percent, updatedAt };
   }
 
-  function renderBooks() {
-    shelfCount.textContent = books.length ? `${books.length}권` : "";
-    if (!books.length) {
-      bookList.innerHTML = '<li class="reading-empty">아직 올린 책이 없습니다. 위에서 txt 파일을 올려 보세요.</li>';
+  function coverStyle(book) {
+    const text = String(book && book.id ? book.id : book && book.title ? book.title : "");
+    let hash = 0;
+    for (let index = 0; index < text.length; index += 1) {
+      hash = (hash * 31 + text.charCodeAt(index)) >>> 0;
+    }
+    const tone = COVER_TONES[hash % COVER_TONES.length];
+    return `--cover-bg:${tone.bg};--cover-ink:${tone.ink};--cover-accent:${tone.accent};`;
+  }
+
+  function renderStats() {
+    if (!catalog.length) {
+      libraryStats.textContent = "";
       return;
     }
-    bookList.innerHTML = books.map((book) => {
-      const percent = Math.max(0, Math.min(100, Math.round(Number(book.percent) || 0)));
-      const meta = [
-        `${Number(book.char_count || 0).toLocaleString("ko-KR")}자`,
-        formatSize(book.size_bytes),
-        book.bookmark_count ? `갈피 ${book.bookmark_count}개` : "",
-        book.last_read_at ? `${formatDate(book.last_read_at)} 읽음` : "아직 읽지 않음"
-      ].filter(Boolean).join(" · ");
-      return `<li class="reading-book" data-id="${book.id}">
-        <div class="reading-book-body">
-          <h3>${escapeHtml(book.title)}</h3>
-          <p class="reading-book-meta">${escapeHtml(meta)}</p>
-          <div class="reading-book-progress" role="img" aria-label="진행률 ${percent}%"><span style="width:${percent}%"></span></div>
-        </div>
-        <div class="reading-book-actions">
-          <span class="reading-percent">${percent}%</span>
-          <button type="button" data-action="read" data-id="${book.id}">${percent > 0 ? "이어 읽기" : "읽기"}</button>
-          <button type="button" class="delete-btn" data-action="delete" data-id="${book.id}">삭제</button>
-        </div>
+    const authors = new Set(catalog.map((book) => book.author).filter(Boolean));
+    const chars = catalog.reduce((sum, book) => sum + (Number(book.charCount) || 0), 0);
+    libraryStats.textContent = `${catalog.length}편 · 작가 ${authors.size}명 · ${formatNumber(chars)}자`;
+  }
+
+  function renderProvenance() {
+    if (!catalogMeta) return;
+    const notice = catalogMeta.notice || "저작권 보호 기간이 만료된 한국어 문학 원문을 한국어 위키문헌에서 가져와 정리했습니다.";
+    libraryProvenance.innerHTML = `${escapeHtml(notice)} 원문 출처: <a href="https://ko.wikisource.org/" target="_blank" rel="noopener noreferrer">한국어 위키문헌</a> · 수록작은 모두 퍼블릭 도메인입니다.`;
+  }
+
+  function setSelectOptions(select, values, allLabel) {
+    const previous = select.value;
+    select.innerHTML = [
+      `<option value="">${escapeHtml(allLabel)}</option>`,
+      ...values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`)
+    ].join("");
+    if (values.includes(previous)) select.value = previous;
+  }
+
+  function updateFilterOptions() {
+    const authors = [...new Set(catalog.map((book) => book.author).filter(Boolean))]
+      .sort((left, right) => left.localeCompare(right, "ko"));
+    const genres = [...new Set(catalog.map((book) => book.genre).filter(Boolean))];
+    setSelectOptions(authorFilter, authors, "모든 작가");
+    setSelectOptions(genreFilter, genres, "모든 갈래");
+  }
+
+  function renderCatalog() {
+    const filtered = filterBooks(catalog, filterState);
+    const isFiltered = Boolean(filterState.query || filterState.author || filterState.genre);
+    libraryCount.textContent = catalog.length
+      ? (isFiltered ? `${filtered.length}편 / 전체 ${catalog.length}편` : `${catalog.length}편`)
+      : "";
+    filterReset.hidden = !isFiltered;
+
+    if (!catalog.length) {
+      bookList.innerHTML = "";
+      return;
+    }
+    if (!filtered.length) {
+      bookList.innerHTML = '<li class="reading-empty">조건에 맞는 작품이 없습니다. 검색어나 필터를 바꿔 보세요.</li>';
+      return;
+    }
+    bookList.innerHTML = filtered.map((book) => {
+      const progress = progressFor(book.id);
+      const percent = progress ? progress.percent : 0;
+      const state = progress && percent >= 100
+        ? "다 읽음"
+        : progress && percent > 0
+          ? `${percent}% · 이어 읽기`
+          : "아직 읽지 않음";
+      const genreLabel = book.genre === "장편소설" ? "장편" : book.genre === "단편소설" ? "단편" : (book.genre || "");
+      const metaParts = [
+        book.author,
+        `${book.year}년`,
+        formatMinutes(book.minutes)
+      ];
+      if (Number(book.chapterCount) > 1) metaParts.push(`${book.chapterCount}장`);
+      const href = `reading.html?book=${encodeURIComponent(book.id)}`;
+      return `<li class="reading-shelf-item">
+        <a class="reading-book" href="${escapeHtml(href)}" data-book-id="${escapeHtml(book.id)}">
+          <span class="reading-cover" style="${coverStyle(book)}" aria-hidden="true">
+            <span class="reading-cover-author">${escapeHtml(book.author)}</span>
+            <span class="reading-cover-title">${escapeHtml(book.title)}</span>
+            <span class="reading-cover-year">${escapeHtml(String(book.year))}</span>
+          </span>
+          <span class="reading-book-info">
+            <span class="reading-book-head">
+              <span class="reading-book-title">${escapeHtml(book.title)}</span>
+              <span class="reading-book-genre">${escapeHtml(genreLabel)}</span>
+            </span>
+            <span class="reading-book-meta">${escapeHtml(metaParts.join(" · "))}</span>
+            <span class="reading-book-blurb">${escapeHtml(book.blurb || "")}</span>
+            <span class="reading-book-foot">
+              <span class="reading-book-progress" role="img" aria-label="읽은 양 ${percent}%"><span style="width:${percent}%"></span></span>
+              <span class="reading-book-state">${escapeHtml(state)}</span>
+            </span>
+          </span>
+        </a>
       </li>`;
     }).join("");
   }
 
-  async function loadBooks() {
-    setShelfStatus("책장을 불러오는 중...");
+  async function loadCatalog() {
+    libraryRetry.hidden = true;
+    setLibraryStatus("서재를 불러오는 중...");
+    bookList.innerHTML = '<li class="reading-empty">서재를 불러오는 중...</li>';
     try {
-      const response = await SAPAuth.apiFetch(`${API}/books`);
-      if (!response.ok) throw new Error(await messageOf(response, "책장을 불러오지 못했습니다."));
-      books = await response.json();
-      if (!Array.isArray(books)) books = [];
-      setShelfStatus("");
-      renderBooks();
+      const response = await fetch("reading/catalog.json", { cache: "no-cache" });
+      if (!response.ok) throw new Error("서재를 불러오지 못했습니다.");
+      const payload = await response.json();
+      if (!payload || !Array.isArray(payload.books)) throw new Error("서재 데이터가 올바르지 않습니다.");
+      catalog = payload.books.filter((book) => book && typeof book.id === "string" && book.id);
+      catalogMeta = payload;
+      updateFilterOptions();
+      renderStats();
+      renderCatalog();
+      renderProvenance();
+      setLibraryStatus("");
+      const initial = new URLSearchParams(location.search).get("book");
+      if (initial) {
+        if (catalog.some((book) => book.id === initial)) {
+          await openBook(initial, { pushHistory: false });
+        } else {
+          setLibraryStatus("요청한 작품을 찾을 수 없습니다.", true);
+        }
+      }
     } catch (error) {
-      setShelfStatus(error.message || "책장을 불러오지 못했습니다.");
+      catalog = [];
+      catalogMeta = null;
+      bookList.innerHTML = "";
+      renderStats();
+      renderCatalog();
+      setLibraryStatus(error && error.message ? error.message : "서재를 불러오지 못했습니다.", true);
+      libraryRetry.hidden = false;
     }
   }
 
-  function applyFont() {
-    document.documentElement.style.setProperty("--reading-font", `${FONT_STEPS[fontStep]}px`);
-    const smaller = document.getElementById("font-smaller");
-    const larger = document.getElementById("font-larger");
-    smaller.disabled = fontStep === 0;
-    larger.disabled = fontStep === FONT_STEPS.length - 1;
-    try {
-      localStorage.setItem(FONT_KEY, String(FONT_STEPS[fontStep]));
-    } catch {}
+  function normalizeBookmark(value) {
+    if (!value || typeof value !== "object") return null;
+    const anchor = Math.max(0, Math.floor(Number(value.anchor) || 0));
+    const percent = Math.max(0, Math.min(100, Math.round(Number(value.percent) || 0)));
+    const snippet = String(value.snippet == null ? "" : value.snippet).replace(/\s+/g, " ").trim().slice(0, 80) || "책갈피";
+    const id = String(value.id == null || value.id === "" ? `${anchor}-${percent}` : value.id);
+    return { id, anchor, percent, snippet };
   }
 
-  function measureTarget() {
-    const rect = pageText.getBoundingClientRect();
-    const style = getComputedStyle(pageText);
-    const fontSize = parseFloat(style.fontSize) || FONT_STEPS[fontStep];
-    const lineHeight = parseFloat(style.lineHeight) || fontSize * 1.9;
-    const sample = "가나다라마바사아자차카타파하".repeat(2);
-    measureEl.textContent = sample;
-    const sampleWidth = measureEl.getBoundingClientRect().width;
-    const charWidth = sampleWidth > 0 ? sampleWidth / sample.length : fontSize;
-    return charsForView(rect.width || 600, rect.height || 480, charWidth, lineHeight);
+  function saveBookmarks() {
+    if (!current) return;
+    bookmarkStore = bookmarkStore && typeof bookmarkStore === "object" && !Array.isArray(bookmarkStore) ? bookmarkStore : {};
+    bookmarkStore[current.book.id] = current.bookmarks;
+    writeJson(BOOKMARKS_KEY, bookmarkStore);
   }
 
-  function paintPage() {
-    const page = current.pages[current.index];
-    pageText.textContent = current.content.slice(page.start, page.end);
-    pageText.scrollTop = 0;
-  }
-
-  function pageOverflows() {
-    return pageText.clientHeight > 0 && pageText.scrollHeight > pageText.clientHeight + 2;
-  }
-
-  // 화면에 맞게 장을 나눕니다. 글자 수 어림이 빗나가 본문이 넘치면 조금씩 줄여 다시 나눕니다.
-  function layoutPages(anchor) {
-    let target = measureTarget();
-    let pages = paginate(current.content, target);
-    current.pages = pages;
-    current.index = pageIndexForAnchor(pages, anchor);
-    for (let attempt = 0; attempt < 4; attempt += 1) {
-      paintPage();
-      if (!pageOverflows()) break;
-      const pageStart = pages[current.index] ? pages[current.index].start : 0;
-      target = Math.max(24, Math.floor(target * 0.78));
-      pages = paginate(current.content, target);
-      current.pages = pages;
-      current.index = pageIndexForAnchor(pages, pageStart);
-    }
-  }
-
-  function renderPage(save) {
+  function saveProgress() {
     if (!current || !current.pages.length) return;
     const page = current.pages[current.index];
-    const total = current.content.length || 1;
-    paintPage();
-    pageNumber.textContent = `${current.index + 1} / ${current.pages.length}장`;
-    const percent = current.index === current.pages.length - 1 ? 100 : percentOf(page.end, total);
-    pagePercent.textContent = `${percent}%`;
-    progressBar.style.width = `${percent}%`;
-    progressTrack.setAttribute("aria-valuenow", String(percent));
-    progressTrack.setAttribute("aria-valuetext", `${percent}% 읽음`);
-    pageIndicator.textContent = `${current.index + 1} / ${current.pages.length}`;
-    document.getElementById("prev-page").disabled = current.index === 0;
-    document.getElementById("next-page").disabled = current.index === current.pages.length - 1;
-    updateBookmarkMarks();
-    if (save) scheduleProgress();
+    const percent = current.index === current.pages.length - 1
+      ? 100
+      : percentOf(page.end, current.totalChars || 1);
+    progressStore[current.book.id] = { anchor: page.start, percent, updatedAt: Date.now() };
+    writeJson(PROGRESS_KEY, progressStore);
   }
 
-  function turn(delta) {
+  function applySettings() {
+    const fontIndex = Math.max(0, FONT_STEPS.indexOf(settings.fontSize));
+    fontSmaller.disabled = fontIndex <= 0;
+    fontLarger.disabled = fontIndex >= FONT_STEPS.length - 1;
+    const lineIndex = Math.max(0, LINE_HEIGHTS.findIndex((item) => Math.abs(item.value - settings.lineHeight) < 0.01));
+    lineHeightToggle.textContent = `행간 ${LINE_HEIGHTS[lineIndex].label}`;
+    lineHeightToggle.setAttribute("aria-label", `줄간격 ${LINE_HEIGHTS[lineIndex].label}, 누르면 바꾸기`);
+    document.documentElement.style.setProperty("--reading-font", `${settings.fontSize}px`);
+    document.documentElement.style.setProperty("--reading-line-height", String(settings.lineHeight));
+  }
+
+  function renderTocPanel() {
     if (!current) return;
-    const next = Math.max(0, Math.min(current.pages.length - 1, current.index + delta));
-    if (next === current.index) return;
-    current.index = next;
-    renderPage(true);
-    pageEl.classList.remove("is-turning");
-    void pageEl.offsetWidth;
-    pageEl.classList.add("is-turning");
+    const book = current.book;
+    const sourceUrl = safeHttpUrl(book.sourceUrl || "https://ko.wikisource.org/");
+    tocInfo.innerHTML = `
+      <p class="reading-info-title">${escapeHtml(book.title)}</p>
+      <p class="reading-info-meta">${escapeHtml(book.author)} · ${escapeHtml(String(book.year || ""))}년 · ${escapeHtml(book.genre || "")}</p>
+      <p class="reading-info-blurb">${escapeHtml(book.blurb || "")}</p>
+      <p class="reading-info-source">${escapeHtml(book.rights || "퍼블릭 도메인")} · <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(book.source || "한국어 위키문헌")} 원문 보기</a></p>`;
+    const chapters = Array.isArray(book.chapters) ? book.chapters : [];
+    tocList.innerHTML = chapters.map((chapter, index) => `
+      <li>
+        <button type="button" class="reading-toc-item" data-chapter="${index}">
+          <span class="reading-toc-number">${index + 1}</span>
+          <span class="reading-toc-label">${escapeHtml(chapter.title || "본문")}</span>
+        </button>
+      </li>`).join("");
+    updateTocActive();
   }
 
-  function progressPayload() {
-    if (!current || !current.pages.length) return null;
+  function updateTocActive() {
+    if (!current || !current.pages.length) return;
     const page = current.pages[current.index];
-    const total = current.content.length || 1;
-    return {
-      id: current.book.id,
-      anchor: page.start,
-      percent: current.index === current.pages.length - 1 ? 100 : percentOf(page.end, total)
-    };
+    tocList.querySelectorAll("[data-chapter]").forEach((button) => {
+      const active = Number(button.dataset.chapter) === page.chapterIndex;
+      button.classList.toggle("is-current", active);
+      if (active) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    });
   }
 
-  function scheduleProgress() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      saveProgress();
-    }, 700);
-  }
-
-  async function saveProgress() {
-    const payload = progressPayload();
-    if (!payload) return;
-    current.book.anchor = payload.anchor;
-    current.book.percent = payload.percent;
-    current.book.last_read_at = Date.now();
-    try {
-      await SAPAuth.apiFetch(`${API}/books/${payload.id}/progress`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ anchor: payload.anchor, percent: payload.percent })
-      });
-    } catch {}
-  }
-
-  // 창을 닫거나 앱을 전환할 때도 마지막 장을 남깁니다.
-  function flushProgress() {
-    const payload = progressPayload();
-    const token = window.SAPAuth && SAPAuth.getToken();
-    if (!payload || !token) return;
-    try {
-      fetch(`${API}/books/${payload.id}/progress`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ anchor: payload.anchor, percent: payload.percent }),
-        keepalive: true
-      }).catch(() => {});
-    } catch {}
-  }
-
-  async function openBook(id, anchor) {
-    setShelfStatus("");
-    try {
-      const response = await SAPAuth.apiFetch(`${API}/books/${id}`);
-      if (!response.ok) throw new Error(await messageOf(response, "책을 열지 못했습니다."));
-      const payload = await response.json();
-      current = {
-        book: payload.book,
-        content: String(payload.content || ""),
-        pages: [],
-        index: 0,
-        bookmarks: []
-      };
-      shelfView.hidden = true;
-      readerView.hidden = false;
-      document.body.classList.add("reading-open");
-      readerTitle.textContent = current.book.title;
-      document.title = `${current.book.title} — 사피엔스 독서`;
-      setReaderStatus("");
-      applyFont();
-      layoutPages(anchor == null ? current.book.anchor || 0 : anchor);
-      renderPage(false);
-      loadBookmarks();
-      window.scrollTo({ top: 0 });
-      pageEl.focus({ preventScroll: true });
-    } catch (error) {
-      setShelfStatus(error.message || "책을 열지 못했습니다.");
-    }
-  }
-
-  async function backToShelf() {
-    if (!current) return;
-    clearTimeout(saveTimer);
-    await saveProgress();
-    if (fullscreenActive()) {
-      setFullscreenMode(false);
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
-    }
-    current = null;
-    readerView.hidden = true;
-    shelfView.hidden = false;
-    document.body.classList.remove("reading-open");
-    bookmarkPanel.hidden = true;
-    bookmarkToggle.setAttribute("aria-expanded", "false");
-    document.title = "사피엔스 — 독서";
-    renderBooks();
-    window.scrollTo({ top: 0 });
-    loadBooks();
-  }
-
-  async function deleteBook(id) {
-    const book = books.find((item) => item.id === id);
-    const title = book ? book.title : "이 책";
-    if (!window.confirm(`"${title}"을(를) 삭제할까요? 읽던 위치와 책갈피도 함께 지워집니다.`)) return;
-    try {
-      const response = await SAPAuth.apiFetch(`${API}/books/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(await messageOf(response, "책을 삭제하지 못했습니다."));
-      books = books.filter((item) => item.id !== id);
-      renderBooks();
-      setShelfStatus("책을 삭제했습니다.");
-    } catch (error) {
-      setShelfStatus(error.message || "책을 삭제하지 못했습니다.");
-    }
-  }
-
-  async function loadBookmarks() {
-    if (!current) return;
-    try {
-      const response = await SAPAuth.apiFetch(`${API}/books/${current.book.id}/bookmarks`);
-      if (!response.ok) throw new Error();
-      const list = await response.json();
-      current.bookmarks = Array.isArray(list) ? list : [];
-    } catch {
-      current.bookmarks = [];
-    }
-    renderBookmarks();
+  function updateBookmarkMarks() {
+    if (!current || !current.pages.length) return;
+    const page = current.pages[current.index];
+    const isLast = current.index === current.pages.length - 1;
+    bookmarkList.querySelectorAll("[data-jump]").forEach((button) => {
+      const anchor = Number(button.dataset.jump);
+      const currentMark = anchor >= page.start && (anchor < page.end || (isLast && anchor === page.end));
+      button.classList.toggle("is-current", currentMark);
+    });
   }
 
   function renderBookmarks() {
     const items = current ? current.bookmarks : [];
     bookmarkCount.textContent = String(items.length);
     bookmarkEmpty.hidden = items.length > 0;
-    bookmarkList.innerHTML = items.map((bookmark) => `<li>
+    bookmarkList.innerHTML = items.map((bookmark) => `
+      <li class="reading-bookmark-item">
         <button type="button" class="reading-bookmark-jump" data-jump="${bookmark.anchor}">
-          <span class="reading-bookmark-percent">${Math.round(Number(bookmark.percent) || 0)}%</span>
+          <span class="reading-bookmark-percent">${bookmark.percent}%</span>
           <span class="reading-bookmark-text">${escapeHtml(bookmark.snippet || "책갈피")}</span>
         </button>
-        <button type="button" class="delete-btn" data-remove="${bookmark.id}" aria-label="책갈피 삭제">×</button>
+        <button type="button" class="reading-bookmark-remove" data-remove="${escapeHtml(bookmark.id)}" aria-label="책갈피 삭제">×</button>
       </li>`).join("");
     updateBookmarkMarks();
   }
 
-  function updateBookmarkMarks() {
+  function measureGrid() {
+    const rect = pageText.getBoundingClientRect();
+    const style = getComputedStyle(pageText);
+    const fontSize = parseFloat(style.fontSize) || settings.fontSize;
+    const lineHeight = parseFloat(style.lineHeight) || fontSize * settings.lineHeight;
+    const width = pageText.clientWidth || rect.width || 560;
+    const height = pageText.clientHeight || rect.height || 420;
+    const sample = "가나다라마바사아자차카타파하".repeat(2);
+    measureEl.textContent = sample;
+    const sampleWidth = measureEl.getBoundingClientRect().width;
+    const charWidth = sampleWidth > 0 ? sampleWidth / sample.length : fontSize;
+    const columns = Math.max(10, Math.floor((width * 0.98) / Math.max(charWidth, fontSize * 0.5)) - 1);
+    const rows = Math.max(4, Math.floor((height * 0.99) / Math.max(lineHeight, fontSize * 0.8)) - 1);
+    return { columns, rows };
+  }
+
+  function paintPageContent() {
     if (!current || !current.pages.length) return;
     const page = current.pages[current.index];
-    bookmarkList.querySelectorAll("[data-jump]").forEach((button) => {
-      const anchor = Number(button.dataset.jump);
-      button.classList.toggle("is-current", anchor >= page.start && anchor < page.end);
+    const chapter = current.book.chapters[page.chapterIndex] || { paragraphs: [] };
+    const source = chapterText(chapter);
+    const raw = source.slice(page.localStart, page.localEnd);
+    pageText.textContent = "";
+    if (page.isChapterStart && chapter.title) {
+      const heading = document.createElement("h3");
+      heading.className = "reading-chapter-heading";
+      heading.textContent = chapter.title;
+      pageText.appendChild(heading);
+    }
+    const startsAtParagraph = page.localStart === 0
+      || source.slice(Math.max(0, page.localStart - 2), page.localStart) === "\n\n";
+    const blocks = raw.split(/\n{2,}/);
+    blocks.forEach((block, index) => {
+      const value = block.replace(/^\n+|\n+$/g, "");
+      if (!value.trim()) return;
+      const paragraph = document.createElement("p");
+      paragraph.className = "reading-paragraph";
+      if (index === 0 && !startsAtParagraph) paragraph.classList.add("is-continuation");
+      if (/^\*\s*\*\s*\*$/.test(value.trim())) {
+        paragraph.classList.add("is-scene-break");
+        paragraph.textContent = SCENE_BREAK;
+      } else {
+        paragraph.textContent = value;
+      }
+      pageText.appendChild(paragraph);
     });
+    if (!pageText.childNodes.length) {
+      const empty = document.createElement("p");
+      empty.className = "reading-paragraph";
+      pageText.appendChild(empty);
+    }
   }
 
-  async function addBookmark() {
-    if (!current) return;
-    const payload = progressPayload();
+  function pageOverflows() {
+    return pageText.scrollHeight > pageText.clientHeight + 2 || pageText.scrollWidth > pageText.clientWidth + 2;
+  }
+
+  function renderPageUi() {
+    if (!current || !current.pages.length) return;
     const page = current.pages[current.index];
-    const snippet = snippetOf(current.content, page.start, page.end);
-    try {
-      const response = await SAPAuth.apiFetch(`${API}/books/${current.book.id}/bookmarks`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ anchor: payload.anchor, percent: payload.percent, snippet })
-      });
-      if (!response.ok) throw new Error(await messageOf(response, "책갈피를 저장하지 못했습니다."));
-      const saved = await response.json();
-      current.bookmarks.push(saved);
-      current.bookmarks.sort((left, right) => left.anchor - right.anchor || left.id - right.id);
-      renderBookmarks();
-      setReaderStatus(`${current.index + 1}장을 책갈피로 저장했습니다.`);
-    } catch (error) {
-      setReaderStatus(error.message || "책갈피를 저장하지 못했습니다.");
-    }
+    const chapter = current.book.chapters[page.chapterIndex] || {};
+    const chapterLabel = chapter.title || current.book.title;
+    const percent = current.index === current.pages.length - 1
+      ? 100
+      : percentOf(page.end, current.totalChars || 1);
+    pageChapter.textContent = chapterLabel;
+    pageNumber.textContent = `${current.index + 1} / ${current.pages.length}쪽`;
+    pagePercent.textContent = `${percent}%`;
+    progressBar.style.width = `${percent}%`;
+    progressTrack.setAttribute("aria-valuenow", String(percent));
+    progressTrack.setAttribute("aria-valuetext", `${percent}% 읽음`);
+    pageIndicator.textContent = `${current.index + 1} / ${current.pages.length}`;
+    prevPage.disabled = current.index === 0;
+    nextPage.disabled = current.index === current.pages.length - 1;
+    pageEl.setAttribute("aria-label", `${current.book.title} ${chapterLabel} ${current.index + 1}쪽`);
+    updateTocActive();
+    updateBookmarkMarks();
   }
 
-  async function removeBookmark(id) {
+  function layoutBook(anchor) {
     if (!current) return;
-    try {
-      const response = await SAPAuth.apiFetch(`${API}/books/${current.book.id}/bookmarks/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(await messageOf(response, "책갈피를 지우지 못했습니다."));
-      current.bookmarks = current.bookmarks.filter((bookmark) => bookmark.id !== id);
-      renderBookmarks();
-      setReaderStatus("책갈피를 지웠습니다.");
-    } catch (error) {
-      setReaderStatus(error.message || "책갈피를 지우지 못했습니다.");
+    const savedAnchor = Math.max(0, Math.floor(Number(anchor) || 0));
+    const grid = measureGrid();
+    let columns = grid.columns;
+    let rows = grid.rows;
+    for (let attempt = 0; attempt < 7; attempt += 1) {
+      const built = buildPages(current.book, columns, rows);
+      current.pages = built.pages;
+      current.totalChars = Math.max(1, built.totalChars);
+      current.index = Math.min(
+        Math.max(0, current.pages.length - 1),
+        pageIndexForAnchor(current.pages, savedAnchor)
+      );
+      paintPageContent();
+      if (!pageOverflows()) break;
+      columns = Math.max(8, columns - Math.max(1, Math.round(columns * 0.04)));
+      rows = Math.max(3, rows - 1);
     }
+    renderPageUi();
   }
 
-  function jumpTo(anchor) {
-    if (!current) return;
+  function animatePage() {
+    pageEl.classList.remove("is-turning");
+    void pageEl.offsetWidth;
+    pageEl.classList.add("is-turning");
+  }
+
+  function turn(delta) {
+    if (!current || !current.pages.length) return;
+    const next = Math.max(0, Math.min(current.pages.length - 1, current.index + delta));
+    if (next === current.index) return;
+    current.index = next;
+    paintPageContent();
+    renderPageUi();
+    saveProgress();
+    animatePage();
+    if (fullscreenActive()) showChrome();
+  }
+
+  function jumpToAnchor(anchor) {
+    if (!current || !current.pages.length) return;
     current.index = pageIndexForAnchor(current.pages, anchor);
-    renderPage(true);
+    paintPageContent();
+    renderPageUi();
+    saveProgress();
+    animatePage();
     pageEl.focus({ preventScroll: true });
   }
 
-  function changeFont(delta) {
-    const next = Math.max(0, Math.min(FONT_STEPS.length - 1, fontStep + delta));
-    if (next === fontStep) return;
-    fontStep = next;
-    const anchor = current && current.pages.length ? current.pages[current.index].start : 0;
-    applyFont();
-    if (current) {
-      layoutPages(anchor);
-      renderPage(false);
-    }
-  }
-
-  // 화면 크기가 바뀌면 읽던 자리를 지키며 장을 다시 나눕니다.
-  function relayout() {
+  function jumpToChapter(chapterIndex) {
     if (!current || !current.pages.length) return;
-    const anchor = current.pages[current.index].start;
-    layoutPages(anchor);
-    renderPage(false);
+    const index = current.pages.findIndex((page) => page.chapterIndex === chapterIndex);
+    if (index < 0) return;
+    current.index = index;
+    paintPageContent();
+    renderPageUi();
+    saveProgress();
+    animatePage();
+    pageEl.focus({ preventScroll: true });
   }
 
-  function fullscreenActive() {
-    return document.body.classList.contains("reading-fullscreen");
+  function relayout() {
+    if (!current || readerView.hidden || !current.pages.length) return;
+    const page = current.pages[current.index];
+    layoutBook(page ? page.start : 0);
+  }
+
+  function closePanels() {
+    tocPanel.hidden = true;
+    bookmarkPanel.hidden = true;
+    tocToggle.setAttribute("aria-expanded", "false");
+    bookmarkToggle.setAttribute("aria-expanded", "false");
+  }
+
+  function openPanel(name) {
+    const openToc = name === "toc";
+    const openBookmarks = name === "bookmarks";
+    tocPanel.hidden = !openToc;
+    tocToggle.setAttribute("aria-expanded", String(openToc));
+    bookmarkPanel.hidden = !openBookmarks;
+    bookmarkToggle.setAttribute("aria-expanded", String(openBookmarks));
+    setReaderStatus("");
+    if (fullscreenActive()) showChrome();
+  }
+
+  function addBookmark() {
+    if (!current || !current.pages.length) return;
+    const page = current.pages[current.index];
+    if (current.bookmarks.some((bookmark) => bookmark.anchor === page.start)) {
+      setReaderStatus("현재 쪽에 이미 책갈피가 있습니다.");
+      return;
+    }
+    const chapter = current.book.chapters[page.chapterIndex] || {};
+    const percent = current.index === current.pages.length - 1
+      ? 100
+      : percentOf(page.end, current.totalChars || 1);
+    const bookmark = {
+      id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      anchor: page.start,
+      percent,
+      snippet: snippetOf(chapterText(chapter), page.localStart, page.localEnd) || "책갈피"
+    };
+    current.bookmarks.push(bookmark);
+    current.bookmarks.sort((left, right) => left.anchor - right.anchor || String(left.id).localeCompare(String(right.id)));
+    saveBookmarks();
+    renderBookmarks();
+    setReaderStatus("현재 쪽을 책갈피로 저장했습니다.");
+  }
+
+  function removeBookmark(id) {
+    if (!current) return;
+    const next = current.bookmarks.filter((bookmark) => String(bookmark.id) !== String(id));
+    if (next.length === current.bookmarks.length) return;
+    current.bookmarks = next;
+    saveBookmarks();
+    renderBookmarks();
+    setReaderStatus("책갈피를 지웠습니다.");
   }
 
   function syncFullscreenButton() {
@@ -524,12 +840,21 @@
     fullscreenButton.setAttribute("aria-pressed", String(active));
   }
 
-  // 전체화면에서는 단추를 잠시 숨기고, 마우스를 위·아래 가장자리에 대면 다시 보여 줍니다.
+  function fullscreenActive() {
+    return document.body.classList.contains("reading-fullscreen");
+  }
+
+  function showChrome() {
+    if (!fullscreenActive()) return;
+    document.body.classList.remove("reading-chrome-hidden");
+    scheduleChromeHide();
+  }
+
   function scheduleChromeHide() {
     clearTimeout(chromeTimer);
     chromeTimer = setTimeout(() => {
       if (!fullscreenActive()) return;
-      if (!bookmarkPanel.hidden) {
+      if (!tocPanel.hidden || !bookmarkPanel.hidden) {
         scheduleChromeHide();
         return;
       }
@@ -541,13 +866,6 @@
     }, 2800);
   }
 
-  function showChrome() {
-    if (!fullscreenActive()) return;
-    document.body.classList.remove("reading-chrome-hidden");
-    scheduleChromeHide();
-  }
-
-  // 화면만 넓히는 방식이라 브라우저 전체화면을 지원하지 않는 기기에서도 동작합니다.
   function setFullscreenMode(active) {
     if (active === fullscreenActive()) return;
     document.body.classList.toggle("reading-fullscreen", active);
@@ -555,7 +873,9 @@
     clearTimeout(chromeTimer);
     syncFullscreenButton();
     if (active) scheduleChromeHide();
-    requestAnimationFrame(() => relayout());
+    requestAnimationFrame(() => {
+      if (current) relayout();
+    });
   }
 
   function toggleFullscreen() {
@@ -573,117 +893,213 @@
     }
   }
 
-  // ---------- 책 올리기 ----------
-
-  function setPendingFile(file) {
-    pendingFile = null;
-    if (!file) return;
-    if (!/\.txt$/i.test(file.name) && file.type !== "text/plain") {
-      setShelfStatus("txt 파일만 올릴 수 있습니다.");
+  async function openBook(id, options) {
+    const config = options || {};
+    const meta = catalog.find((book) => book.id === id);
+    if (!meta) {
+      setLibraryStatus("책을 찾을 수 없습니다.", true);
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setShelfStatus("책 파일은 8MB 이하만 올릴 수 있습니다.");
-      return;
-    }
-    pendingFile = file;
-    dropZone.textContent = `${file.name} · ${formatSize(file.size)}`;
-    dropZone.classList.add("has-file");
-    setShelfStatus("");
-  }
-
-  function clearPendingFile() {
-    pendingFile = null;
-    fileInput.value = "";
-    dropZone.textContent = "txt 파일을 이곳으로 끌어다 놓거나 눌러서 선택하세요";
-    dropZone.classList.remove("has-file");
-  }
-
-  async function uploadBook(event) {
-    event.preventDefault();
-    if (!pendingFile) {
-      setShelfStatus("먼저 txt 파일을 선택하세요.");
-      fileInput.click();
-      return;
-    }
-    const formData = new FormData();
-    formData.append("file", pendingFile);
-    const title = titleInput.value.trim();
-    if (title) formData.append("title", title);
-    uploadButton.disabled = true;
-    setShelfStatus("올리는 중...");
+    const requestId = ++openRequestId;
+    setLibraryStatus(`《${meta.title}》 불러오는 중...`);
     try {
-      const response = await SAPAuth.apiFetch(`${API}/books`, { method: "POST", body: formData });
-      if (!response.ok) throw new Error(await messageOf(response, "책을 올리지 못했습니다."));
-      const created = await response.json();
-      clearPendingFile();
-      titleInput.value = "";
-      setShelfStatus("책을 올렸습니다.");
-      books = [created, ...books.filter((book) => book.id !== created.id)];
-      renderBooks();
-      await openBook(created.id);
+      const response = await fetch(`reading/books/${encodeURIComponent(id)}.json`, { cache: "no-cache" });
+      if (!response.ok) throw new Error("책 본문을 불러오지 못했습니다.");
+      const loaded = await response.json();
+      if (requestId !== openRequestId) return;
+      if (!loaded || !Array.isArray(loaded.chapters) || !loaded.chapters.length) {
+        throw new Error("책 본문이 비어 있습니다.");
+      }
+      if (current) {
+        saveProgress();
+        if (fullscreenActive()) setFullscreenMode(false);
+      }
+      const book = { ...meta, ...loaded, id };
+      const storedBookmarks = bookmarkStore && Array.isArray(bookmarkStore[id]) ? bookmarkStore[id] : [];
+      current = {
+        book,
+        pages: [],
+        totalChars: 0,
+        index: 0,
+        bookmarks: storedBookmarks.map(normalizeBookmark).filter(Boolean)
+      };
+      setLibraryStatus("");
+      readerTitle.textContent = book.title;
+      readerAuthor.textContent = `${book.author} · ${book.year}년 · ${book.source || "한국어 위키문헌"}`;
+      document.title = `${book.title} — 사피엔스 독서`;
+      shelfView.hidden = true;
+      readerView.hidden = false;
+      document.body.classList.add("reading-open");
+      closePanels();
+      renderTocPanel();
+      renderBookmarks();
+      applySettings();
+      const saved = progressFor(id);
+      const anchor = config.anchor != null
+        ? Number(config.anchor) || 0
+        : saved && saved.percent < 100
+          ? saved.anchor
+          : 0;
+      layoutBook(anchor);
+      setReaderStatus("");
+      window.scrollTo({ top: 0 });
+      pageEl.focus({ preventScroll: true });
+      if (config.pushHistory) {
+        try {
+          const url = new URL(location.href);
+          url.searchParams.set("book", id);
+          history.pushState({ book: id }, "", url.pathname + url.search + url.hash);
+        } catch {}
+      }
     } catch (error) {
-      setShelfStatus(error.message || "책을 올리지 못했습니다.");
-    } finally {
-      uploadButton.disabled = false;
+      if (requestId !== openRequestId) return;
+      setLibraryStatus(error && error.message ? error.message : "책을 열지 못했습니다.", true);
     }
+  }
+
+  function revealShelf() {
+    if (current) return;
+    const main = document.getElementById("main-content");
+    if (main && typeof main.scrollIntoView === "function") {
+      main.scrollIntoView({ block: "start" });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
+  }
+
+  function showShelf() {
+    if (!current) return;
+    saveProgress();
+    if (fullscreenActive()) {
+      setFullscreenMode(false);
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+    current = null;
+    closePanels();
+    readerView.hidden = true;
+    shelfView.hidden = false;
+    document.body.classList.remove("reading-open", "reading-chrome-hidden");
+    document.title = "사피엔스 — 독서";
+    renderCatalog();
+    revealShelf();
+    // 브라우저가 뒤로 가기 기록의 스크롤 위치를 되돌린 뒤에도 서재 본문이 보이게 합니다.
+    requestAnimationFrame(revealShelf);
+    setTimeout(revealShelf, 0);
+  }
+
+  function closeReader() {
+    if (!current) return;
+    saveProgress();
+    if (history.state && history.state.book) {
+      history.back();
+      return;
+    }
+    showShelf();
+    try {
+      const url = new URL(location.href);
+      if (url.searchParams.has("book")) {
+        url.searchParams.delete("book");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+    } catch {}
+  }
+
+  function afterTypographyChange() {
+    writeJson(SETTINGS_KEY, settings);
+    applySettings();
+    if (current && !readerView.hidden) {
+      const page = current.pages[current.index];
+      layoutBook(page ? page.start : 0);
+    }
+  }
+
+  function changeFont(delta) {
+    const index = Math.max(0, FONT_STEPS.indexOf(settings.fontSize));
+    const next = Math.max(0, Math.min(FONT_STEPS.length - 1, index + delta));
+    if (next === index) return;
+    settings.fontSize = FONT_STEPS[next];
+    afterTypographyChange();
+  }
+
+  function cycleLineHeight() {
+    const index = Math.max(0, LINE_HEIGHTS.findIndex((item) => Math.abs(item.value - settings.lineHeight) < 0.01));
+    settings.lineHeight = LINE_HEIGHTS[(index + 1) % LINE_HEIGHTS.length].value;
+    afterTypographyChange();
   }
 
   // ---------- 이벤트 ----------
 
-  applyFont();
-  renderBookmarks();
+  applySettings();
 
-  dropZone.addEventListener("click", () => fileInput.click());
-  dropZone.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      fileInput.click();
-    }
+  librarySearch.addEventListener("input", () => {
+    filterState.query = librarySearch.value;
+    renderCatalog();
   });
-  fileInput.addEventListener("change", () => setPendingFile(fileInput.files && fileInput.files[0]));
-  uploadForm.addEventListener("submit", uploadBook);
-  ["dragenter", "dragover"].forEach((type) => {
-    dropZone.addEventListener(type, (event) => {
-      event.preventDefault();
-      dropZone.classList.add("is-over");
-    });
+  authorFilter.addEventListener("change", () => {
+    filterState.author = authorFilter.value;
+    renderCatalog();
   });
-  ["dragleave", "drop"].forEach((type) => {
-    dropZone.addEventListener(type, (event) => {
-      event.preventDefault();
-      dropZone.classList.remove("is-over");
-    });
+  genreFilter.addEventListener("change", () => {
+    filterState.genre = genreFilter.value;
+    renderCatalog();
   });
-  dropZone.addEventListener("drop", (event) => {
-    const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
-    if (file) {
-      setPendingFile(file);
-      if (fileInput.files !== undefined && window.DataTransfer) {
-        try {
-          const transfer = new DataTransfer();
-          transfer.items.add(file);
-          fileInput.files = transfer.files;
-        } catch {}
-      }
-    }
+  filterReset.addEventListener("click", () => {
+    filterState = { query: "", author: "", genre: "" };
+    librarySearch.value = "";
+    authorFilter.value = "";
+    genreFilter.value = "";
+    renderCatalog();
+    librarySearch.focus();
   });
+  libraryRetry.addEventListener("click", loadCatalog);
 
   bookList.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-action]");
-    if (!button) return;
-    const id = Number(button.dataset.id);
-    if (button.dataset.action === "read") openBook(id);
-    else if (button.dataset.action === "delete") deleteBook(id);
+    const link = event.target.closest("a[data-book-id]");
+    if (!link) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openBook(link.dataset.bookId, { pushHistory: true });
   });
-  document.getElementById("shelf-refresh").addEventListener("click", loadBooks);
 
-  document.getElementById("reading-back").addEventListener("click", backToShelf);
-  document.getElementById("prev-page").addEventListener("click", () => turn(-1));
-  document.getElementById("next-page").addEventListener("click", () => turn(1));
-  document.getElementById("font-smaller").addEventListener("click", () => changeFont(-1));
-  document.getElementById("font-larger").addEventListener("click", () => changeFont(1));
+  document.getElementById("reading-back").addEventListener("click", closeReader);
+  prevPage.addEventListener("click", () => turn(-1));
+  nextPage.addEventListener("click", () => turn(1));
+  fontSmaller.addEventListener("click", () => changeFont(-1));
+  fontLarger.addEventListener("click", () => changeFont(1));
+  lineHeightToggle.addEventListener("click", cycleLineHeight);
   fullscreenButton.addEventListener("click", toggleFullscreen);
+  tocToggle.addEventListener("click", () => openPanel(tocPanel.hidden ? "toc" : ""));
+  bookmarkToggle.addEventListener("click", () => openPanel(bookmarkPanel.hidden ? "bookmarks" : ""));
+  bookmarkAdd.addEventListener("click", addBookmark);
+
+  tocList.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-chapter]");
+    if (!button) return;
+    jumpToChapter(Number(button.dataset.chapter));
+    closePanels();
+  });
+  bookmarkList.addEventListener("click", (event) => {
+    const jump = event.target.closest("[data-jump]");
+    if (jump) {
+      jumpToAnchor(Number(jump.dataset.jump));
+      closePanels();
+      return;
+    }
+    const remove = event.target.closest("[data-remove]");
+    if (remove) removeBookmark(remove.dataset.remove);
+  });
+  document.querySelectorAll("[data-close-panels]").forEach((button) => {
+    button.addEventListener("click", closePanels);
+  });
+  document.addEventListener("click", (event) => {
+    if (!current || readerView.hidden) return;
+    if (tocPanel.hidden && bookmarkPanel.hidden) return;
+    if (event.target.closest("#toc-panel, #bookmark-panel, #toc-toggle, #bookmark-toggle")) return;
+    closePanels();
+  });
+
   document.addEventListener("fullscreenchange", () => {
     if (!document.fullscreenElement) setFullscreenMode(false);
   });
@@ -699,23 +1115,6 @@
   document.addEventListener("touchstart", () => {
     if (fullscreenActive()) showChrome();
   }, { passive: true });
-  document.getElementById("bookmark-add").addEventListener("click", addBookmark);
-  bookmarkToggle.addEventListener("click", () => {
-    const open = bookmarkPanel.hidden;
-    bookmarkPanel.hidden = !open;
-    bookmarkToggle.setAttribute("aria-expanded", String(open));
-    setReaderStatus("");
-    if (fullscreenActive()) showChrome();
-  });
-  bookmarkList.addEventListener("click", (event) => {
-    const jump = event.target.closest("[data-jump]");
-    if (jump) {
-      jumpTo(Number(jump.dataset.jump));
-      return;
-    }
-    const remove = event.target.closest("[data-remove]");
-    if (remove) removeBookmark(Number(remove.dataset.remove));
-  });
 
   document.addEventListener("keydown", (event) => {
     if (!current || readerView.hidden) return;
@@ -732,18 +1131,33 @@
       turn(-1);
     } else if (event.key === "Home") {
       event.preventDefault();
-      current.index = 0;
-      renderPage(true);
+      if (current.pages.length) {
+        current.index = 0;
+        paintPageContent();
+        renderPageUi();
+        saveProgress();
+        animatePage();
+      }
     } else if (event.key === "End") {
       event.preventDefault();
-      current.index = current.pages.length - 1;
-      renderPage(true);
+      if (current.pages.length) {
+        current.index = current.pages.length - 1;
+        paintPageContent();
+        renderPageUi();
+        saveProgress();
+        animatePage();
+      }
     } else if (event.key === "f" || event.key === "F") {
       event.preventDefault();
       toggleFullscreen();
-    } else if (event.key === "Escape" && fullscreenActive()) {
-      event.preventDefault();
-      toggleFullscreen();
+    } else if (event.key === "Escape") {
+      if (!tocPanel.hidden || !bookmarkPanel.hidden) {
+        event.preventDefault();
+        closePanels();
+      } else if (fullscreenActive()) {
+        event.preventDefault();
+        toggleFullscreen();
+      }
     }
   });
 
@@ -766,17 +1180,30 @@
   window.addEventListener("resize", () => {
     if (!current || readerView.hidden) return;
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(relayout, 180);
+    resizeTimer = setTimeout(relayout, 160);
   });
 
-  window.addEventListener("pagehide", flushProgress);
-
-  SAPAuth.requireSession().then((user) => {
-    if (!user) return;
-    if (user.unavailable) {
-      setShelfStatus("인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도해주세요.");
-      return;
+  window.addEventListener("popstate", () => {
+    const id = new URLSearchParams(location.search).get("book");
+    if (id) {
+      if (!current || current.book.id !== id) {
+        if (catalog.some((book) => book.id === id)) openBook(id, { pushHistory: false });
+        else {
+          if (current) showShelf();
+          setLibraryStatus("요청한 작품을 찾을 수 없습니다.", true);
+        }
+      }
+    } else if (current) {
+      showShelf();
     }
-    loadBooks();
   });
+
+  window.addEventListener("pagehide", () => {
+    if (current) saveProgress();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden" && current) saveProgress();
+  });
+
+  loadCatalog();
 })();
