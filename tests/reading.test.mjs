@@ -249,6 +249,8 @@ test("reading catalog entries match their book files", () => {
   const catalog = JSON.parse(readFileSync(new URL("../reading/catalog.json", import.meta.url), "utf8"));
   assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 35);
   assert.ok(catalog.notice && catalog.source);
+  assert.ok(catalog.books.filter((book) => book.source === "리틀시작").length >= 270,
+    "expected all entries from the saved Project Jikji World Classics list");
   for (const volume of [1, 2, 3]) {
     const book = catalog.books.find((item) => item.id === `crime-and-punishment-vol-${volume}`);
     assert.ok(book, `missing Crime and Punishment volume ${volume}`);
