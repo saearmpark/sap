@@ -12,24 +12,6 @@
       { href: "stocks.html", label: "투자" }
     ] },
     { label: "학습", items: [
-      {
-        href: "manual.html",
-        label: "웹",
-        pages: [
-          "manual-plan.html",
-          "manual-vscode.html",
-          "manual-html.html",
-          "manual-css.html",
-          "manual-javascript.html",
-          "manual-python.html",
-          "manual-connect.html",
-          "manual-server.html",
-          "manual-ai-cli.html",
-          "manual-finish.html"
-        ]
-      },
-      { href: "english.html", label: "영어" },
-      { href: "vietnamese.html", label: "베트남어" },
       { href: "reading.html", label: "독서" }
     ] },
     { label: "제작", items: [
@@ -45,7 +27,6 @@
     ] },
     { label: "자료", items: [
       { href: "files.html", label: "자료실" },
-      { href: "apps.html", label: "공용 도구" }
     ] },
     { label: "출장", items: [
       { href: "vehicle.html", label: "출퇴근 기록" }
