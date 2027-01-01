@@ -249,9 +249,11 @@ test("reading catalog entries match their book files", () => {
   const catalog = JSON.parse(readFileSync(new URL("../reading/catalog.json", import.meta.url), "utf8"));
   assert.ok(Array.isArray(catalog.books) && catalog.books.length >= 35);
   assert.ok(catalog.notice && catalog.source);
-  const externalClassic = catalog.books.find((book) => book.id === "crime-and-punishment-vol-1");
-  assert.equal(externalClassic?.externalUrl,
-    "https://books.littlesijak.com/read/crime-and-punishment-vol-1?bm=1&lang=ko&bmMode=card");
+  for (const volume of [1, 2, 3]) {
+    const book = catalog.books.find((item) => item.id === `crime-and-punishment-vol-${volume}`);
+    assert.ok(book, `missing Crime and Punishment volume ${volume}`);
+    assert.match(book.externalUrl, new RegExp(`^https://books\\.littlesijak\\.com/read/crime-and-punishment-vol-${volume}\\?`));
+  }
 
   const ids = new Set();
   let totalChars = 0;
