@@ -78,6 +78,38 @@ class OpenAiCompatibleAiProviderTest {
     }
 
     @Test
+    void usesShorterOfConfiguredTimeoutAndRemainingBudget() throws Exception {
+        AtomicReference<Duration> timeout = new AtomicReference<>();
+        OpenAiCompatibleAiProvider provider = provider((uri, headers, body, requestTimeout) -> {
+            timeout.set(requestTimeout);
+            return new OpenAiCompatibleAiProvider.UpstreamResponse(200, chatResponse("{\"answer\":\"답변\"}"));
+        }, "api-key");
+
+        assertEquals("답변", provider.answer("질문", Duration.ofSeconds(3)).answer());
+        assertEquals(Duration.ofSeconds(3), timeout.get());
+
+        assertEquals("답변", provider.answer("질문", Duration.ofSeconds(30)).answer());
+        assertEquals(Duration.ofSeconds(9), timeout.get());
+    }
+
+    @Test
+    void rejectsExhaustedBudgetWithoutCallingTransport() {
+        AtomicInteger calls = new AtomicInteger();
+        OpenAiCompatibleAiProvider provider = provider((uri, headers, body, requestTimeout) -> {
+            calls.incrementAndGet();
+            return new OpenAiCompatibleAiProvider.UpstreamResponse(200, chatResponse("{\"answer\":\"답변\"}"));
+        }, "api-key");
+
+        for (Duration budget : new Duration[] { Duration.ZERO, Duration.ofMillis(-1) }) {
+            ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                    () -> provider.answer("질문", budget));
+            assertEquals(HttpStatus.GATEWAY_TIMEOUT, error.getStatusCode());
+            assertTrue(error.getReason().contains("지연"));
+        }
+        assertEquals(0, calls.get());
+    }
+
+    @Test
     void acceptsPlainTextFencedJsonAndContentParts() throws Exception {
         OpenAiCompatibleAiProvider plain = provider(
                 (uri, headers, body, timeout) -> new OpenAiCompatibleAiProvider.UpstreamResponse(

@@ -85,15 +85,26 @@ public class GeminiAiProvider implements AiProvider {
 
     @Override
     public Answer answer(String input) {
+        return answer(input, timeout);
+    }
+
+    @Override
+    public Answer answer(String input, Duration remainingBudget) {
         if (apiKey.isEmpty()) {
             log.warn("Gemini answer requested but GEMINI_API_KEY is not configured.");
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
         }
+        Duration requestTimeout = AiProvider.effectiveTimeout(timeout, remainingBudget);
+        if (requestTimeout == null || requestTimeout.isZero() || requestTimeout.isNegative()) {
+            log.warn("Gemini request skipped because the request time budget is exhausted.");
+            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
+                    "AI 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
+        }
 
         UpstreamResponse response;
         try {
-            response = transport.send(URI.create(endpoint), headers(), requestBody(input), timeout);
+            response = transport.send(URI.create(endpoint), headers(), requestBody(input), requestTimeout);
         } catch (HttpTimeoutException error) {
             log.warn("Gemini request timed out: {}", error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,

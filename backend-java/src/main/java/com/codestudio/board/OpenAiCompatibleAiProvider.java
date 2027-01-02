@@ -79,6 +79,11 @@ public class OpenAiCompatibleAiProvider implements AiProvider {
 
     @Override
     public Answer answer(String input) {
+        return answer(input, timeout);
+    }
+
+    @Override
+    public Answer answer(String input, Duration remainingBudget) {
         if (apiKey.isEmpty()) {
             log.warn("{} answer requested but its API key is not configured.", displayName);
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
@@ -89,10 +94,16 @@ public class OpenAiCompatibleAiProvider implements AiProvider {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 모델 설정에 문제가 있습니다. 관리자에게 문의해주세요.");
         }
+        Duration requestTimeout = AiProvider.effectiveTimeout(timeout, remainingBudget);
+        if (requestTimeout == null || requestTimeout.isZero() || requestTimeout.isNegative()) {
+            log.warn("{} request skipped because the request time budget is exhausted.", displayName);
+            throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
+                    "AI 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
+        }
 
         UpstreamResponse response;
         try {
-            response = transport.send(URI.create(endpoint), headers(), requestBody(input), timeout);
+            response = transport.send(URI.create(endpoint), headers(), requestBody(input), requestTimeout);
         } catch (HttpTimeoutException error) {
             log.warn("{} request timed out: {}", displayName, error.getClass().getSimpleName());
             throw new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,

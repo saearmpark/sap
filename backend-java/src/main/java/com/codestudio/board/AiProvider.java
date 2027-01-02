@@ -1,5 +1,7 @@
 package com.codestudio.board;
 
+import java.time.Duration;
+
 /**
  * AI 문의에 답할 수 있는 외부 AI 제공자입니다.
  * API 키가 없는 제공자는 {@link #isConfigured()}가 false가 되어 라우팅 대상에서 빠집니다.
@@ -25,6 +27,30 @@ public interface AiProvider {
     boolean isConfigured();
 
     Answer answer(String input);
+
+    /**
+     * 남은 전체 요청 시간 예산을 넘겨 답변을 요청합니다.
+     * 예산을 지원하지 않는 구현체는 기본 동작으로 {@link #answer(String)}을 그대로 사용합니다.
+     */
+    default Answer answer(String input, Duration remainingBudget) {
+        return answer(input);
+    }
+
+    /**
+     * 설정된 제공자 timeout과 남은 전체 요청 예산 중 더 짧은 값을 사용합니다.
+     */
+    static Duration effectiveTimeout(Duration configuredTimeout, Duration remainingBudget) {
+        if (remainingBudget == null) {
+            return configuredTimeout;
+        }
+        if (remainingBudget.isZero() || remainingBudget.isNegative()) {
+            return remainingBudget;
+        }
+        if (configuredTimeout == null) {
+            return remainingBudget;
+        }
+        return remainingBudget.compareTo(configuredTimeout) < 0 ? remainingBudget : configuredTimeout;
+    }
 
     record Answer(String answer, String memorySummary) {
     }

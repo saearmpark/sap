@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.function.LongSupplier;
 
 /**
  * AI 문의의 질문 검증, 분당 횟수 제한, 대화 문맥과 계정 요약을 관리하고
@@ -31,6 +32,7 @@ public class AiQuestionService {
     static final int MAX_REQUESTS_PER_WINDOW = 5;
     static final long RATE_LIMIT_WINDOW_MILLIS = 60_000L;
     static final String MEMORY_DATA_KEY = "ai-memory";
+    static final Duration TOTAL_REQUEST_BUDGET = Duration.ofSeconds(80);
     private static final int USER_LOCK_STRIPES = 64;
 
     public record ConversationTurn(String question, String answer) {
@@ -43,6 +45,8 @@ public class AiQuestionService {
     private final ObjectMapper mapper;
     private final AiRateLimiter rateLimiter;
     private final UserDataRepository userDataRepository;
+    private final LongSupplier nanoClock;
+    private final Duration requestBudget;
     // Bounded lock stripes serialize each account's memory read/merge/write without retaining a lock per account.
     private final ReentrantLock[] userLocks = createUserLocks();
 
@@ -55,10 +59,17 @@ public class AiQuestionService {
 
     AiQuestionService(AiRouter router, ObjectMapper mapper, AiRateLimiter rateLimiter,
             UserDataRepository userDataRepository) {
+        this(router, mapper, rateLimiter, userDataRepository, System::nanoTime, TOTAL_REQUEST_BUDGET);
+    }
+
+    AiQuestionService(AiRouter router, ObjectMapper mapper, AiRateLimiter rateLimiter,
+            UserDataRepository userDataRepository, LongSupplier nanoClock, Duration requestBudget) {
         this.router = router;
         this.mapper = mapper;
         this.rateLimiter = rateLimiter;
         this.userDataRepository = userDataRepository;
+        this.nanoClock = nanoClock == null ? System::nanoTime : nanoClock;
+        this.requestBudget = requestBudget == null ? TOTAL_REQUEST_BUDGET : requestBudget;
     }
 
     AiQuestionService(ObjectMapper mapper, GeminiAiProvider.Transport transport, String endpoint, String apiKey,
@@ -70,6 +81,13 @@ public class AiQuestionService {
             String model, Duration timeout, AiRateLimiter rateLimiter, UserDataRepository userDataRepository) {
         this(singleGeminiRouter(mapper, transport, endpoint, apiKey, model, timeout),
                 mapper, rateLimiter, userDataRepository);
+    }
+
+    AiQuestionService(ObjectMapper mapper, GeminiAiProvider.Transport transport, String endpoint, String apiKey,
+            String model, Duration timeout, AiRateLimiter rateLimiter, UserDataRepository userDataRepository,
+            LongSupplier nanoClock, Duration requestBudget) {
+        this(singleGeminiRouter(mapper, transport, endpoint, apiKey, model, timeout),
+                mapper, rateLimiter, userDataRepository, nanoClock, requestBudget);
     }
 
     private static AiRouter singleGeminiRouter(ObjectMapper mapper, GeminiAiProvider.Transport transport,
@@ -108,48 +126,93 @@ public class AiQuestionService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
         }
-        if (!rateLimiter.tryAcquire(userId)) {
+        long ticket = rateLimiter.tryAcquireTicket(userId);
+        if (ticket < 0) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
                     "질문은 1분에 5번까지 보낼 수 있습니다. 잠시 후 다시 시도해주세요.");
         }
 
-        AiRouter.Route route = router.route(question, history);
-        List<AiProvider> candidates = route.candidates();
-        if (candidates.isEmpty()) {
-            log.warn("AI question routing produced no candidates.");
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
-        }
-
-        ResponseStatusException lastError = null;
-        for (AiProvider provider : candidates) {
+        boolean answered = false;
+        try {
+            long startedAtNanos = nanoClock.getAsLong();
+            AiRouter.Route route;
             try {
-                AiProvider.Answer output = provider.answer(input);
-                String answer = output.answer() == null ? "" : output.answer().trim();
-                if (answer.isEmpty()) {
-                    lastError = new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                            "AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
-                    log.warn("AI provider {} returned an empty answer.", provider.id());
-                    continue;
-                }
-                if (output.memorySummary() != null && !output.memorySummary().isBlank()) {
-                    saveMemory(userId, output.memorySummary());
-                }
-                return new AskResult(answer, provider.id(), provider.displayName(), route.category().id());
+                route = router.route(question, history);
             } catch (ResponseStatusException error) {
-                lastError = error;
-                log.warn("AI provider {} failed with HTTP {}.",
-                        provider.id(), error.getStatusCode().value());
-                if (Thread.currentThread().isInterrupted()) {
-                    throw error;
+                throw error;
+            } catch (RuntimeException error) {
+                log.warn("AI question routing failed ({}).", error.getClass().getSimpleName());
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
+            }
+            List<AiProvider> candidates = route == null || route.candidates() == null
+                    ? List.of() : route.candidates();
+            if (candidates.isEmpty()) {
+                log.warn("AI question routing produced no candidates.");
+                throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
+            }
+
+            ResponseStatusException lastError = null;
+            for (AiProvider provider : candidates) {
+                Duration remaining = remainingBudget(startedAtNanos);
+                if (remaining.isZero() || remaining.isNegative()) {
+                    log.warn("AI request time budget exhausted before provider {}.", provider.id());
+                    lastError = timeoutError();
+                    break;
+                }
+                try {
+                    AiProvider.Answer output = provider.answer(input, remaining);
+                    String answer = output.answer() == null ? "" : output.answer().trim();
+                    if (answer.isEmpty()) {
+                        lastError = new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                                "AI가 답변을 만들지 못했습니다. 질문을 바꿔 다시 시도해주세요.");
+                        log.warn("AI provider {} returned an empty answer.", provider.id());
+                        continue;
+                    }
+                    if (output.memorySummary() != null && !output.memorySummary().isBlank()) {
+                        saveMemory(userId, output.memorySummary());
+                    }
+                    AskResult result = new AskResult(answer, provider.id(), provider.displayName(),
+                            route.category().id());
+                    answered = true;
+                    return result;
+                } catch (ResponseStatusException error) {
+                    lastError = error;
+                    log.warn("AI provider {} failed with HTTP {}.",
+                            provider.id(), error.getStatusCode().value());
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw error;
+                    }
+                } catch (RuntimeException error) {
+                    lastError = new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "AI 서비스에 연결하지 못했습니다. 잠시 후 다시 시도해주세요.");
+                    log.warn("AI provider {} failed ({}).", provider.id(), error.getClass().getSimpleName());
+                    if (Thread.currentThread().isInterrupted()) {
+                        throw lastError;
+                    }
                 }
             }
+            if (lastError != null) {
+                throw lastError;
+            }
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
+        } finally {
+            if (!answered) {
+                rateLimiter.refund(userId, ticket);
+            }
         }
-        if (lastError != null) {
-            throw lastError;
-        }
-        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                "AI 문의 기능이 아직 준비되지 않았습니다. 관리자에게 문의해주세요.");
+    }
+
+    private Duration remainingBudget(long startedAtNanos) {
+        long elapsedNanos = Math.max(0L, nanoClock.getAsLong() - startedAtNanos);
+        return requestBudget.minusNanos(elapsedNanos);
+    }
+
+    private static ResponseStatusException timeoutError() {
+        return new ResponseStatusException(HttpStatus.GATEWAY_TIMEOUT,
+                "AI 응답이 지연되고 있습니다. 잠시 후 다시 시도해주세요.");
     }
 
     public void clearMemory(long userId) {

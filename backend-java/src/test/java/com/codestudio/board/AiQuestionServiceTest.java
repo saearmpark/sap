@@ -94,6 +94,43 @@ class AiQuestionServiceTest {
     }
 
     @Test
+    void limitsProviderTimeoutToRemainingRequestBudget() throws Exception {
+        AtomicReference<Duration> timeout = new AtomicReference<>();
+        AtomicLong clock = new AtomicLong();
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, requestTimeout) -> {
+                    timeout.set(requestTimeout);
+                    return new GeminiAiProvider.UpstreamResponse(200, "{\"output_text\":\"답변\"}");
+                },
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(25),
+                new AiRateLimiter(1, 60_000L, () -> 0L), null, clock::get, Duration.ofSeconds(5));
+
+        assertEquals("답변", service.ask(1L, "질문").answer());
+        assertEquals(Duration.ofSeconds(5), timeout.get());
+    }
+
+    @Test
+    void rejectsWhenRequestBudgetIsExhaustedAndRefundsSlot() {
+        AtomicInteger calls = new AtomicInteger();
+        AiQuestionService service = new AiQuestionService(mapper,
+                (uri, headers, body, requestTimeout) -> {
+                    calls.incrementAndGet();
+                    return new GeminiAiProvider.UpstreamResponse(200, "{\"output_text\":\"답변\"}");
+                },
+                ENDPOINT, "api-key", "test-model", Duration.ofSeconds(25),
+                new AiRateLimiter(1, 60_000L, () -> 0L), null, () -> 0L, Duration.ZERO);
+
+        ResponseStatusException first = assertThrows(ResponseStatusException.class,
+                () -> service.ask(1L, "질문"));
+        assertEquals(HttpStatus.GATEWAY_TIMEOUT, first.getStatusCode());
+        assertTrue(first.getReason().contains("지연"));
+        ResponseStatusException second = assertThrows(ResponseStatusException.class,
+                () -> service.ask(1L, "질문"));
+        assertEquals(HttpStatus.GATEWAY_TIMEOUT, second.getStatusCode());
+        assertEquals(0, calls.get());
+    }
+
+    @Test
     void acceptsTopLevelOutputText() {
         AiQuestionService service = service(
                 (u, h, b, t) -> new GeminiAiProvider.UpstreamResponse(200,
