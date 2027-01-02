@@ -1,7 +1,6 @@
 package com.codestudio.board;
 
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,13 +16,9 @@ public class AccountDeletionService {
     private final PostRepository posts;
     private final PostCommentRepository comments;
     private final FileItemRepository files;
-    private final DrawingRepository drawings;
     private final CalendarEventRepository events;
     private final ChatMessageRepository chatMessages;
     private final GameScoreRepository gameScores;
-    private final ReadingBookRepository readingBooks;
-    private final ReadingBookContentRepository readingContents;
-    private final ReadingBookmarkRepository readingBookmarks;
     private final UserDataRepository userData;
 
     public AccountDeletionService(
@@ -33,13 +28,9 @@ public class AccountDeletionService {
             PostRepository posts,
             PostCommentRepository comments,
             FileItemRepository files,
-            DrawingRepository drawings,
             CalendarEventRepository events,
             ChatMessageRepository chatMessages,
             GameScoreRepository gameScores,
-            ReadingBookRepository readingBooks,
-            ReadingBookContentRepository readingContents,
-            ReadingBookmarkRepository readingBookmarks,
             UserDataRepository userData) {
         this.users = users;
         this.sessions = sessions;
@@ -47,13 +38,9 @@ public class AccountDeletionService {
         this.posts = posts;
         this.comments = comments;
         this.files = files;
-        this.drawings = drawings;
         this.events = events;
         this.chatMessages = chatMessages;
         this.gameScores = gameScores;
-        this.readingBooks = readingBooks;
-        this.readingContents = readingContents;
-        this.readingBookmarks = readingBookmarks;
         this.userData = userData;
     }
 
@@ -74,17 +61,9 @@ public class AccountDeletionService {
         comments.deleteAllByAuthorName(username);
         posts.deleteAllByAuthorName(username);
         files.deleteAllByAuthorName(username);
-        drawings.deleteAllByOwnerId(userId);
         events.deleteAllByOwnerId(userId);
         chatMessages.deleteAllBySenderIdOrRecipientId(userId, userId);
         gameScores.deleteAllByUserId(userId);
-        List<Long> bookIds = readingBooks.findAllByOwnerId(userId).stream()
-                .map(ReadingBook::getId).filter(Objects::nonNull).toList();
-        if (!bookIds.isEmpty()) {
-            readingContents.deleteAllByBookIdIn(bookIds);
-        }
-        readingBookmarks.deleteAllByOwnerId(userId);
-        readingBooks.deleteAllByOwnerId(userId);
         userData.deleteAllByOwnerId(userId);
         sessions.deleteAllByUserId(userId);
         users.delete(user);
