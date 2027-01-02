@@ -20,7 +20,7 @@
 <link rel="manifest" href="manifest-vehicle.webmanifest">
 <title>사피엔스 — 출퇴근·차량 이동 기록</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-98">
+<link rel="stylesheet" href="assets/style.css?v=labels-99">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
   .vehicle-toolbar, .vehicle-form, .vehicle-actions { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
@@ -289,9 +289,9 @@
     </section>
   </main>
 </div>
-<script src="assets/common.js?v=labels-98"></script>
-<script src="assets/auth.js?v=labels-98"></script>
-<script src="assets/theme.js?v=labels-98"></script>
+<script src="assets/common.js?v=labels-99"></script>
+<script src="assets/auth.js?v=labels-99"></script>
+<script src="assets/theme.js?v=labels-99"></script>
 <script id="vehicle-map-script" src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" async crossorigin=""></script>
 <script>
 (() => {
@@ -3079,18 +3079,28 @@
   });
   document.getElementById("vehicle-preset-in").addEventListener("click", () => recordCommute("in"));
   document.getElementById("vehicle-preset-out").addEventListener("click", () => recordCommute("out"));
+  function handleStartTimeChange() {
+    if (autoEnd.checked) {
+      autoFillArrival = true;
+      applyAutoArrival();
+    }
+    updateRouteStatusDisplay();
+    if (formCoords.from && formCoords.to) queueRouteCalculation();
+  }
+  function handleEndTimeChange() {
+    if (autoEnd.checked) {
+      autoEnd.checked = false;
+      autoFillArrival = false;
+    }
+    updateRouteStatusDisplay();
+  }
   document.querySelectorAll("[data-now-target]").forEach(button => {
     button.addEventListener("click", () => {
       const target = document.getElementById(button.dataset.nowTarget);
       if (!target) return;
       target.value = localTime();
-      if (target === controls.endTime) {
-        if (autoEnd.checked) { autoEnd.checked = false; autoFillArrival = false; updateRouteStatusDisplay(); }
-      } else if (target === controls.startTime && autoEnd.checked) {
-        autoFillArrival = true;
-        applyAutoArrival();
-        updateRouteStatusDisplay();
-      }
+      if (target === controls.startTime) handleStartTimeChange();
+      else if (target === controls.endTime) handleEndTimeChange();
       target.focus();
     });
   });
@@ -3134,23 +3144,10 @@
       if (field && suggestionState[endpoint].open && !field.contains(event.target)) closeSuggestions(endpoint);
     });
   });
-  controls.startTime.addEventListener("input", () => {
-    if (autoEnd.checked) {
-      autoFillArrival = true;
-      applyAutoArrival();
-    }
-    updateRouteStatusDisplay();
-    if (autoEnd.checked && routeState.source === "google" && routeState.key && routeState.key === currentRouteKey()) {
-      queueRouteCalculation();
-    }
-  });
+  controls.startTime.addEventListener("input", handleStartTimeChange);
   controls.endTime.addEventListener("input", () => {
     if (settingEnd) return;
-    if (autoEnd.checked) {
-      autoEnd.checked = false;
-      autoFillArrival = false;
-    }
-    updateRouteStatusDisplay();
+    handleEndTimeChange();
   });
   autoEnd.addEventListener("change", () => {
     if (autoEnd.checked) {

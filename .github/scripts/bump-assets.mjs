@@ -33,15 +33,7 @@ const next = current + 1;
 
 for (const file of files) {
   const content = readFileSync(file, "utf8");
-  let updated = content.replaceAll(`labels-${current}`, `labels-${next}`);
-
-  // manual-connect.html의 "다음 버전" 안내는 방금 올린 버전보다 하나 더 커야 합니다.
-  if (file === "manual-connect.html") {
-    updated = updated
-      .replace(/다음 값인 <code>labels-\d+<\/code>/g, `다음 값인 <code>labels-${next + 1}</code>`)
-      .replace(/다음에 공용 파일을 고칠 때 <code>labels-\d+<\/code>/g, `다음에 공용 파일을 고칠 때 <code>labels-${next + 1}</code>`)
-      .replace(/캐시 이름도 <code>sap-shell-labels-\d+<\/code>로 함께/g, `캐시 이름도 <code>sap-shell-labels-${next + 1}</code>로 함께`);
-  }
+  const updated = content.replaceAll(`labels-${current}`, `labels-${next}`);
 
   if (updated === content) continue;
   if (!dryRun) writeFileSync(file, updated, "utf8");

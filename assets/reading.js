@@ -434,21 +434,40 @@
     return `--cover-bg:${tone.bg};--cover-ink:${tone.ink};--cover-accent:${tone.accent};`;
   }
 
+  function isExternalBook(book) {
+    return Boolean(book && book.externalUrl);
+  }
+
   function renderStats() {
     if (!catalog.length) {
       libraryStats.textContent = "";
       return;
     }
     const authors = new Set(catalog.map((book) => book.author).filter(Boolean));
-    const chars = catalog.reduce((sum, book) => sum + (Number(book.charCount) || 0), 0);
+    const localBooks = catalog.filter((book) => !isExternalBook(book));
+    const externalCount = catalog.length - localBooks.length;
+    const chars = localBooks.reduce((sum, book) => sum + (Number(book.charCount) || 0), 0);
     const categories = new Set(catalog.map((book) => book.category || "한국 문학"));
-    libraryStats.textContent = `${catalog.length}편 · 작가 ${authors.size}명 · ${categories.size}개 분류 · ${formatNumber(chars)}자`;
+    const parts = [`전체 ${catalog.length}편`];
+    if (localBooks.length) parts.push(`서재 수록 ${localBooks.length}편`);
+    if (externalCount) parts.push(`외부 읽기 ${externalCount}편`);
+    parts.push(`작가 ${authors.size}명`, `${categories.size}개 분류`);
+    if (chars) parts.push(`서재 본문 ${formatNumber(chars)}자`);
+    libraryStats.textContent = parts.join(" · ");
   }
 
   function renderProvenance() {
     if (!catalogMeta) return;
-    const notice = catalogMeta.notice || "저작권 보호 기간이 만료된 한국 문학과 세계 명작 한국어 번역·번안본을 한국어 위키문헌에서 가져와 정리했습니다.";
-    libraryProvenance.innerHTML = `${escapeHtml(notice)} 원문 출처: <a href="https://ko.wikisource.org/" target="_blank" rel="noopener noreferrer">한국어 위키문헌</a> · 수록작은 모두 퍼블릭 도메인입니다.`;
+    const notice = catalogMeta.notice || "한국 문학과 일부 세계 명작 본문은 한국어 위키문헌 퍼블릭 도메인 자료를 정리했고, 세계 고전 외부 읽기 링크는 리틀시작에서 확인할 수 있습니다.";
+    const localCount = catalog.filter((book) => !isExternalBook(book)).length;
+    const externalCount = catalog.length - localCount;
+    const sources = [
+      `<a href="https://ko.wikisource.org/" target="_blank" rel="noopener noreferrer">한국어 위키문헌</a> 퍼블릭 도메인 ${localCount}편`
+    ];
+    if (externalCount) {
+      sources.push(`<a href="https://books.littlesijak.com/" target="_blank" rel="noopener noreferrer">리틀시작</a> 외부 읽기 ${externalCount}편`);
+    }
+    libraryProvenance.innerHTML = `${escapeHtml(notice)} 본문 출처: ${sources.join(" · ")}.`;
   }
 
   function setSelectOptions(select, values, allLabel) {
@@ -494,7 +513,9 @@
     bookList.innerHTML = filtered.map((book) => {
       const progress = progressFor(book.id);
       const percent = progress ? progress.percent : 0;
-      const state = book.externalUrl
+      const external = isExternalBook(book);
+      const externalUrl = external ? safeHttpUrl(book.externalUrl) : "";
+      const state = external
         ? "외부 사이트에서 읽기"
         : progress && percent >= 100
         ? "다 읽음"
@@ -504,11 +525,14 @@
       const genreLabel = book.genre === "장편소설" ? "장편" : book.genre === "단편소설" ? "단편" : (book.genre || "");
       const langBadge = book.language === "en" ? '<span class="reading-book-lang">EN</span>' : "";
       const metaParts = [book.author, `${book.year}년`];
-      if (!book.externalUrl) metaParts.push(formatMinutes(book.minutes));
+      if (!external) metaParts.push(formatMinutes(book.minutes));
       if (Number(book.chapterCount) > 1) metaParts.push(`${book.chapterCount}장`);
-      const href = book.externalUrl || `reading.html?book=${encodeURIComponent(book.id)}`;
+      const href = externalUrl || (external ? "" : `reading.html?book=${encodeURIComponent(book.id)}`);
+      if (!href) {
+        return `<li class="reading-shelf-item"><span class="reading-book"><span class="reading-book-info"><span class="reading-book-title">${escapeHtml(book.title)}</span><span class="reading-book-meta">외부 읽기 링크가 올바르지 않습니다.</span></span></span></li>`;
+      }
       return `<li class="reading-shelf-item">
-        <a class="reading-book" href="${escapeHtml(href)}"${book.externalUrl ? ' target="_blank" rel="noopener noreferrer"' : ` data-book-id="${escapeHtml(book.id)}"`}>
+        <a class="reading-book" href="${escapeHtml(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ` data-book-id="${escapeHtml(book.id)}"`}>
           <span class="reading-cover" style="${coverStyle(book)}" aria-hidden="true">
             <span class="reading-cover-author">${escapeHtml(book.author)}</span>
             <span class="reading-cover-title">${escapeHtml(book.title)}</span>
@@ -927,6 +951,16 @@
     const meta = catalog.find((book) => book.id === id);
     if (!meta) {
       setLibraryStatus("책을 찾을 수 없습니다.", true);
+      return;
+    }
+    if (isExternalBook(meta)) {
+      const externalUrl = safeHttpUrl(meta.externalUrl);
+      if (!externalUrl) {
+        setLibraryStatus("외부 읽기 링크가 올바르지 않습니다.", true);
+        return;
+      }
+      setLibraryStatus(`《${meta.title}》은(는) 외부 사이트에서 읽는 작품입니다. 외부 페이지로 이동합니다.`);
+      window.location.assign(externalUrl);
       return;
     }
     const requestId = ++openRequestId;

@@ -140,7 +140,7 @@ AI_ROUTER_CLASSIFIER_MODEL=gemini-3.5-flash-lite
 SAP_AI_TIMEOUT_SECONDS=25
 ```
 
-`DEEPSEEK_API_KEY` and `OPENAI_API_KEY` are optional. Providers without keys are skipped. `GEMINI_API_KEY` is used for Gemini answers and question classification. Model names and `SAP_AI_TIMEOUT_SECONDS` are optional settings. Provider strengths and fallback order can be adjusted in `application.properties`. If no provider key is configured, the API returns 503 without making an external request.
+`DEEPSEEK_API_KEY`와 `OPENAI_API_KEY`는 선택 사항이며, 키가 없는 제공자는 자동으로 건너뜁니다. `GEMINI_API_KEY`는 Gemini 답변과 질문 분류에 사용합니다. 모델 이름과 `SAP_AI_TIMEOUT_SECONDS`도 선택 설정입니다. 제공자별 강점 점수와 폴백 순서는 `application.properties`에서 조정할 수 있습니다. 설정된 제공자 키가 하나도 없으면 외부 요청 없이 503을 반환합니다.
 
 ### 계정과 일정
 
@@ -171,7 +171,7 @@ SAP_ADMIN_USERNAME=사용할_관리자_아이디
 SAP_ADMIN_PASSWORD=비공개_관리자_비밀번호
 ```
 
-After signing in with the configured administrator credentials, administrators can manage pending accounts and hide navigation entries for all visitors. New registrations are approved automatically. Password changes revoke existing tokens. `SAP_ADMIN_PASSWORD` initializes the administrator account only once.
+설정한 관리자 계정으로 로그인하면 승인 대기 계정 관리와 모든 방문자 대상 메뉴 숨김 설정을 할 수 있습니다. 신규 가입은 자동으로 승인됩니다. 비밀번호를 변경하면 기존 토큰은 폐기됩니다. `SAP_ADMIN_PASSWORD`는 최초 관리자 계정을 만들 때만 사용됩니다.
 
 ## 테스트
 
@@ -195,7 +195,7 @@ cd backend-java
 
 ## 저장 방식과 배포 주의사항
 
-게시글, 계정, 인증 토큰, 일정, 관리자 메뉴·앱 표시 설정, 계정 동기화 데이터(`user_data`)와 자료실 파일 메타데이터·본문은 JPA를 통해 설정된 데이터베이스에 저장됩니다. 따라서 Render 서버 재시작·재배포 후에도 DB에 저장된 파일이 유지됩니다. 데이터 보존은 연결된 데이터베이스의 백업·용량 정책을 따릅니다.
+게시글, 계정, 인증 토큰, 일정, 관리자 메뉴 표시 설정, 계정 동기화 데이터(`user_data`)와 자료실 파일 메타데이터·본문은 JPA를 통해 설정된 데이터베이스에 저장됩니다. 따라서 Render 서버 재시작·재배포 후에도 DB에 저장된 파일이 유지됩니다. 데이터 보존은 연결된 데이터베이스의 백업·용량 정책을 따릅니다.
 
 ### PostgreSQL 백업과 복구
 
