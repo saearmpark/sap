@@ -65,12 +65,34 @@ class SiteSettingsServiceTest {
     }
 
     @Test
+    void acceptsEveryCurrentNavKey() {
+        when(repository.findById(SiteSettingsService.SETTINGS_ID)).thenReturn(Optional.empty());
+        when(repository.save(any(SiteSetting.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        List<String> keys = List.of(
+                "index", "news", "stocks", "reading", "game", "board", "notice", "chat", "ai",
+                "translator", "translator-en", "files", "vehicle", "hotel", "nearby",
+                "calendar", "notifications", "profile", "login");
+
+        List<String> saved = service.updateHiddenNavKeys(keys);
+
+        assertEquals(keys.stream().sorted().toList(), saved);
+    }
+
+    @Test
+    void rejectsRetiredMenuKeys() {
+        for (String key : List.of("manual", "english", "vietnamese", "apps")) {
+            assertThrows(ResponseStatusException.class,
+                    () -> service.updateHiddenNavKeys(List.of(key)), key);
+        }
+
+        verify(repository, never()).save(any(SiteSetting.class));
+    }
+
+    @Test
     void rejectsUnknownMenuKeys() {
         assertThrows(ResponseStatusException.class,
                 () -> service.updateHiddenNavKeys(List.of("news", "not-a-menu")));
 
         verify(repository, never()).save(any(SiteSetting.class));
     }
-
-
 }
