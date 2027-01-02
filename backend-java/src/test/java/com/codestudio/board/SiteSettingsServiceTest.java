@@ -80,7 +80,7 @@ class SiteSettingsServiceTest {
 
     @Test
     void rejectsRetiredMenuKeys() {
-        for (String key : List.of("manual", "english", "vietnamese", "apps")) {
+        for (String key : List.of("manual", "english", "vietnamese", "apps", "learn")) {
             assertThrows(ResponseStatusException.class,
                     () -> service.updateHiddenNavKeys(List.of(key)), key);
         }

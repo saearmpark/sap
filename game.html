@@ -19,7 +19,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <title>사피엔스 — 학습(게임)</title>
 <script>try { if (localStorage.getItem("sap-theme") === "dark") document.documentElement.dataset.theme = "dark"; } catch {}</script>
-<link rel="stylesheet" href="assets/style.css?v=labels-99">
+<link rel="stylesheet" href="assets/style.css?v=labels-100">
 <style>
   .game-list {
     display: flex;
@@ -1483,7 +1483,7 @@
     window.gamePanels[id] = handlers;
   };
 </script>
-<script src="assets/games-draw.js?v=labels-99"></script>
+<script src="assets/games-draw.js?v=labels-100"></script>
 <script>
   // ── 게임 목록 ↔ 선택한 게임 화면 전환 ─────────────────
   (function () {
@@ -1491,58 +1491,58 @@
     const panels = Array.from(document.querySelectorAll(".game-panel"));
     const initialized = new Set();
     const GAME_SCRIPTS = {
-      "panel-ttt": "assets/games/panel-ttt.js?v=labels-99",
-      "panel-bo": "assets/games/panel-bo.js?v=labels-99",
-      "panel-sh": "assets/games/panel-sh.js?v=labels-99",
-      "panel-pz": "assets/games/panel-pz.js?v=labels-99",
-      "panel-sn": "assets/games/panel-sn.js?v=labels-99",
-      "panel-tt": "assets/games/panel-tt.js?v=labels-99",
-      "panel-2048": "assets/games/panel-2048.js?v=labels-99",
-      "panel-mole": "assets/games/panel-mole.js?v=labels-99",
-      "panel-pong": "assets/games/panel-pong.js?v=labels-99",
-      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-99",
-      "panel-dodge": "assets/games/panel-dodge.js?v=labels-99",
-      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-99",
-      "panel-memory": "assets/games/panel-memory.js?v=labels-99",
-      "panel-rps": "assets/games/panel-rps.js?v=labels-99",
-      "panel-guess": "assets/games/panel-guess.js?v=labels-99",
-      "panel-reaction": "assets/games/panel-reaction.js?v=labels-99",
-      "panel-color": "assets/games/panel-color.js?v=labels-99",
-      "panel-connect": "assets/games/panel-connect.js?v=labels-99",
-      "panel-mines": "assets/games/panel-mines.js?v=labels-99",
-      "panel-math": "assets/games/panel-math.js?v=labels-99",
-      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-99",
-      "panel-runner": "assets/games/panel-runner.js?v=labels-99",
-      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-99",
-      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-99",
-      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-99",
-      "panel-holdem": "assets/games/panel-holdem.js?v=labels-99",
-      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-99",
-      "panel-typing": "assets/games/panel-typing.js?v=labels-99",
-      "panel-baseball": "assets/games/panel-baseball.js?v=labels-99",
-      "panel-sequence": "assets/games/panel-sequence.js?v=labels-99",
-      "panel-othello": "assets/games/panel-othello.js?v=labels-99",
-      "panel-checkers": "assets/games/panel-checkers.js?v=labels-99",
-      "panel-chess": "assets/games/panel-chess.js?v=labels-99",
-      "panel-janggi": "assets/games/panel-janggi.js?v=labels-99",
-      "panel-yut": "assets/games/panel-yut.js?v=labels-99",
-      "panel-pac": "assets/games/panel-pac.js?v=labels-99",
-      "panel-frog": "assets/games/panel-frog.js?v=labels-99",
-      "panel-bomber": "assets/games/panel-bomber.js?v=labels-99",
-      "panel-match3": "assets/games/panel-match3.js?v=labels-99",
-      "panel-flappy": "assets/games/panel-flappy.js?v=labels-99",
-      "panel-bubble": "assets/games/panel-bubble.js?v=labels-99",
-      "panel-invaders": "assets/games/panel-invaders.js?v=labels-99",
-      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-99",
-      "panel-tanks": "assets/games/panel-tanks.js?v=labels-99",
-      "panel-stack": "assets/games/panel-stack.js?v=labels-99",
-      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-99",
-      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-99",
-      "panel-ladder": "assets/games/panel-ladder.js?v=labels-99",
-      "panel-raffle": "assets/games/panel-raffle.js?v=labels-99",
-      "panel-pinball": "assets/games/panel-pinball.js?v=labels-99",
-      "panel-roulette": "assets/games/panel-roulette.js?v=labels-99",
-      "panel-horse": "assets/games/panel-horse.js?v=labels-99"
+      "panel-ttt": "assets/games/panel-ttt.js?v=labels-100",
+      "panel-bo": "assets/games/panel-bo.js?v=labels-100",
+      "panel-sh": "assets/games/panel-sh.js?v=labels-100",
+      "panel-pz": "assets/games/panel-pz.js?v=labels-100",
+      "panel-sn": "assets/games/panel-sn.js?v=labels-100",
+      "panel-tt": "assets/games/panel-tt.js?v=labels-100",
+      "panel-2048": "assets/games/panel-2048.js?v=labels-100",
+      "panel-mole": "assets/games/panel-mole.js?v=labels-100",
+      "panel-pong": "assets/games/panel-pong.js?v=labels-100",
+      "panel-gyeol": "assets/games/panel-gyeol.js?v=labels-100",
+      "panel-dodge": "assets/games/panel-dodge.js?v=labels-100",
+      "panel-sudoku": "assets/games/panel-sudoku.js?v=labels-100",
+      "panel-memory": "assets/games/panel-memory.js?v=labels-100",
+      "panel-rps": "assets/games/panel-rps.js?v=labels-100",
+      "panel-guess": "assets/games/panel-guess.js?v=labels-100",
+      "panel-reaction": "assets/games/panel-reaction.js?v=labels-100",
+      "panel-color": "assets/games/panel-color.js?v=labels-100",
+      "panel-connect": "assets/games/panel-connect.js?v=labels-100",
+      "panel-mines": "assets/games/panel-mines.js?v=labels-100",
+      "panel-math": "assets/games/panel-math.js?v=labels-100",
+      "panel-gomoku": "assets/games/panel-gomoku.js?v=labels-100",
+      "panel-runner": "assets/games/panel-runner.js?v=labels-100",
+      "panel-animal-shogi": "assets/games/panel-animal-shogi.js?v=labels-100",
+      "panel-word-chain": "assets/games/panel-word-chain.js?v=labels-100",
+      "panel-blackjack": "assets/games/panel-blackjack.js?v=labels-100",
+      "panel-holdem": "assets/games/panel-holdem.js?v=labels-100",
+      "panel-dots-boxes": "assets/games/panel-dots-boxes.js?v=labels-100",
+      "panel-typing": "assets/games/panel-typing.js?v=labels-100",
+      "panel-baseball": "assets/games/panel-baseball.js?v=labels-100",
+      "panel-sequence": "assets/games/panel-sequence.js?v=labels-100",
+      "panel-othello": "assets/games/panel-othello.js?v=labels-100",
+      "panel-checkers": "assets/games/panel-checkers.js?v=labels-100",
+      "panel-chess": "assets/games/panel-chess.js?v=labels-100",
+      "panel-janggi": "assets/games/panel-janggi.js?v=labels-100",
+      "panel-yut": "assets/games/panel-yut.js?v=labels-100",
+      "panel-pac": "assets/games/panel-pac.js?v=labels-100",
+      "panel-frog": "assets/games/panel-frog.js?v=labels-100",
+      "panel-bomber": "assets/games/panel-bomber.js?v=labels-100",
+      "panel-match3": "assets/games/panel-match3.js?v=labels-100",
+      "panel-flappy": "assets/games/panel-flappy.js?v=labels-100",
+      "panel-bubble": "assets/games/panel-bubble.js?v=labels-100",
+      "panel-invaders": "assets/games/panel-invaders.js?v=labels-100",
+      "panel-solitaire": "assets/games/panel-solitaire.js?v=labels-100",
+      "panel-tanks": "assets/games/panel-tanks.js?v=labels-100",
+      "panel-stack": "assets/games/panel-stack.js?v=labels-100",
+      "panel-rhythm": "assets/games/panel-rhythm.js?v=labels-100",
+      "panel-baccarat": "assets/games/panel-baccarat.js?v=labels-100",
+      "panel-ladder": "assets/games/panel-ladder.js?v=labels-100",
+      "panel-raffle": "assets/games/panel-raffle.js?v=labels-100",
+      "panel-pinball": "assets/games/panel-pinball.js?v=labels-100",
+      "panel-roulette": "assets/games/panel-roulette.js?v=labels-100",
+      "panel-horse": "assets/games/panel-horse.js?v=labels-100"
     };
     const gameScriptLoads = new Map();
 
@@ -2296,8 +2296,8 @@
     });
   })();
 </script>
-<script src="assets/common.js?v=labels-99"></script>
-<script src="assets/auth.js?v=labels-99"></script>
-<script src="assets/theme.js?v=labels-99"></script>
+<script src="assets/common.js?v=labels-100"></script>
+<script src="assets/auth.js?v=labels-100"></script>
+<script src="assets/theme.js?v=labels-100"></script>
 </body>
 </html>

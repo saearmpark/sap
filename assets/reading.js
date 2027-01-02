@@ -1,4 +1,4 @@
-/* 독서: 한국어 공익 문학 서재와 책처럼 넘겨 읽는 리더.
+/* 도서: 한국어 공익 문학 서재와 책처럼 넘겨 읽는 리더.
    페이지 나눔·검색·진행률 계산은 화면 없이도 검사할 수 있도록 window.SAPReading으로 노출합니다. */
 (() => {
   const PROGRESS_KEY = "sap-reading-progress-v1";
@@ -990,7 +990,7 @@
       readerTitle.textContent = book.title;
       readerAuthor.textContent = `${book.author} · ${book.year}년 · ${book.source || "한국어 위키문헌"}`;
       pageText.setAttribute("lang", book.language === "en" ? "en" : "ko");
-      document.title = `${book.title} — 사피엔스 독서`;
+      document.title = `${book.title} — 사피엔스 도서`;
       shelfView.hidden = true;
       readerView.hidden = false;
       document.body.classList.add("reading-open");
@@ -1045,7 +1045,7 @@
     readerView.hidden = true;
     shelfView.hidden = false;
     document.body.classList.remove("reading-open", "reading-chrome-hidden");
-    document.title = "사피엔스 — 독서";
+    document.title = "사피엔스 — 도서";
     renderCatalog();
     revealShelf();
     // 브라우저가 뒤로 가기 기록의 스크롤 위치를 되돌린 뒤에도 서재 본문이 보이게 합니다.

@@ -268,20 +268,30 @@ try {
     && talkItems["한·영 말 번역기"] === "learn.html?app=translator-en",
     "소통 메뉴에 게시판·공지사항·대화·AI 문의와 한·베·한·영 말 번역기가 각각 따로 있습니다", JSON.stringify(talkNav));
 
-  const learnAndMakeNav = await evaluate(`(() => {
-    const items = label => [...document.querySelectorAll(".nav-menu")]
-      .find(menu => menu.querySelector("summary")?.textContent.trim() === label)
-      ?.querySelectorAll(".nav-submenu a") || [];
+  const makeNav = await evaluate(`(() => {
+    const groups = [...document.querySelectorAll(".nav-menu")].map(menu => ({
+      label: menu.querySelector("summary")?.textContent.trim() || "",
+      items: [...menu.querySelectorAll(".nav-submenu a")].map(link => ({
+        label: link.textContent.trim(),
+        href: link.getAttribute("href")
+      }))
+    }));
+    const items = label => groups.find(group => group.label === label)?.items || [];
     return {
-      learning: [...items("학습")].map(link => ({ label: link.textContent.trim(), href: link.getAttribute("href") })),
-      making: [...items("제작")].map(link => ({ label: link.textContent.trim(), href: link.getAttribute("href") }))
+      groups: groups.map(group => group.label),
+      learning: items("학습"),
+      making: items("제작"),
+      all: groups.flatMap(group => group.items)
     };
   })()`);
-  check(learnAndMakeNav.learning.length === 1
-    && learnAndMakeNav.learning[0].href === "reading.html"
-    && learnAndMakeNav.making.length === 1
-    && learnAndMakeNav.making[0].href === "game.html",
-    "학습 메뉴에는 독서, 제작 메뉴에는 게임이 있습니다", JSON.stringify(learnAndMakeNav));
+  check(!makeNav.groups.includes("학습")
+    && makeNav.making.length === 2
+    && makeNav.making[0].label === "도서"
+    && makeNav.making[0].href === "reading.html"
+    && makeNav.making[1].label === "게임"
+    && makeNav.making[1].href === "game.html"
+    && !makeNav.all.some(item => /앱\s*제작/.test(item.label) || item.href === "learn.html"),
+    "제작 메뉴에는 도서와 게임이 있고 학습·앱 제작 메뉴는 없습니다", JSON.stringify(makeNav));
 
   await evaluate(`localStorage.setItem("sap-weather-cache-v5", JSON.stringify({
     savedAt: Date.now(),

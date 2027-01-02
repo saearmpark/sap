@@ -11,10 +11,8 @@
       { href: "news.html", label: "날씨" },
       { href: "stocks.html", label: "투자" }
     ] },
-    { label: "학습", items: [
-      { href: "reading.html", label: "독서" }
-    ] },
     { label: "제작", items: [
+      { href: "reading.html", label: "도서" },
       { href: "game.html", label: "게임" }
     ] },
     { label: "소통", items: [

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "사피엔스 — SAP 학습 사이트",
   "short_name": "사피엔스",
-  "description": "날씨, 투자, 독서, 게시판, 일정을 한곳에서 확인하는 개인 학습 사이트입니다.",
+  "description": "날씨, 투자, 도서, 게시판, 일정을 한곳에서 확인하는 개인 학습 사이트입니다.",
   "lang": "ko",
   "start_url": "./index.html",
   "scope": "./",
